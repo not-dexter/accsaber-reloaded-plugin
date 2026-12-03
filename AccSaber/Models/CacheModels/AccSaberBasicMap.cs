@@ -24,10 +24,13 @@ namespace AccSaber.Models.CacheModels
         {
             if (Difficulties is not null)
                 foreach (AccSaberBasicDifficulty difficulty in Difficulties)
-                {
-                    difficulty.Hash = Hash;
-                    difficulty.ParentInfo = this;
-                }
+                    SetDiff(difficulty);
+        }
+
+        public void SetDiff(AccSaberBasicDifficulty difficulty)
+        {
+            difficulty.Hash = Hash;
+            difficulty.ParentInfo = this;
         }
 
     }

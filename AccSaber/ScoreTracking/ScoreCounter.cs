@@ -196,8 +196,17 @@ namespace AccSaber.ScoreTracking
 
                             if (map is not null)
                             {
-                                BeatmapDifficulty diff = key.difficulty;
-                                currentMap = map.Difficulties.FirstOrDefault(basicDiff => basicDiff.Difficulty == diff);
+                                if (currentMap is null)
+                                {
+                                    BeatmapDifficulty diff = key.difficulty;
+                                    currentMap = map.Difficulties.FirstOrDefault(basicDiff => basicDiff.Difficulty == diff);
+                                }
+                                else if (currentMap.ParentInfo is null)
+                                {
+                                    Plugin.Log.Warn("For some reason the difficulty was not linked to it's parent info, relinking.");
+                                    map.SetDiff(currentMap);
+                                }
+
                                 failed = false;
                             }
                         }
@@ -328,7 +337,7 @@ namespace AccSaber.ScoreTracking
                 OnMistake?.Invoke();
                 return;
             }
-            else 
+            else
                 combo++;
 
             if (scoringElement.cutScore != 115)
@@ -400,11 +409,31 @@ namespace AccSaber.ScoreTracking
             current115Streak = 0;
         }
 
-        protected virtual StandardLevelScenesTransitionSetupDataSO? ResolveTransition() => Resources.FindObjectsOfTypeAll<StandardLevelScenesTransitionSetupDataSO>().FirstOrDefault();
-        protected virtual IScoreCounterStore? ResolveStore() => Plugin.Container.TryResolve<AccSaberStore>();
-        protected virtual AccSaberLeaderboardViewController? ResolveLeaderboardController() => Plugin.Container.TryResolve<AccSaberLeaderboardViewController>();
-        protected virtual IScoreCounterCampaign? ResolveCampaignController() => Plugin.Container.TryResolve<AccSaberCampaignViewController>();
-        protected virtual Configuration.PluginConfig? ResolveConfig() => Plugin.Container.TryResolve<Configuration.PluginConfig>();
+        protected virtual StandardLevelScenesTransitionSetupDataSO? ResolveTransition()
+        {
+            return Resources.FindObjectsOfTypeAll<StandardLevelScenesTransitionSetupDataSO>().FirstOrDefault();
+        }
+
+        protected virtual IScoreCounterStore? ResolveStore()
+        {
+            return Plugin.Container.TryResolve<AccSaberStore>();
+        }
+
+        protected virtual AccSaberLeaderboardViewController? ResolveLeaderboardController()
+        {
+            return Plugin.Container.TryResolve<AccSaberLeaderboardViewController>();
+        }
+
+        protected virtual IScoreCounterCampaign? ResolveCampaignController()
+        {
+            return Plugin.Container.TryResolve<AccSaberCampaignViewController>();
+        }
+
+        protected virtual Configuration.PluginConfig? ResolveConfig()
+        {
+            return Plugin.Container.TryResolve<Configuration.PluginConfig>();
+        }
+
         protected virtual void SubscribeToGameplayEvents()
         {
             transition!.didFinishEvent += OnTransitionSetupOnDidFinishEvent;

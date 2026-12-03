@@ -827,6 +827,8 @@ namespace AccSaber.API
                         Hash = diff.Hash,
                         Difficulties = [diff]
                     };
+
+                rankedMaps[diff.Hash].SetDiff(diff);
             }
 
             return [.. rankedMaps.Values];
