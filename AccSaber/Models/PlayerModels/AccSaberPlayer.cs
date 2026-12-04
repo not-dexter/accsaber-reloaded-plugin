@@ -1,18 +1,18 @@
-﻿using AccSaber.API;
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using AccSaber.API;
 using AccSaber.Models.Base;
 using AccSaber.Models.ItemModels;
 using AccSaber.Utils;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace AccSaber.Models.PlayerModels
 {
     [UsedImplicitly]
-    internal sealed class AccSaberPlayer : IModel
+    internal sealed class AccSaberPlayer : IModel, IEquatable<AccSaberPlayer>
     {
         [JsonIgnore]
         public Task LoadStatDiffs
@@ -105,16 +105,27 @@ namespace AccSaber.Models.PlayerModels
 
                 ReloadedAPCategory category_id = EnumUtils.CategoryToReloadedCategory(stat.Category.Value);
 
-                AccSaberPlayerStatsDiff? diff = 
+                AccSaberPlayerStatsDiff? diff =
                     await APIHandler.CallAPI_Json<AccSaberPlayerStatsDiff>(string.Format(HelpfulPaths.APAPI_PLAYER_STATDIFF, PlayerId, category_id), AccsaberAPI.Throttler);
 
                 if (diff is not null)
                     stat.StatDiffs = diff;
             }
         }
-        private async Task LoadPlayerItems()
-        {
+        private async Task LoadPlayerItems() =>
             Items = await APIHandler.CallAPI_Json<AccSaberEquippedItems>(string.Format(HelpfulPaths.APAPI_PLAYERID_ITEMS_EQUIPPED, PlayerId), AccsaberAPI.Throttler);
+
+
+        public bool Equals(AccSaberPlayer? other) =>
+            other is not null && PlayerId == other.PlayerId;
+
+        public override bool Equals(object? obj)
+        {
+            if (obj is not AccSaberPlayer other)
+                return false;
+            return PlayerId == other.PlayerId;
         }
+
+        public override int GetHashCode() => PlayerId.GetHashCode();
     }
 }

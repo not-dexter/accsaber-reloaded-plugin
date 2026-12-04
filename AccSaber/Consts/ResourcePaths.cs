@@ -77,6 +77,11 @@ namespace AccSaber.Consts
         public const string ACC_SABER_CAMPAIGN_COUNTER_SETTINGS_MODAL = CAMPAIGN_BSML_PATH + ".AccSaberCampaignCounterSettingsModal.bsml";
         public const string ACC_SABER_CAMPAIGN_ZOOM_MODAL = CAMPAIGN_BSML_PATH + ".AccSaberCampaignZoomModal.bsml";
 
+
+        public const string CLAN_WARS_BSML_PATH = "AccSaber.UI.MenuButton.ClanWars.Views";
+        public const string CLAN_WARS_WAR_CELL = CLAN_WARS_BSML_PATH + ".WarCell.bsml";
+        public const string CLAN_WARS_PLAYER_HEALTH_CELL = CLAN_WARS_BSML_PATH + ".PlayerHealthCell.bsml";
+        public const string CLAN_WARS_WAR_MAP_CELL = CLAN_WARS_BSML_PATH + ".WarMapCell.bsml";
         #endregion
         #region Data File Paths
 
@@ -89,8 +94,6 @@ namespace AccSaber.Consts
         public const string MISSION_CACHE_NAME = "MissionCache";
         public const string EVENTS_CACHE_NAME = "EventsCache";
 
-        public const string SUBMISSION_QUEUE_CACHE_NAME = "SubmissionCache";
-        public static readonly string SUBMISSION_QUEUE_CACHE_PATH = Path.Combine(Environment.CurrentDirectory, "UserData", FOLDER_NAME, SUBMISSION_QUEUE_CACHE_NAME + ".json");
 
         public static readonly string ACC_SABER_DATA_FOLDER = Path.Combine(Environment.CurrentDirectory, "UserData", FOLDER_NAME);
 

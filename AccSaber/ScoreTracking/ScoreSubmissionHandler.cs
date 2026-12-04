@@ -12,63 +12,79 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Zenject;
-using System.IO;
 
 namespace AccSaber.ScoreTracking
 {
     internal class ScoreSubmissionHandler : IInitializable, IDisposable
     {
-        private static readonly TimeSpan WaitDelayThreshold = TimeSpan.FromMilliseconds(500);
+        private static readonly TimeSpan WaitDelayThreshold =
+            TimeSpan.FromMilliseconds(500);
 
 #if TEST_SUBMISSION
         // Fake values for faster testing.
         private static readonly Throttler SubmitThrottler = new(1, 8);
-        private static readonly TimeSpan LoopDelayThreshold = TimeSpan.FromMinutes(0.1);
+        private static readonly TimeSpan LoopDelayThreshold =
+            TimeSpan.FromMinutes(0.1);
 
+        [Inject]
+        private readonly Utils.Misc.SerializationHandler handler = null!;
 
-        [Inject] private readonly Utils.Misc.SerializationHandler handler = null!;
+        private Task testSubmissionTask = Task.CompletedTask;
 #else
         private static readonly Throttler SubmitThrottler = new(1, 60);
-        private static readonly TimeSpan LoopDelayThreshold = TimeSpan.FromMinutes(5);
+        private static readonly TimeSpan LoopDelayThreshold =
+            TimeSpan.FromMinutes(5);
 #endif
 
-        public SubmissionLoopState LoopState { get; private set; } = SubmissionLoopState.NotRunning;
-
-        private readonly Queue<AccSaberScore> ScoresToSubmit = new();
+        private readonly Queue<AccSaberScore> scoresToSubmit = new();
+        private readonly HashSet<Task> activeSubmissionTasks = [];
 
         private readonly object activeSubmissionTasksLock = new();
         private readonly object queueStateLock = new();
-        private readonly HashSet<Task> activeSubmissionTasks = [];
 
-        private DateTime lastWrite = DateTime.MinValue;
         private readonly TimeSpan writeDelay = TimeSpan.FromSeconds(5);
-        private int writtenQueueCount = 0;
 
+        private volatile SubmissionLoopState loopState =
+            SubmissionLoopState.NotRunning;
+
+        private volatile bool isDisposingOrDisposed;
+
+        private bool queueHasChanges;
+        private readonly DateTime lastWrite = DateTime.MinValue;
         private DateTime lastChecked = DateTime.UtcNow;
 
         private CancellationTokenSource? loopCancelToken;
         private Task submissionsLoopTask = Task.CompletedTask;
 
-        private volatile bool isDisposingOrDisposed;
+        public SubmissionLoopState LoopState => loopState;
 
         public void Initialize()
         {
-            loopCancelToken = new CancellationTokenSource();
+            if (isDisposingOrDisposed)
+                return;
 
-            submissionsLoopTask = ClearFailedSubmissionsLoop(loopCancelToken.Token);
+            CancellationTokenSource cts = new();
+            loopCancelToken = cts;
+
+            submissionsLoopTask = ClearFailedSubmissionsLoop(cts.Token);
 
 #if TEST_SUBMISSION
-            TestSubmission();
-#else
-            ReadQueueState();
+            testSubmissionTask = TestSubmission(cts.Token);
 #endif
         }
 
         public void Dispose()
         {
-            isDisposingOrDisposed = true;
+            CancellationTokenSource? cts;
 
-            CancellationTokenSource? cts = loopCancelToken;
+            lock (activeSubmissionTasksLock)
+            {
+                if (isDisposingOrDisposed)
+                    return;
+
+                isDisposingOrDisposed = true;
+                cts = Interlocked.Exchange(ref loopCancelToken, null);
+            }
 
             if (cts is not null)
             {
@@ -76,16 +92,17 @@ namespace AccSaber.ScoreTracking
                 {
                     cts.Cancel();
 
-                    try
-                    {
-                        submissionsLoopTask.GetAwaiter().GetResult();
-                    }
-                    catch (OperationCanceledException) when (cts.IsCancellationRequested)
-                    {
-                        // Expected during disposal.
-                    }
+                    WaitForTaskDuringDisposal(
+                        submissionsLoopTask,
+                        cts,
+                        "failed submissions loop");
 
-                    WaitForActiveSubmissions();
+#if TEST_SUBMISSION
+                    WaitForTaskDuringDisposal(
+                        testSubmissionTask,
+                        cts,
+                        "test submissions");
+#endif
                 }
                 finally
                 {
@@ -93,7 +110,31 @@ namespace AccSaber.ScoreTracking
                 }
             }
 
+            WaitForActiveSubmissions();
+
+            // Persist the final queue after all tracked submissions have either
+            // completed or requeued their scores.
             LogRemainingQueuedScores();
+        }
+
+        private static void WaitForTaskDuringDisposal(
+            Task task,
+            CancellationTokenSource cts,
+            string operationName)
+        {
+            try
+            {
+                task.GetAwaiter().GetResult();
+            }
+            catch (OperationCanceledException) when (cts.IsCancellationRequested)
+            {
+                // Expected during disposal.
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.Error(
+                    $"There was an error while stopping the {operationName}!\n{e}");
+            }
         }
 
         private void WaitForActiveSubmissions()
@@ -114,117 +155,177 @@ namespace AccSaber.ScoreTracking
                 }
                 catch (OperationCanceledException)
                 {
-                    // Expected if a submission was cancelled during disposal.
+                    // Cancellation is expected during disposal. The individual
+                    // submission requeues its score before completing.
                 }
                 catch (Exception e)
                 {
-                    Plugin.Log.Error("There was an error while waiting for active score submissions to finish!\n" + e);
+                    Plugin.Log.Error(
+                        "There was an error while waiting for active score " +
+                        "submissions to finish!\n" +
+                        e);
                 }
             }
         }
 
-        private async Task<bool> TrackSubmissionTask(Task<bool> task)
+        /// <summary>
+        /// Registers a submission before starting it. This closes the race where
+        /// Dispose could otherwise observe no active tasks immediately before a
+        /// submission began.
+        /// </summary>
+        private Task<bool> RunTrackedSubmission(
+            AccSaberScore score,
+            bool silent,
+            CancellationToken ct)
         {
-            lock (activeSubmissionTasksLock)
-                activeSubmissionTasks.Add(task);
+            TaskCompletionSource<bool>? completionSource = null;
 
+            lock (activeSubmissionTasksLock)
+            {
+                if (!isDisposingOrDisposed)
+                {
+                    completionSource = new TaskCompletionSource<bool>(
+                        TaskCreationOptions.RunContinuationsAsynchronously);
+
+                    activeSubmissionTasks.Add(completionSource.Task);
+                }
+            }
+
+            if (completionSource is null)
+            {
+                RequeueScore(score);
+                return Task.FromResult(false);
+            }
+
+            return RunTrackedSubmissionCore(
+                score,
+                silent,
+                ct,
+                completionSource);
+        }
+
+        private async Task<bool> RunTrackedSubmissionCore(
+            AccSaberScore score,
+            bool silent,
+            CancellationToken ct,
+            TaskCompletionSource<bool> completionSource)
+        {
             try
             {
-                return await task.ConfigureAwait(false);
+                return await SubmitScore(score, silent, ct).ConfigureAwait(false);
             }
             finally
             {
                 lock (activeSubmissionTasksLock)
-                    activeSubmissionTasks.Remove(task);
+                    activeSubmissionTasks.Remove(completionSource.Task);
+
+                completionSource.TrySetResult(true);
             }
         }
 
         private void RequeueScore(AccSaberScore score)
         {
             lock (queueStateLock)
-                ScoresToSubmit.Enqueue(score);
-        }
-
-        private void WriteQueueState()
-        {
-            lock (queueStateLock)
             {
-                if (DateTime.UtcNow - lastWrite < writeDelay)
-                    return;
-
-                if (ScoresToSubmit.Count != writtenQueueCount) 
-                {
-                    AccSaberScore[] arr = [.. ScoresToSubmit];
-                    File.WriteAllText(Consts.ResourcePaths.SUBMISSION_QUEUE_CACHE_PATH, JsonConvert.SerializeObject(arr));
-                    writtenQueueCount = arr.Length;
-                }
-
-                lastWrite = DateTime.UtcNow;
-            }
-        }
-        private void ReadQueueState()
-        {
-            lock (queueStateLock)
-            {
-                if (!File.Exists(Consts.ResourcePaths.SUBMISSION_QUEUE_CACHE_PATH))
-                    return;
-
-                string json = File.ReadAllText(Consts.ResourcePaths.SUBMISSION_QUEUE_CACHE_PATH);
-
-                AccSaberScore[] arr = JsonConvert.DeserializeObject<AccSaberScore[]>(json) ?? [];
-                writtenQueueCount = arr.Length;
-
-                foreach (AccSaberScore score in arr)
-                    ScoresToSubmit.Enqueue(score);
+                scoresToSubmit.Enqueue(score);
+                queueHasChanges = true;
             }
         }
 
         private void LogRemainingQueuedScores()
         {
-            if (ScoresToSubmit.Count == 0)
+            AccSaberScore[] remainingScores;
+
+            lock (queueStateLock)
+                remainingScores = [.. scoresToSubmit];
+
+            if (remainingScores.Length == 0)
                 return;
 
             Plugin.Log.Warn(
                 "There are still failed submissions left!!!\n" +
                 "Please send this log to a developer to get these scores submitted.");
 
-            lock (queueStateLock)
-            {
-                while (ScoresToSubmit.TryDequeue(out AccSaberScore score))
-                    Plugin.Log.Debug(JsonConvert.SerializeObject(score));
-            }
+            foreach (AccSaberScore score in remainingScores)
+                Plugin.Log.Debug(JsonConvert.SerializeObject(score));
         }
 
 #if TEST_SUBMISSION
-        private async void TestSubmission()
+        private async Task TestSubmission(CancellationToken ct)
         {
-            await handler.InitTask.ConfigureAwait(false);
-
-            AccSaberScore[] scores = new AccSaberScore[10];
-
-            Random r = new();
-
-            Guid[] ids = [.. handler.CachedDifficulties.Select(diff => diff.DifficultyId)];
-
-            for (int i = 0; i < scores.Length; i++)
+            try
             {
-                scores[i] = new AccSaberScore
-                {
-                    MapDifficultyId = ids[r.Next(0, ids.Length)],
-                    Headset = "Unknown"
-                };
-            }
+                Task cancellationTask = Task.Delay(
+                    Timeout.InfiniteTimeSpan,
+                    ct);
 
-            foreach (AccSaberScore score in scores)
-                await AttemptSubmitScore(score).ConfigureAwait(false);
+                Task completedTask = await Task.WhenAny(
+                        handler.InitTask,
+                        cancellationTask)
+                    .ConfigureAwait(false);
+
+                if (completedTask == cancellationTask)
+                    ct.ThrowIfCancellationRequested();
+
+                await handler.InitTask.ConfigureAwait(false);
+                ct.ThrowIfCancellationRequested();
+
+                Guid[] ids = handler.CachedDifficulties
+                    .Select(difficulty => difficulty.DifficultyId)
+                    .ToArray();
+
+                if (ids.Length == 0)
+                {
+                    Plugin.Log.Warn(
+                        "Could not create test submissions because no cached " +
+                        "difficulties were available.");
+
+                    return;
+                }
+
+                Random random = new();
+
+                for (int i = 0; i < 10; i++)
+                {
+                    ct.ThrowIfCancellationRequested();
+
+                    AccSaberScore score = new()
+                    {
+                        MapDifficultyId = ids[random.Next(ids.Length)],
+                        Headset = "Unknown"
+                    };
+
+                    await AttemptSubmitScore(score).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                // Expected during disposal.
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.Error(
+                    "There was an error while creating test submissions!\n" +
+                    e);
+            }
         }
 #endif
 
-        public static bool CheckFullSubmissionFailure(AccSaberScore score) =>
-            (score.UncompletedMap ?? true) ||
-            !score.BeatPreviousScore ||
-            !PluginManager.EnabledPlugins.Any(plugin =>
-                plugin.Id.Equals("BeatLeader") || plugin.Id.Equals("ScoreSaber"));
+        public static bool CheckFullSubmissionFailure(AccSaberScore score)
+        {
+            return (score.UncompletedMap ?? true)
+            || !score.BeatPreviousScore
+            || !PluginManager.EnabledPlugins.Any(
+                plugin =>
+                    string.Equals(
+                        plugin.Id,
+                        "BeatLeader",
+                        StringComparison.Ordinal)
+                    || string.Equals(
+                        plugin.Id,
+                        "ScoreSaber",
+                        StringComparison.Ordinal));
+        }
 
         public async Task<bool> AttemptSubmitScore(AccSaberScore score)
         {
@@ -234,39 +335,54 @@ namespace AccSaber.ScoreTracking
                 return false;
             }
 
-            CancellationToken ct = loopCancelToken?.Token ?? CancellationToken.None;
+            CancellationToken ct =
+                loopCancelToken?.Token ?? CancellationToken.None;
 
-            TimeSpan wait = SubmitThrottler.EstimatedWaitTime(extraVirtualScores: 1);
+            TimeSpan wait =
+                SubmitThrottler.EstimatedWaitTime(extraVirtualScores: 1);
 
 #if TEST_SUBMISSION
             Plugin.Log.Info($"Current wait: {wait}");
 #endif
 
             if (wait < WaitDelayThreshold)
-                return await TrackSubmissionTask(SubmitScore(score, false, ct)).ConfigureAwait(false);
+            {
+                bool submitted = await RunTrackedSubmission(
+                        score,
+                        silent: false,
+                        ct)
+                    .ConfigureAwait(false);
+
+                return submitted;
+            }
 
             Plugin.Log.Warn(
-                $"The current score could not be submitted as the wait was longer than {WaitDelayThreshold.TotalMilliseconds:N0}ms.\n" +
-                "Estimated wait time: " + wait);
+                $"The current score could not be submitted because the wait " +
+                $"was longer than {WaitDelayThreshold.TotalMilliseconds:N0}ms.\n" +
+                $"Estimated wait time: {wait}");
 
             RequeueScore(score);
 
-            if (LoopState != SubmissionLoopState.Submitting)
-                WriteQueueState();
-
-            // Not actually a submission failure, but the caller needs to treat it as not submitted.
+            // This is not necessarily a server-side submission failure, but the
+            // caller still needs to treat the score as not submitted.
             return false;
         }
 
-        private async Task<bool> SubmitScore(AccSaberScore score, bool silent = true, CancellationToken ct = default)
+        private async Task<bool> SubmitScore(
+            AccSaberScore score,
+            bool silent = true,
+            CancellationToken ct = default)
         {
             try
             {
                 ct.ThrowIfCancellationRequested();
 
-                score.Nonce = MiscUtils.GenerateNonce(64); // ALWAYS regenerate nonce on submission, even if re-submitting a failed score.
+                // Always regenerate the nonce, including retry submissions.
+                score.Nonce = MiscUtils.GenerateNonce(64);
 
-                using HttpRequestMessage request = new(HttpMethod.Post, HelpfulPaths.APAPI_SCORE_SUBMIT)
+                using HttpRequestMessage request = new(
+                    HttpMethod.Post,
+                    HelpfulPaths.APAPI_SCORE_SUBMIT)
                 {
                     Content = new StringContent(
                         JsonConvert.SerializeObject(score),
@@ -278,7 +394,12 @@ namespace AccSaber.ScoreTracking
                 await SubmitThrottler.Call(ct).ConfigureAwait(false);
                 bool success = true;
 #else
-                var (success, _) = await APIHandler.CallAPI(request, SubmitThrottler, maxRetries: 1, ct: ct).ConfigureAwait(false);
+                (bool success, HttpContent? _) = await APIHandler.CallAPI(
+                        request,
+                        SubmitThrottler,
+                        maxRetries: 1,
+                        ct: ct)
+                    .ConfigureAwait(false);
 #endif
 
                 if (success)
@@ -292,8 +413,6 @@ namespace AccSaber.ScoreTracking
                 if (!silent)
                     Plugin.Log.Info("Score failed to submit.");
 
-                // If the API/throttler returned failure because disposal cancellation happened,
-                // preserve the score so Dispose() can print it.
                 if (ct.IsCancellationRequested)
                 {
                     RequeueScore(score);
@@ -302,7 +421,9 @@ namespace AccSaber.ScoreTracking
 
                 if (CheckFullSubmissionFailure(score))
                 {
-                    Plugin.Log.Warn("The score that failed to submit will not be submitted any other way. Will wait a bit before trying again.");
+                    Plugin.Log.Warn(
+                        "The score that failed to submit will not be submitted " +
+                        "any other way. It has been queued for another attempt.");
 
                     RequeueScore(score);
                 }
@@ -311,66 +432,99 @@ namespace AccSaber.ScoreTracking
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
-                // Important: requeue on cancellation so Dispose() can print the score.
                 RequeueScore(score);
                 return false;
             }
             catch (Exception e)
             {
-                Plugin.Log.Error("There was an error on score submission!\n" + e);
+                Plugin.Log.Error(
+                    "There was an error during score submission!\n" +
+                    e);
+
+                // An unexpected client exception does not establish that the
+                // score is invalid. Preserve it rather than silently losing it.
+                RequeueScore(score);
                 return false;
             }
         }
 
         private async Task ClearFailedSubmissions(CancellationToken ct)
         {
-            WriteQueueState();
-
-            lastChecked = DateTime.UtcNow;
-
-            List<Task<bool>> tasks = [with(ScoresToSubmit.Count)];
-
-            Plugin.Log.Info("Attempting to submit a previously failed score(s)...");
+            int scoresInThisBatch;
 
             lock (queueStateLock)
-            {
-                while (!ct.IsCancellationRequested && ScoresToSubmit.TryDequeue(out AccSaberScore score))
-                {
-                    Plugin.Log.Debug(JsonConvert.SerializeObject(score));
+                scoresInThisBatch = scoresToSubmit.Count;
 
-                    tasks.Add(TrackSubmissionTask(SubmitScore(score, false, ct)));
-                }
+            if (scoresInThisBatch == 0)
+            {
+                lastChecked = DateTime.UtcNow;
+                return;
             }
 
-            if (tasks.Count == 0)
-                return;
+            Plugin.Log.Info(
+                $"Attempting to submit {scoresInThisBatch} previously failed " +
+                "score(s)...");
 
-            Plugin.Log.Info($"Current wait time to submit: {SubmitThrottler.EstimatedWaitTime()}");
+            Plugin.Log.Info(
+                $"Current wait time to submit: " +
+                $"{SubmitThrottler.EstimatedWaitTime()}");
 
-            await Task.WhenAll(tasks).ConfigureAwait(false);
+            // Only process the scores that were present at the beginning of this
+            // batch. A score requeued during this pass must wait until the next
+            // pass instead of creating an endless retry loop.
+            for (int i = 0; i < scoresInThisBatch; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+
+                AccSaberScore? score;
+
+                lock (queueStateLock)
+                {
+                    if (!scoresToSubmit.TryDequeue(out score))
+                        break;
+
+                    queueHasChanges = true;
+                }
+
+                Plugin.Log.Debug(JsonConvert.SerializeObject(score));
+
+                await RunTrackedSubmission(
+                        score,
+                        silent: false,
+                        ct)
+                    .ConfigureAwait(false);
+            }
+
+            lastChecked = DateTime.UtcNow;
         }
 
-        private async Task ClearFailedSubmissionsLoop(CancellationToken ct)
+        private async Task ClearFailedSubmissionsLoop(
+            CancellationToken ct)
         {
             try
             {
-                while (!ct.IsCancellationRequested)
+                while (true)
                 {
-                    TimeSpan timeSinceUpdate = DateTime.UtcNow - lastChecked;
+                    ct.ThrowIfCancellationRequested();
+
+                    TimeSpan timeSinceUpdate =
+                        DateTime.UtcNow - lastChecked;
 
                     if (timeSinceUpdate < LoopDelayThreshold)
                     {
-                        LoopState = SubmissionLoopState.Waiting;
+                        loopState = SubmissionLoopState.Waiting;
 
-                        TimeSpan delay = LoopDelayThreshold - timeSinceUpdate;
+                        TimeSpan delay =
+                            LoopDelayThreshold - timeSinceUpdate;
+
                         await Task.Delay(delay, ct).ConfigureAwait(false);
                     }
 
-                    if (!ct.IsCancellationRequested)
-                    {
-                        LoopState = SubmissionLoopState.Submitting;
-                        await ClearFailedSubmissions(ct).ConfigureAwait(false);
-                    }
+                    ct.ThrowIfCancellationRequested();
+
+                    loopState = SubmissionLoopState.Submitting;
+
+                    await ClearFailedSubmissions(ct).ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -379,17 +533,21 @@ namespace AccSaber.ScoreTracking
             }
             catch (Exception e)
             {
-                Plugin.Log.Error("There was an error with the failed submissions loop!\n" + e);
+                Plugin.Log.Error(
+                    "There was an error with the failed submissions loop!\n" +
+                    e);
             }
             finally
             {
-                LoopState = SubmissionLoopState.NotRunning;
+                loopState = SubmissionLoopState.NotRunning;
             }
         }
 
         public enum SubmissionLoopState
         {
-            NotRunning, Waiting, Submitting
+            NotRunning,
+            Waiting,
+            Submitting
         }
     }
 }

@@ -29,7 +29,7 @@ namespace AccSaber.Models.WarModels
     internal class AccSaberClanWarData : IWarModel
     {
         [JsonProperty("lead")]
-        public AccSaberClan LeadClan { get; set; } = null!;
+        public AccSaberWarringClan LeadClan { get; set; } = null!;
 
         [JsonProperty("stake")]
         public float Stake { get; set; }
@@ -56,7 +56,7 @@ namespace AccSaber.Models.WarModels
     internal class AccSaberClanWarSides : IWarModel
     {
         [JsonProperty("clan")]
-        public AccSaberClan Clan { get; set; } = null!;
+        public AccSaberWarringClan Clan { get; set; } = null!;
 
         [JsonProperty("team")]
         public string? Team { get; set; }

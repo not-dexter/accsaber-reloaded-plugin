@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
@@ -22,7 +22,7 @@ namespace AccSaber.Utils.Misc
     ///   (after removing expired items); items with expiration dates are yielded in order of expiration,
     ///   followed by permanent or non-expiring items.
     /// </remarks>
-    public class ObjectCacher<K, V>(TimeSpan? defaultItemLifespan = null) : IEnumerable<KeyValuePair<K,V>>, IDictionary<K,V> where K : notnull where V : notnull
+    public class ObjectCacher<K, V>(TimeSpan? defaultItemLifespan = null) : IEnumerable<KeyValuePair<K, V>>, IDictionary<K, V> where K : notnull where V : notnull
     {
         /// <summary>
         /// Primary store for cached items.
@@ -195,17 +195,14 @@ namespace AccSaber.Utils.Misc
         /// </summary>
         /// <param name="key">Key of the item to remove.</param>
         /// <returns><c>true</c> if the item was found and removed; otherwise <c>false</c>.</returns>
-        public bool RemoveItem(K key)
-        {
-            return RemoveItem(key, out _);
-        }
+        public bool RemoveItem(K key) => RemoveItem(key, out _);
 
         /// <summary>
         /// Remove all items from the cache immediately.
         /// </summary>
         public void ClearCache()
         {
-            lock (cacheLock) 
+            lock (cacheLock)
             {
                 foreach (V item in cache.Values)
                     if (typeof(UnityEngine.Object).IsAssignableFrom(item.GetType()))
@@ -245,14 +242,14 @@ namespace AccSaber.Utils.Misc
         /// The enumeration yields items with expiration dates ordered by expiration first, then the
         /// remaining (permanent or non-expiring) items in unspecified order.
         /// </summary>
-        public IEnumerator<KeyValuePair<K,V>> GetEnumerator()
+        public IEnumerator<KeyValuePair<K, V>> GetEnumerator()
         {
             lock (cacheLock)
             {
                 CleanOutCache();
 
                 List<KeyValuePair<K, V>> outp = [with(cache.Count)];
-                HashSet<K> unusedKeys = [.. cache.Keys]; 
+                HashSet<K> unusedKeys = [.. cache.Keys];
 
                 foreach (ExpirationPoint point in expirationDateByDate)
                 {
@@ -284,7 +281,7 @@ namespace AccSaber.Utils.Misc
 
         void ICollection<KeyValuePair<K, V>>.CopyTo(KeyValuePair<K, V>[] array, int arrayIndex) => throw new NotImplementedException();
 
-        bool ICollection<KeyValuePair<K, V>>.Remove(KeyValuePair<K, V> item) => 
+        bool ICollection<KeyValuePair<K, V>>.Remove(KeyValuePair<K, V> item) =>
             TryGetCachedItem(item.Key, out V val) && EqualityComparer<V>.Default.Equals(val, item.Value) && RemoveItem(item.Key);
 
         IEnumerator<KeyValuePair<K, V>> IEnumerable<KeyValuePair<K, V>>.GetEnumerator() => GetEnumerator();
@@ -326,6 +323,7 @@ namespace AccSaber.Utils.Misc
             public bool Equals(ExpirationPoint other) => CompareTo(other) == 0;
 
             public override bool Equals(object obj) => obj is ExpirationPoint ep && Equals(ep);
+
             public override int GetHashCode() => MiscUtils.GetHashCode(ExpirationDate, Key.GetHashCode());
         }
     }

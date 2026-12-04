@@ -1,5 +1,6 @@
 ﻿using AccSaber.Configuration;
 using AccSaber.Managers;
+using AccSaber.Models;
 using AccSaber.UI;
 using AccSaber.UI.MenuButton;
 using AccSaber.UI.MenuButton.Campaigns;
@@ -53,6 +54,7 @@ namespace AccSaber.Installers
 			Container.Bind<AccSaberCampaignFlow>().FromNewComponentOnNewGameObject().AsSingle();
 
 			Container.BindInterfacesAndSelfTo<AccSaberClanWarsController>().FromNewComponentAsViewController().AsSingle();
+			Container.BindInterfacesAndSelfTo<AccSaberClanWarFightersController>().FromNewComponentAsViewController().AsSingle();
 			Container.Bind<AccSaberClanWarsFlow>().FromNewComponentOnNewGameObject().AsSingle();
 
             Container.Bind<AccSaberNewsViewController>().FromNewComponentAsViewController().AsSingle();

@@ -1,5 +1,44 @@
 <bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
-  <vertical pref-width='120' pref-height='80' vertical-fit='PreferredSize' horizontal-fit='PreferredSize' bg='round-rect-panel'>
-    <text text='hello' />
+  <vertical pref-width='120' pref-height='80'>
+    <!-- Main Screen: List of Wars -->
+    <vertical pref-width='120' pref-height='80' bg='round-rect-panel' pad='2' active='~InWarList'>
+      <text text='Your Clan Wars' font-size='5' align='Center' />
+      <vertical pref-height='2' />
+      <my-custom-list id='WarList' contents='WarCells' cell-size='10' clickable-cells='true' select-cell='WarSelected' visible-cells='6' pref-width='110'>
+        <horizontal bg='round-rect-panel' pref-width='105' horizontal-fit='PreferredSize' pad='2'>
+          <vertical pref-width='50'>
+            <text align='Left' text='~WarName' font-size='3.5' />
+            <text align='Left' text='~WarStatus' font-size='2.5' />
+          </vertical>
+          <vertical pref-width='30'>
+            <text text='~DefendingClan' align='Right' font-size='2.5' />
+            <text text='~AttackingClan' align='Right' font-size='2.5' />
+          </vertical>
+        </horizontal>
+      </my-custom-list>
+    </vertical>
+
+    <!-- War Details Screen -->
+    <vertical pref-width='120' pref-height='80' bg='round-rect-panel' pad='2' active='~InWarDetails'>
+      <horizontal pref-width='115' horizontal-fit='PreferredSize'>
+        <text text='War Maps' font-size='4' align='Center' size-delta-x='90' />
+        <button text='Back' on-click='BackToWarList' pref-width='15' />
+      </horizontal>
+      <vertical pref-height='1' />
+      <my-custom-list id='MapList' contents='MapCells' cell-size='8' visible-cells='8' pref-width='115'>
+        <horizontal bg='round-rect-panel' pref-width='113' horizontal-fit='PreferredSize' pad='2'>
+          <vertical pref-width='60'>
+            <text align='Left' text='~MapName' font-size='3' />
+            <text align='Left' text='~MapComplexity' font-size='2.5' />
+          </vertical>
+          <vertical pref-width='20'>
+            <text align='Center' text='~MapCategory' font-size='2.5' />
+          </vertical>
+          <vertical pref-width='18'>
+            <text align='Right' text='~PlayerPB' font-size='2.5' />
+          </vertical>
+        </horizontal>
+      </my-custom-list>
+    </vertical>
   </vertical>
 </bg>
