@@ -1,4 +1,4 @@
-﻿<bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
+<bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
 	<vertical pref-width='120'>
 		<horizontal bg='panel-top' skew='0' horizontal-fit='PreferredSize' pref-width='120'>
 			<text text='Profile' align='Center' font-size='7' />
@@ -75,9 +75,6 @@
 				</horizontal>	
 			</vertical>
 		</horizontal>
-    <vertical pref-width='25' pref-height='9' vertical-fit='PreferredSize' horizontal-fit='PreferredSize' anchored-position-x='45' anchored-position-y='25.5' ignore-layout='true' bg='round-rect-panel'>
-      <button text='Clan Wars' align='Center' on-click='show-clan-wars'/>
-    </vertical>
 		<!--RANKINGS TAB-->
 		<horizontal pref-width='120' spacing='1' horizontal-fit='PreferredSize' vertical-fit='PreferredSize' active='~is-rankings-tab'>
 			  <vertical id='selectorContainer' vertical-fit='PreferredSize' pref-height='40' pref-width='12' bg='round-rect-panel'>
@@ -110,7 +107,8 @@
 		</horizontal>
 	</vertical>
 
-	<button text='Campaigns' align='Right' anchor-pos-x='125' on-click='show-campaign' active='true'/>
+	<button text='Campaigns' align='Right' anchor-pos-x='125' on-click='show-campaign'/>
+  <button text='Clan Wars' align='Right' anchor-pos-x='100' on-click='show-clan-wars'/>
 	<button text='View Playlists' align='Left' anchor-pos-x='38' on-click='show-playlist-modal'/>
 	<tab-selector tab-tag='menu-tabs' select-cell='menu-tab-selected' anchor-pos-y='-11'/>
 	<tab-selector tab-tag='rankings-tabs' select-cell='rankings-tab-selected' anchor-pos-y='-18' active='~is-rankings-tab'/>

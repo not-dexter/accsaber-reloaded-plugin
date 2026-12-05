@@ -1,4 +1,4 @@
-﻿<bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
+<bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
 	<vertical active='~active'>
 		<horizontal pad='2' spacing='1.5' child-expand-width='false' active='~is-not-loading'>
 			<vertical pref-width='65' child-expand-height='false' bg='panel-top' skew='0'>
@@ -7,7 +7,7 @@
 						<text text='Daily' align='Left' font-size='5'/>
 					</horizontal>
 					<horizontal pad-right='2' pref-width='45'>
-						<text text='~daily-time' align='Right' font-size='4' word-wrapping='false'/>
+						<text id='daily-time-text' text='~daily-time' align='Right' font-size='4' word-wrapping='false'/>
 					</horizontal>
 				</horizontal>
 				<vertical pref-height='35'>
@@ -20,7 +20,7 @@
 						<text text='Weekly' align='Left' font-size='5'/>
 					</horizontal>
 					<horizontal pad-right='2' pref-width='45'>
-						<text id='weekly-time-text' text='~weekly-time' align='Right' word-wrapping='false'/>
+						<text id='weekly-time-text' text='~weekly-time' align='Right' font-size='4' word-wrapping='false'/>
 					</horizontal>
 				</horizontal>
 				<vertical pref-height='35'>
