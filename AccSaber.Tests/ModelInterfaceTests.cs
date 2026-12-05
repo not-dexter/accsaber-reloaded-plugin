@@ -17,12 +17,11 @@ namespace AccSaber.Tests
         [Fact]
         public void All_Models_Classes_Should_Implement_IModel()
         {
-            var declarations = ReadModelDeclarations(FindModelsDirectory());
+            List<ModelDeclaration> declarations = ReadModelDeclarations(FindModelsDirectory());
 
-            var violations = declarations
+            string[] violations = [.. declarations
                 .Where(declaration => declaration.IsClass && !ImplementsIModel(declaration, declarations, new HashSet<string>()))
-                .Select(declaration => $"{declaration.FullName} does not implement IModel, inherit from a class that does, or implement an interface derived from IModel")
-                .ToArray();
+                .Select(declaration => $"{declaration.FullName} does not implement IModel, inherit from a class that does, or implement an interface derived from IModel")];
 
             Assert.True(violations.Length == 0,
                 "Found model classes that do not implement IModel:\n" + string.Join("\n", violations));
@@ -30,38 +29,36 @@ namespace AccSaber.Tests
 
         private static List<ModelDeclaration> ReadModelDeclarations(string modelsDirectory)
         {
-            var declarations = new List<ModelDeclaration>();
-            foreach (var file in Directory.GetFiles(modelsDirectory, "*.cs", SearchOption.AllDirectories))
+            List<ModelDeclaration> declarations = [];
+            foreach (string? file in Directory.GetFiles(modelsDirectory, "*.cs", SearchOption.AllDirectories))
             {
-                var source = StripCommentsAndStrings(File.ReadAllText(file));
-                var namespaceName = Regex.Match(source, @"\bnamespace\s+([\w.]+)").Groups[1].Value;
-                var usings = Regex.Matches(source, @"\busing\s+([\w.]+)\s*;")
-                    .Cast<Match>().Select(match => match.Groups[1].Value).ToArray();
-                var declarationPattern = new Regex(@"\b(class|interface)\s+(\w+)(?:\s*<[^>{}]*>)?");
+                string source = StripCommentsAndStrings(File.ReadAllText(file));
+                string namespaceName = Regex.Match(source, @"\bnamespace\s+([\w.]+)").Groups[1].Value;
+                string[] usings = [.. Regex.Matches(source, @"\busing\s+([\w.]+)\s*;")
+                    .Cast<Match>().Select(match => match.Groups[1].Value)];
+                Regex declarationPattern = new(@"\b(class|interface)\s+(\w+)(?:\s*<[^>{}]*>)?");
                 foreach (Match match in declarationPattern.Matches(source))
                 {
-                    var previousSemicolon = source.LastIndexOf(';', match.Index);
-                    var previousOpenBrace = source.LastIndexOf('{', match.Index);
-                    var previousCloseBrace = source.LastIndexOf('}', match.Index);
-                    var previousBoundary = Math.Max(previousSemicolon, Math.Max(previousOpenBrace, previousCloseBrace));
-                    var priorText = source.Substring(previousBoundary + 1, match.Index - previousBoundary - 1);
+                    int previousSemicolon = source.LastIndexOf(';', match.Index);
+                    int previousOpenBrace = source.LastIndexOf('{', match.Index);
+                    int previousCloseBrace = source.LastIndexOf('}', match.Index);
+                    int previousBoundary = Math.Max(previousSemicolon, Math.Max(previousOpenBrace, previousCloseBrace));
+                    string priorText = source.Substring(previousBoundary + 1, match.Index - previousBoundary - 1);
                     // A generic constraint such as `where T : class` is not a type declaration.
                     if (match.Groups[1].Value == "class" && priorText.LastIndexOf("where", StringComparison.Ordinal) >= 0)
                         continue;
 
-                    var headerStart = match.Index + match.Length;
-                    var headerEnd = FindDeclarationBodyStart(source, headerStart);
+                    int headerStart = match.Index + match.Length;
+                    int headerEnd = FindDeclarationBodyStart(source, headerStart);
                     if (headerEnd < 0) continue;
-                    var header = source[headerStart..headerEnd];
-                    var colon = header.IndexOf(':');
-                    var where = header.IndexOf("where", StringComparison.Ordinal);
-                    var basesText = colon < 0 ? string.Empty : header.Substring(colon + 1, (where < 0 ? header.Length : where) - colon - 1);
-                    var bases = SplitBaseTypes(basesText)
-                        .Select(RemoveGenericArguments)
-                        .ToArray();
-                    var name = match.Groups[2].Value;
-                    var fullName = string.IsNullOrEmpty(namespaceName) ? name : namespaceName + "." + name;
-                    var declaration = new ModelDeclaration(fullName, name, Path.GetFileName(file), match.Groups[1].Value == "class", bases, usings);
+                    string header = source[headerStart..headerEnd];
+                    int colon = header.IndexOf(':');
+                    int where = header.IndexOf("where", StringComparison.Ordinal);
+                    string basesText = colon < 0 ? string.Empty : header.Substring(colon + 1, (where < 0 ? header.Length : where) - colon - 1);
+                    string[] bases = [.. SplitBaseTypes(basesText).Select(RemoveGenericArguments)];
+                    string name = match.Groups[2].Value;
+                    string fullName = string.IsNullOrEmpty(namespaceName) ? name : namespaceName + "." + name;
+                    ModelDeclaration declaration = new(fullName, name, Path.GetFileName(file), match.Groups[1].Value == "class", bases, usings);
                     // A generic and non-generic type can share a name. Keep all the
                     // declarations so lookup can consider each arity.
                     declarations.Add(declaration);
@@ -72,9 +69,9 @@ namespace AccSaber.Tests
 
         private static IEnumerable<string> SplitBaseTypes(string baseTypes)
         {
-            var start = 0;
-            var genericDepth = 0;
-            for (var index = 0; index < baseTypes.Length; index++)
+            int start = 0;
+            int genericDepth = 0;
+            for (int index = 0; index < baseTypes.Length; index++)
             {
                 if (baseTypes[index] == '<')
                     genericDepth++;
@@ -93,20 +90,20 @@ namespace AccSaber.Tests
 
         private static string RemoveGenericArguments(string typeName)
         {
-            var genericStart = typeName.IndexOf('<');
+            int genericStart = typeName.IndexOf('<');
             return (genericStart < 0 ? typeName : typeName[..genericStart]).Trim();
         }
 
         private static string StripCommentsAndStrings(string source)
         {
             return Regex.Replace(source, @"//[^\r\n]*|/\*[\s\S]*?\*/|@""(?:""""|[^""])*""|""(?:\\.|[^""\\])*""|'(?:\\.|[^'\\])*'",
-                match => new string(match.Value.Select(character => character == '\r' || character == '\n' ? character : ' ').ToArray()));
+                match => new string([.. match.Value.Select(character => character is '\r' or '\n' ? character : ' ')]));
         }
 
         private static int FindDeclarationBodyStart(string source, int start)
         {
-            var genericDepth = 0;
-            for (var index = start; index < source.Length; index++)
+            int genericDepth = 0;
+            for (int index = start; index < source.Length; index++)
             {
                 if (source[index] == '<')
                     genericDepth++;
@@ -121,23 +118,23 @@ namespace AccSaber.Tests
 
         private static bool ImplementsIModel(ModelDeclaration declaration, IReadOnlyCollection<ModelDeclaration> declarations, ISet<string> visited)
         {
-                var visitKey = declaration.FullName + "|" + string.Join(",", declaration.Bases);
-                if (!visited.Add(visitKey))
+            string visitKey = declaration.FullName + "|" + string.Join(",", declaration.Bases);
+            if (!visited.Add(visitKey))
                 return false;
 
-            foreach (var baseType in declaration.Bases)
+            foreach (string baseType in declaration.Bases)
             {
-                var baseName = baseType.Trim();
+                string baseName = baseType.Trim();
                 if (baseName == "IModel" || baseName.EndsWith(".IModel", StringComparison.Ordinal))
                     return true;
 
-                var separator = declaration.FullName.LastIndexOf('.');
-                var namespaceName = separator >= 0 ? declaration.FullName[..separator] : string.Empty;
-                var qualifiedName = string.IsNullOrEmpty(namespaceName) ? baseName : namespaceName + "." + baseName;
+                int separator = declaration.FullName.LastIndexOf('.');
+                string namespaceName = separator >= 0 ? declaration.FullName[..separator] : string.Empty;
+                string qualifiedName = string.IsNullOrEmpty(namespaceName) ? baseName : namespaceName + "." + baseName;
                 if (declarations.Any(candidate => candidate.FullName == qualifiedName && ImplementsIModel(candidate, declarations, new HashSet<string>(visited, StringComparer.Ordinal))))
                     return true;
 
-                var resolvedUsingBase = declaration.Usings.Select(usingName => usingName + "." + baseName)
+                ModelDeclaration resolvedUsingBase = declaration.Usings.Select(usingName => usingName + "." + baseName)
                     .Select(candidateName => declarations.FirstOrDefault(candidate => candidate.FullName == candidateName))
                     .FirstOrDefault(candidate => candidate != null);
                 if (resolvedUsingBase != null && ImplementsIModel(resolvedUsingBase, declarations, new HashSet<string>(visited, StringComparer.Ordinal)))
@@ -168,19 +165,19 @@ namespace AccSaber.Tests
         }
         private static string FindModelsDirectory()
         {
-            var searchRoots = new[]
-            {
+            string[] searchRoots =
+            [
                 AppContext.BaseDirectory,
                 Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location),
                 Directory.GetCurrentDirectory()
-            };
+            ];
 
-            foreach (var root in searchRoots.Where(path => !string.IsNullOrEmpty(path)))
+            foreach (string? root in searchRoots.Where(path => !string.IsNullOrEmpty(path)))
             {
-                var directory = new DirectoryInfo(root!);
+                DirectoryInfo directory = new(root!);
                 while (directory != null)
                 {
-                    var candidate = Path.Combine(directory.FullName, "AccSaber", "Models");
+                    string candidate = Path.Combine(directory.FullName, "AccSaber", "Models");
                     if (Directory.Exists(candidate))
                         return candidate;
 
@@ -199,22 +196,22 @@ namespace AccSaber.Tests
         public void All_Models_Classes_Should_Have_UsedImplicitly()
         {
             // Get all C# files in the Models directory
-            var modelFiles = Directory.GetFiles(FindModelsDirectory(), "*.cs", SearchOption.AllDirectories);
-            var violations = new List<string>();
+            string[] modelFiles = Directory.GetFiles(FindModelsDirectory(), "*.cs", SearchOption.AllDirectories);
+            List<string> violations = [];
 
-            foreach (var file in modelFiles)
+            foreach (string? file in modelFiles)
             {
-                var source = StripCommentsAndStrings(File.ReadAllText(file));
-                var declarationPattern = new Regex(@"\b(class|interface)\s+(\w+)(?:\s*<[^>{}]*>)?");
+                string source = StripCommentsAndStrings(File.ReadAllText(file));
+                Regex declarationPattern = new(@"\b(class|interface)\s+(\w+)(?:\s*<[^>{}]*>)?");
                 foreach (Match declaration in declarationPattern.Matches(source))
                 {
                     if (declaration.Groups[1].Value != "class")
                         continue;
 
-                    var headerStart = declaration.Index;
-                    var previousBoundary = Math.Max(source.LastIndexOf(';', headerStart),
+                    int headerStart = declaration.Index;
+                    int previousBoundary = Math.Max(source.LastIndexOf(';', headerStart),
                         Math.Max(source.LastIndexOf('{', headerStart), source.LastIndexOf('}', headerStart)));
-                    var prefix = source[(previousBoundary + 1)..headerStart];
+                    string prefix = source[(previousBoundary + 1)..headerStart];
                     if (Regex.IsMatch(prefix, @"\babstract\s+$"))
                         continue;
 
@@ -225,7 +222,7 @@ namespace AccSaber.Tests
 
             if (violations.Any())
             {
-                var message = "Found Model classes missing [UsedImplicitly] attribute:\n" + string.Join("\n", violations);
+                string message = "Found Model classes missing [UsedImplicitly] attribute:\n" + string.Join("\n", violations);
                 Assert.Fail(message);
             }
         }

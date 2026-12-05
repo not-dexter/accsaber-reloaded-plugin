@@ -1,9 +1,8 @@
-﻿using AccSaber.UI.MenuButton.ViewControllers;
-using HMUI;
-using Zenject;
 using System;
 using System.Collections.Generic;
-
+using AccSaber.UI.MenuButton.ViewControllers;
+using HMUI;
+using Zenject;
 
 #if !NEW_VERSION
 using BeatSaberMarkupLanguage;
@@ -13,17 +12,53 @@ namespace AccSaber.UI.MenuButton
 {
     internal class AccSaberMainFlowCoordinator : Utils.Safety.SafeFlowCoordinator
     {
-        protected override FlowCoordinator ParentFlowCoordinator { get; set; } = null!;
-
         private MainFlowCoordinator _mainFlowCoordinator = null!;
+
         private AccSaberNewsViewController _accSaberRelationsViewController = null!;
         private AccSaberMenuViewController _accSaberMenuViewController = null!;
         private AccSaberMilestoneViewController _accSaberMilestoneViewController = null!;
 
         public event Action? OnHubActivated;
+
         public event Action? OnHubDeactivated;
 
         public Stack<Action> BackButtonActions { get; } = [];
+
+        protected override FlowCoordinator ParentFlowCoordinator { get; set; } = null!;
+
+        public void PresentFlowCoordinatorSafe(Action? callback = null, bool immediately = false)
+        {
+            FlowCoordinator parent = _mainFlowCoordinator.YoungestChildFlowCoordinatorOrSelf();
+
+            if (parent is not SoloFreePlayFlowCoordinator)
+            {
+                Plugin.Log.Warn("Cannot transition when not in the solo menu!");
+                return;
+            }
+
+            PresentFlowCoordinator(callback, immediately);
+        }
+
+        public override void PresentFlowCoordinator(Action? callback = null, bool immediately = false)
+        {
+            ParentFlowCoordinator = _mainFlowCoordinator.YoungestChildFlowCoordinatorOrSelf();
+
+            void OnCallback()
+            {
+                OnHubActivated?.Invoke();
+                _accSaberMilestoneViewController.UpdateTabs();
+                callback?.Invoke();
+            }
+
+            base.PresentFlowCoordinator(OnCallback, immediately);
+        }
+
+        public override void DismissFlowCoordinator(Action? callback = null, bool immediately = false)
+        {
+            OnHubDeactivated?.Invoke();
+            BackButtonActions.Clear();
+            base.DismissFlowCoordinator(callback, immediately);
+        }
 
         // Called immediately when the flow coordinator is activated
 
@@ -48,42 +83,8 @@ namespace AccSaber.UI.MenuButton
                 OnHubDeactivated += OnDismiss;
             }
         }
-        private void OnDestroy()
-        {
-            OnHubDeactivated -= OnDismiss;
-        }
 
-        public void PresentFlowCoordinatorSafe(Action? callback = null, bool immediately = false)
-        {
-            FlowCoordinator parent = _mainFlowCoordinator.YoungestChildFlowCoordinatorOrSelf();
-
-            if (parent is not SoloFreePlayFlowCoordinator)
-            {
-                Plugin.Log.Warn("Cannot transition when not in the solo menu!");
-                return;
-            }
-
-            PresentFlowCoordinator(callback, immediately);
-        }
-        public override void PresentFlowCoordinator(Action? callback = null, bool immediately = false)
-        {
-            ParentFlowCoordinator = _mainFlowCoordinator.YoungestChildFlowCoordinatorOrSelf();
-
-            void OnCallback()
-            {
-                OnHubActivated?.Invoke();
-                _accSaberMilestoneViewController.UpdateTabs();
-                callback?.Invoke();
-            }
-
-            base.PresentFlowCoordinator(OnCallback, immediately);
-        }
-        public override void DismissFlowCoordinator(Action? callback = null, bool immediately = false)
-        {
-            OnHubDeactivated?.Invoke();
-            BackButtonActions.Clear();
-            base.DismissFlowCoordinator(callback, immediately);
-        }
+        private void OnDestroy() => OnHubDeactivated -= OnDismiss;
 
         protected override void BackButtonWasPressed(ViewController topViewController)
         {
@@ -95,7 +96,9 @@ namespace AccSaber.UI.MenuButton
 #endif
             }
             else
+            {
                 base.BackButtonWasPressed(topViewController);
+            }
         }
 
 
@@ -113,12 +116,15 @@ namespace AccSaber.UI.MenuButton
             SetLeftScreenViewController(null, ViewController.AnimationType.None);
 #endif
         }
+
         internal void CloseToMainMenu()
         {
             DismissFlowCoordinator(immediately: true);
 
             if (ParentFlowCoordinator is SoloFreePlayFlowCoordinator)
+            {
                 _mainFlowCoordinator.DismissFlowCoordinator(ParentFlowCoordinator, immediately: true);
+            }
         }
 
         internal void MenuShown()

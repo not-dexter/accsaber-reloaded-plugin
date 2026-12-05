@@ -1,14 +1,14 @@
-﻿using BeatSaberMarkupLanguage;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Threading.Tasks;
+using BeatSaberMarkupLanguage;
 using BeatSaberMarkupLanguage.Components;
+using BeatSaberMarkupLanguage.FloatingScreen;
 using BeatSaberMarkupLanguage.MenuButtons;
 using BeatSaberMarkupLanguage.Parser;
 using HMUI;
-using System.Reflection;
-using System.Threading.Tasks;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
-using BeatSaberMarkupLanguage.FloatingScreen;
 
 
 #if V41
@@ -68,6 +68,27 @@ namespace AccSaber.Utils
 #pragma warning disable IDE0060
         public static async Task SetImageAsync(this Image image, string location, bool animated = true) => image.SetImage(location);
 #pragma warning restore IDE0060
+
+        // This is taken from BSML on 1.40+, just rewritten so I can use it on 1.29.1
+        public static void ApplyColor(this Backgroundable bg, Color color)
+        {
+            if (bg.background is null)
+            {
+                throw new BSMLException("Can't set color on null background!");
+            }
+
+            color.a = bg.background.color.a;
+            bg.background.color = color;
+            if (bg.background is ImageView imageView)
+            {
+                Color color2 = new(1f, 1f, 1f, imageView.color0.a);
+                Color color3 = new(1f, 1f, 1f, imageView.color1.a);
+                imageView.gradient = false;
+                imageView.color0 = color2;
+                imageView.color1 = color3;
+            }
+        }
+
         #endregion
         public static async Task<Sprite> LoadSpriteAsync(string path) => Utilities.LoadSpriteRaw(Utilities.GetResource(Assembly.GetExecutingAssembly(), path));
         public static async Task<Sprite> LoadSpriteAsync(byte[] data, float PixelsPerUnit = 100) => Utilities.LoadSpriteRaw(data, PixelsPerUnit);

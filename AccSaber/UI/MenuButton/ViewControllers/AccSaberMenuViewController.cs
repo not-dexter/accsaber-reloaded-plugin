@@ -1,28 +1,28 @@
-﻿using AccSaber.API;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using AccSaber.API;
+using AccSaber.Configuration;
 using AccSaber.Consts;
 using AccSaber.Managers;
 using AccSaber.Models;
 using AccSaber.Models.CacheModels;
 using AccSaber.Models.PlayerModels;
 using AccSaber.UI.MenuButton.Campaigns;
+using AccSaber.UI.MenuButton.ClanWars;
 using AccSaber.Utils;
+using AccSaber.Utils.Misc;
 using AccsaberLeaderboard.UI.BSML_Addons.Components;
 using BeatSaberMarkupLanguage.Attributes;
+using BeatSaberMarkupLanguage.Components;
 using HMUI;
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Zenject;
-using AccSaber.Configuration;
-using AccSaber.Utils.Misc;
-using System.Threading;
-using BeatSaberMarkupLanguage.Components;
-using AccSaber.UI.MenuButton.ClanWars;
 
 
 
@@ -36,13 +36,13 @@ namespace AccSaber.UI.MenuButton.ViewControllers
     [ViewDefinition("AccSaber.UI.MenuButton.Views.AccSaberMenuView.bsml")]
     [HotReload(RelativePathToLayout = @"..\Views\AccSaberMenuView.bsml")]
     internal class AccSaberMenuViewController : Utils.Safety.BSMLSafeAutomaticViewController, IInitializable, IDisposable, AccSaberNotificationModal.IPopup
-	{
+    {
         private AccSaberPlayer? _user;
         private bool _parsed;
         private bool _firstLoad;
         private bool _hasClan;
         private bool _isLoading;
-		private bool _isScoresLoading;
+        private bool _isScoresLoading;
         private bool _isRankingLoading;
         private int _pageNumber = 0;
         private int _rankingsPageNumber = 0;
@@ -61,7 +61,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         private string _xp = null!;
         private string _plays = null!;
         private string _headset = null!;
-		private MenuTab _currentTab;
+        private MenuTab _currentTab;
         private RankingsTab _rankingTab;
         private RankingsScope _rankingScope;
         private readonly Color _selectedColor = new(0.60f, 0.80f, 1);
@@ -74,15 +74,15 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         {
             Overall,
             True,
-			Standard,
-			Tech
+            Standard,
+            Tech
         }
-		internal enum RankingsScope
-		{
-			Global,
-			Followed,
-			Country
-		}
+        internal enum RankingsScope
+        {
+            Global,
+            Followed,
+            Country
+        }
         private MenuTab CurrentTab
         {
             get => _currentTab;
@@ -100,7 +100,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             {
                 _rankingTab = value;
                 _rankingsPageNumber = 0;
-				_rankingCategory = RankingTab switch
+                _rankingCategory = RankingTab switch
                 {
                     RankingsTab.Overall => "b0000000-0000-0000-0000-000000000005",
                     RankingsTab.True => "b0000000-0000-0000-0000-000000000001",
@@ -130,18 +130,18 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
         private Coroutine? titleRoutine, borderRoutine;
 
-		private readonly AsyncLock refreshLock = new();
+        private readonly AsyncLock refreshLock = new();
 
         [Inject] private readonly AccSaberCampaignFlow campaignFlow = null!;
-		[Inject] private readonly AccSaberClanWarsFlow clanWarsFlow = null!;
+        [Inject] private readonly AccSaberClanWarsFlow clanWarsFlow = null!;
         [Inject] private readonly AccSaberPlaylistModalController playlistModal = null!;
-		[Inject] private readonly LevelUtils levelUtils = null!;
-		[Inject] private readonly AccSaberMainFlowCoordinator parentCoordinator = null!;
+        [Inject] private readonly LevelUtils levelUtils = null!;
+        [Inject] private readonly AccSaberMainFlowCoordinator parentCoordinator = null!;
         //[Inject] private readonly TimeTweeningManager _timeTweeningManager = null!;
         [Inject] private readonly AccSaberNotificationModal asnm = null!;
         [Inject] private readonly PluginConfig PC = null!;
-		[Inject] private readonly PlayerSocialLife playerInfo = null!;
-		[Inject] private readonly AccsaberAPI api = null!;
+        [Inject] private readonly PlayerSocialLife playerInfo = null!;
+        [Inject] private readonly AccsaberAPI api = null!;
         [Inject] private readonly AccSaberStore accSaberStore = null!;
         [Inject] private readonly SerializationHandler serialHandler = null!;
 
@@ -179,25 +179,25 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [UIComponent("progress-bar-inverse")]
         private readonly LayoutElement _progressBarInverse = null!;
 
-		[UIComponent("top-scores-list")]
-		private readonly MyCustomCellListTableData _topScoresList = null!;
+        [UIComponent("top-scores-list")]
+        private readonly MyCustomCellListTableData _topScoresList = null!;
 
         [UIComponent("rankings-list")]
         private readonly MyCustomCellListTableData _rankingsList = null!;
 
         [UIComponent("title-text")]
-		private readonly TextMeshProUGUI _titleText = null!;
+        private readonly TextMeshProUGUI _titleText = null!;
 
-		private CanvasGroup? _userInfoCanvasGroup;
+        private CanvasGroup? _userInfoCanvasGroup;
         private int PageNumber
-		{
-			get => _pageNumber;
-			set
-			{
-				_pageNumber = value;
-				_ = RefreshScores();
-			}
-		}
+        {
+            get => _pageNumber;
+            set
+            {
+                _pageNumber = value;
+                _ = RefreshScores();
+            }
+        }
 
         private int RankingsPageNumber
         {
@@ -235,20 +235,20 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [UIValue("is-not-loading")]
         private bool IsNotLoading => !_isLoading;
 
-		[UIValue("scores-is-loading")]
-		private bool IsScoresLoading
-		{
-			get => _isScoresLoading;
-			set
-			{
-				_isScoresLoading = value;
-				NotifyPropertyChanged(nameof(IsScoresLoading));
-				NotifyPropertyChanged(nameof(IsScoresNotLoading));
-			}
-		}
+        [UIValue("scores-is-loading")]
+        private bool IsScoresLoading
+        {
+            get => _isScoresLoading;
+            set
+            {
+                _isScoresLoading = value;
+                NotifyPropertyChanged(nameof(IsScoresLoading));
+                NotifyPropertyChanged(nameof(IsScoresNotLoading));
+            }
+        }
 
-		[UIValue("scores-is-not-loading")]
-		private bool IsScoresNotLoading => !_isScoresLoading;
+        [UIValue("scores-is-not-loading")]
+        private bool IsScoresNotLoading => !_isScoresLoading;
 
         [UIValue("ranking-is-loading")]
         private bool IsRankingLoading
@@ -273,7 +273,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             {
                 _categoryValue = MiscUtils.ParseEnumDefault(value, APCategory.Overall);
                 NotifyPropertyChanged(nameof(CategoryValue));
-				WaitThenUpdateUserInfo();
+                WaitThenUpdateUserInfo();
             }
         }
 
@@ -281,18 +281,18 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         private readonly List<object> _categoryChoices = [.. new APCategory[] { APCategory.Overall, APCategory.True, APCategory.Standard, APCategory.Tech }.Select(a => a.ToString())];
 
         [UIValue("username")]
-		private string Username
-		{
-			get => _username;
-			set
-			{
-				_username = value;
-				NotifyPropertyChanged(nameof(Username));
-			}
-		}
+        private string Username
+        {
+            get => _username;
+            set
+            {
+                _username = value;
+                NotifyPropertyChanged(nameof(Username));
+            }
+        }
 
         [UIValue("has-clan")]
-        private bool HasClan 
+        private bool HasClan
         {
             get => _hasClan;
             set
@@ -314,91 +314,91 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         }
 
         [UIValue("rank")]
-		private string Rank
-		{
-			get => _rank;
-			set
-			{
-				_rank = value;
-				NotifyPropertyChanged(nameof(Rank));
-			}
-		}
+        private string Rank
+        {
+            get => _rank;
+            set
+            {
+                _rank = value;
+                NotifyPropertyChanged(nameof(Rank));
+            }
+        }
 
-		[UIValue("country")]
-		private string Country
-		{
-			get => _country;
-			set
-			{
-				_country = value;
-				NotifyPropertyChanged(nameof(Country));
-			}
-		}
-		[UIValue("level")]
-		private string Level
-		{
-			get => _level;
-			set
-			{
-				_level = value;
-				NotifyPropertyChanged(nameof(Level));
-			}
-		}
+        [UIValue("country")]
+        private string Country
+        {
+            get => _country;
+            set
+            {
+                _country = value;
+                NotifyPropertyChanged(nameof(Country));
+            }
+        }
+        [UIValue("level")]
+        private string Level
+        {
+            get => _level;
+            set
+            {
+                _level = value;
+                NotifyPropertyChanged(nameof(Level));
+            }
+        }
 
-		[UIValue("ap")]
-		private string Ap
-		{
-			get => _ap;
-			set
-			{
-				_ap = value;
-				NotifyPropertyChanged(nameof(Ap));
-			}
-		}
-		[UIValue("xp")]
-		private string Xp
-		{
-			get => _xp;
-			set
-			{
-				_xp = value;
-				NotifyPropertyChanged(nameof(Xp));
-			}
-		}
+        [UIValue("ap")]
+        private string Ap
+        {
+            get => _ap;
+            set
+            {
+                _ap = value;
+                NotifyPropertyChanged(nameof(Ap));
+            }
+        }
+        [UIValue("xp")]
+        private string Xp
+        {
+            get => _xp;
+            set
+            {
+                _xp = value;
+                NotifyPropertyChanged(nameof(Xp));
+            }
+        }
 
 
-		[UIValue("plays")]
-		private string Plays
-		{
-			get => _plays;
-			set
-			{
-				_plays = value;
-				NotifyPropertyChanged(nameof(Plays));
-			}
-		}
+        [UIValue("plays")]
+        private string Plays
+        {
+            get => _plays;
+            set
+            {
+                _plays = value;
+                NotifyPropertyChanged(nameof(Plays));
+            }
+        }
 
-		[UIValue("headset")]
-		private string Headset
-		{
-			get => _headset;
-			set
-			{
-				_headset = value;
-				NotifyPropertyChanged(nameof(Headset));
-			}
-		}
+        [UIValue("headset")]
+        private string Headset
+        {
+            get => _headset;
+            set
+            {
+                _headset = value;
+                NotifyPropertyChanged(nameof(Headset));
+            }
+        }
 
-		[UIAction("format-category")]
-		private string FormatCategory(string value)
-		{
-			if (value == "Overall")
-			{
-				return value;
-			}
+        [UIAction("format-category")]
+        private string FormatCategory(string value)
+        {
+            if (value == "Overall")
+            {
+                return value;
+            }
 
-			return value + " Acc";
-		}
+            return value + " Acc";
+        }
 
 
         [UIValue("rankings-pagnation")]
@@ -421,31 +421,31 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
 
         [UIValue("pagnation")]
-		private string Pagnation
-		{
-			get => _pagnation;
-			set
-			{
-				_pagnation = value;
-				NotifyPropertyChanged(nameof(Pagnation));
-			}
-		}
+        private string Pagnation
+        {
+            get => _pagnation;
+            set
+            {
+                _pagnation = value;
+                NotifyPropertyChanged(nameof(Pagnation));
+            }
+        }
 
 
-		[UIValue("prev-enabled")]
-		private bool PrevEnabled => PageNumber != 0;
+        [UIValue("prev-enabled")]
+        private bool PrevEnabled => PageNumber != 0;
 
-		[UIValue("next-enabled")]
-		private bool NextEnabled => PageNumber + 1 < _maxPage;
+        [UIValue("next-enabled")]
+        private bool NextEnabled => PageNumber + 1 < _maxPage;
 
-		[UIValue("discordImg")]
-		private const string DiscordImg = ResourcePaths.DISCORD;
+        [UIValue("discordImg")]
+        private const string DiscordImg = ResourcePaths.DISCORD;
 
         [UIValue("kofiImg")]
         private const string KofiImg = ResourcePaths.KOFI;
 
-		[UIValue("githubImg")]
-		private const string GithubImg = ResourcePaths.GITHUB;
+        [UIValue("githubImg")]
+        private const string GithubImg = ResourcePaths.GITHUB;
 
         [UIAction("menu-tab-selected")]
         private void MenuTabSelected(SegmentedControl segmentedControl, int index)
@@ -456,17 +456,14 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         }
 
         [UIAction("rankings-tab-selected")]
-        private void RankingsTabSelected(SegmentedControl segmentedControl, int index)
-        {
-            RankingTab = (RankingsTab)index;
-        }
+        private void RankingsTabSelected(SegmentedControl segmentedControl, int index) => RankingTab = (RankingsTab)index;
 
         public void UpdateTabs()
         {
             switch (CurrentTab)
             {
                 case MenuTab.Profile:
-					_ = UpdateUserInfo();
+                    _ = UpdateUserInfo();
                     break;
                 case MenuTab.Rankings:
                     _rankingsPageNumber = 0;
@@ -478,43 +475,43 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [UIAction("#post-parse")]
         void Parsed()
         {
-			if (!_parsed)
-			{
-				_userInfoCanvasGroup = _userInfo.gameObject.AddComponent<CanvasGroup>();
+            if (!_parsed)
+            {
+                _userInfoCanvasGroup = _userInfo.gameObject.AddComponent<CanvasGroup>();
 
-				_profileImage.material = ResourcePaths.BORDER_MATERIAL;
-				_playerImageBackground.material = ResourcePaths.BORDER_MATERIAL;
-				_playerImageBorder.material = ResourcePaths.BORDER_MATERIAL;
+                _profileImage.material = ResourcePaths.BORDER_MATERIAL;
+                _playerImageBackground.material = ResourcePaths.BORDER_MATERIAL;
+                _playerImageBorder.material = ResourcePaths.BORDER_MATERIAL;
 
-				VersionUtils.Parse(ResourcePaths.ACC_SABER_PLAYLIST_MODAL, gameObject, playlistModal);
+                VersionUtils.Parse(ResourcePaths.ACC_SABER_PLAYLIST_MODAL, gameObject, playlistModal);
 
                 _parsed = true;
             }
             CurrentTab = 0;
-			RankingTab = 0;
+            RankingTab = 0;
             _globalImage.DefaultColor = _selectedColor;
             IsLoading = true;
-			_firstLoad = true;
-			CategoryValue = nameof(APCategory.Overall);
+            _firstLoad = true;
+            CategoryValue = nameof(APCategory.Overall);
         }
 
-		[UIAction("prev-clicked")]
-		private void PrevClicked()
-		{
-			if (PrevEnabled)
-			{
-				PageNumber--;
-			}
-		}
+        [UIAction("prev-clicked")]
+        private void PrevClicked()
+        {
+            if (PrevEnabled)
+            {
+                PageNumber--;
+            }
+        }
 
-		[UIAction("next-clicked")]
-		private void NextClicked()
-		{
-			if (NextEnabled)
-			{
-				PageNumber++;
-			}
-		}
+        [UIAction("next-clicked")]
+        private void NextClicked()
+        {
+            if (NextEnabled)
+            {
+                PageNumber++;
+            }
+        }
 
         [UIAction("rankings-prev-clicked")]
         private void RankingsPrevClicked()
@@ -535,54 +532,36 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         }
 
         [UIAction("show-campaign")]
-        private void ShowCampaign()
-        {
-            campaignFlow.PresentFlowCoordinator();
-        }
+        private void ShowCampaign() => campaignFlow.PresentFlowCoordinator();
 
         [UIAction("show-clan-wars")]
-        private void ShowClanWars()
-        {
-            clanWarsFlow.PresentFlowCoordinator();
-        }
+        private void ShowClanWars() => clanWarsFlow.PresentFlowCoordinator();
 
         [UIAction("show-playlist-modal")]
-        private void ShowPlaylistModal()
+        private void ShowPlaylistModal() => playlistModal.Show();
+
+        [UIAction("on-cell-clicked")]
+        private void OnCellClicked(ICellDataSource source)
         {
-			playlistModal.Show();
+            if (!PC.DisablePopups)
+                _ = asnm.ShowModal(_topScoresList.transform, this, source, parentCoordinator, "Would you like to go to this map?");
+            else
+                PopupSuccess(source);
         }
 
-		[UIAction("on-cell-clicked")]
-		private void OnCellClicked(ICellDataSource source)
-		{
-			if (!PC.DisablePopups)
-				_ = asnm.ShowModal(_topScoresList.transform, this, source, parentCoordinator, "Would you like to go to this map?");
-			else
-				PopupSuccess(source);
-        }
-
-		[UIAction("on-discord-clicked")]
-		private void OnDiscordClicked()
-		{
-            System.Diagnostics.Process.Start("https://discord.gg/DmzKSgcJWe");
-        }
+        [UIAction("on-discord-clicked")]
+        private void OnDiscordClicked() => System.Diagnostics.Process.Start("https://discord.gg/DmzKSgcJWe");
         [UIAction("on-kofi-clicked")]
-        private void OnKofiClicked()
-        {
-            System.Diagnostics.Process.Start("https://ko-fi.com/accsaberreloaded");
-        }
+        private void OnKofiClicked() => System.Diagnostics.Process.Start("https://ko-fi.com/accsaberreloaded");
         [UIAction("on-github-clicked")]
-        private void OnGithubClicked()
-        {
-            System.Diagnostics.Process.Start("https://github.com/not-dexter/accsaber-reloaded-plugin");
-        }
+        private void OnGithubClicked() => System.Diagnostics.Process.Start("https://github.com/not-dexter/accsaber-reloaded-plugin");
         [UIAction("on-global-clicked")]
         private void OnGlobalClicked()
         {
             if (_rankingScope == RankingsScope.Global)
                 return;
 
-			RankingScope = RankingsScope.Global;
+            RankingScope = RankingsScope.Global;
             _globalImage.DefaultColor = _selectedColor;
             _followedImage.DefaultColor = Color.white;
             _countryImage.DefaultColor = Color.white;
@@ -612,7 +591,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [UIAction("on-you-clicked")]
         private async void OnYouClicked()
         {
-            var curUser = await accSaberStore.GetCurrentUserAsync();
+            AccSaberPlayer curUser = await accSaberStore.GetCurrentUserAsync();
             _rankingsPageNumber = (int)Math.Ceiling(curUser.Statistics.FirstOrDefault(x => x.CategoryId == Guid.Parse(_rankingCategory)).Rank / (float)5) - 1;
             _rankingScope = RankingsScope.Global;
             _globalImage.DefaultColor = _selectedColor;
@@ -623,12 +602,12 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
 
         public void PopupSuccess(object source)
-		{
+        {
             if (source is ScoreCell cell)
                 _ = levelUtils.GoToSong(cell.Data.DifficultyId, null, () => parentCoordinator.CloseToMainMenu(), cell.UpdateStatus);
         }
-		private async void OnOpen()
-		{
+        private async void OnOpen()
+        {
             if (!_firstLoad)
             {
                 if (_user is null)
@@ -651,113 +630,113 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                 borderRoutine = _user!.Items!.Set(this, _playerImageBorder, _progressBarImage);
             }
         }
-		private void OnClose()
-		{
+        private void OnClose()
+        {
             if (titleRoutine is not null)
-			{
-				StopCoroutine(titleRoutine);
-				titleRoutine = null;
-			}
-			if (borderRoutine is not null)
-			{
-				StopCoroutine(borderRoutine);
-				borderRoutine = null;
-			}
+            {
+                StopCoroutine(titleRoutine);
+                titleRoutine = null;
+            }
+            if (borderRoutine is not null)
+            {
+                StopCoroutine(borderRoutine);
+                borderRoutine = null;
+            }
         }
-		private void WaitThenUpdateUserInfo()
-		{
-			IEnumerator WaitThenUpdate()
-			{
-				yield return new WaitForEndOfFrame();
+        private void WaitThenUpdateUserInfo()
+        {
+            IEnumerator WaitThenUpdate()
+            {
+                yield return new WaitForEndOfFrame();
 
-				_ = UpdateUserInfo();
-			}
-			StartCoroutine(WaitThenUpdate());
-		}
+                _ = UpdateUserInfo();
+            }
+            StartCoroutine(WaitThenUpdate());
+        }
         private async Task UpdateUserInfo()
-		{
-			try
-			{
-				IsLoading = true;
+        {
+            try
+            {
+                IsLoading = true;
 
-				await playerInfo.LoadTask;
+                await playerInfo.LoadTask;
 
-				string? user = playerInfo.PlayerID;
+                string? user = playerInfo.PlayerID;
 
-				if (user is null)
-					return;
+                if (user is null)
+                    return;
 
-				_user = await api.GetPlayerInfo(user, true, true);
+                _user = await api.GetPlayerInfo(user, true, true);
 
-				await SetUserInfo(_user!, _user!.Statistics!.First(stat => stat.Category == _categoryValue));
-			}
-			catch (Exception e)
-			{
-				Plugin.Log.Error("There was an error trying to refresh the player!\n" + e);
-			}
-			finally
-			{
+                await SetUserInfo(_user!, _user!.Statistics!.First(stat => stat.Category == _categoryValue));
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.Error("There was an error trying to refresh the player!\n" + e);
+            }
+            finally
+            {
                 IsLoading = false;
             }
         }
 
-		private async Task SetUserInfo(AccSaberPlayer userInfo, AccSaberPlayerStats stats)
-		{
-			var _color = userInfo.LevelData.PlayerTitle.ToLower() switch
-			{
-				"newcomer" => "#6B7280",
-				"apprentice" => "#3b82f6",
-				"adept" => "#10b981",
-				"skilled" => "#cd7f32",
-				"expert" => "#c0c0d0",
-				"master" => "#fbbf24",
-				"grandmaster" => "#8b5cf6",
-				"legend" => "#f97316",
-				"transcendent" => "#22d3ee",
-				"mythic" => "#ef4444",
-				"ascendant" => "#f472b6",
+        private async Task SetUserInfo(AccSaberPlayer userInfo, AccSaberPlayerStats stats)
+        {
+            string _color = userInfo.LevelData.PlayerTitle.ToLower() switch
+            {
+                "newcomer" => "#6B7280",
+                "apprentice" => "#3b82f6",
+                "adept" => "#10b981",
+                "skilled" => "#cd7f32",
+                "expert" => "#c0c0d0",
+                "master" => "#fbbf24",
+                "grandmaster" => "#8b5cf6",
+                "legend" => "#f97316",
+                "transcendent" => "#22d3ee",
+                "mythic" => "#ef4444",
+                "ascendant" => "#f472b6",
                 "fabled" => "#62d98a",
                 "exalted" => "#e9e7f4",
                 "titanic" => "#8da3c0",
                 "promethean" => "#ff5c33",
                 "supreme" => "#ffffff",
                 _ => "#f472b6",
-			};
+            };
 
-			PageNumber = 0;
+            PageNumber = 0;
 
             string StatDiff(float stat)
-			{
-				if (stat != 0)
-					return (stat < 0) ? $"<color=#ef4444><size=75%>▼{Math.Abs(stat):F2}</size></color>" : $"<color=#22c55e><size=75%>▲{Math.Abs(stat):F2}</size></color>";
-				else
-					return "";
-			}
-			string StatDiffInt(int stat)
-			{
-				if (stat != 0)
-					return (stat < 0) ? $"<color=#ef4444><size=75%>▼{Math.Abs(stat)}</size></color>" : $"<color=#22c55e><size=75%>▲{Math.Abs(stat)}</size></color>";
-				else
-					return "";
-			}
+            {
+                if (stat != 0)
+                    return (stat < 0) ? $"<color=#ef4444><size=75%>▼{Math.Abs(stat):F2}</size></color>" : $"<color=#22c55e><size=75%>▲{Math.Abs(stat):F2}</size></color>";
+                else
+                    return "";
+            }
+            string StatDiffInt(int stat)
+            {
+                if (stat != 0)
+                    return (stat < 0) ? $"<color=#ef4444><size=75%>▼{Math.Abs(stat)}</size></color>" : $"<color=#22c55e><size=75%>▲{Math.Abs(stat)}</size></color>";
+                else
+                    return "";
+            }
 
-			if (stats.StatDiffs is null)
-				return;
+            if (stats.StatDiffs is null)
+                return;
 
-			// this stat diff positioning fix is so lazy LMAO
+            // this stat diff positioning fix is so lazy LMAO
 
-			Username = $"{userInfo.PlayerName}";
+            Username = $"{userInfo.PlayerName}";
 
-  //          if (!playerInfo.AuthInfo!.Roles!.IsEmpty())
-  //              Username += $" | <color={ColorUtils.RANK}>{playerInfo.AuthInfo!.Roles!.FirstOrDefault().Replace("_", " ")}</color>";
+            //          if (!playerInfo.AuthInfo!.Roles!.IsEmpty())
+            //              Username += $" | <color={ColorUtils.RANK}>{playerInfo.AuthInfo!.Roles!.FirstOrDefault().Replace("_", " ")}</color>";
 
-			Rank = stats.StatDiffs.RankingDiff != 0 ? $"<color=#FFFFFF00><size=75%>▼{Math.Abs(stats.StatDiffs.RankingDiff * -1)}</size></color>  #{stats.Rank}  {StatDiffInt(stats.StatDiffs.RankingDiff * -1)}" : $"#{stats.Rank}";
-			Country = stats.StatDiffs.CountryDiff != 0 ? $"<color=#FFFFFF00><size=75%>▼{Math.Abs(stats.StatDiffs.CountryDiff * -1)}</size></color>  #{stats.CountryRank}  {StatDiffInt(stats.StatDiffs.CountryDiff * -1)}" : $"#{stats.CountryRank}";
-			Ap = stats.StatDiffs.ApDiff != 0 ? $"<color=#FFFFFF00><size=75%>▼{Math.Abs(stats.StatDiffs.ApDiff * -1):F2}</size></color>  {stats.AP:N2} AP  {StatDiff(stats.StatDiffs.ApDiff)}" : $"{stats.AP:N2} AP";
-			Level = $"LVL {userInfo.LevelData.PlayerLevel}";
-			Xp = $"{userInfo.LevelData.XPForCurrentLevel:N0} / {userInfo.LevelData.XPForNextLevel:N0} XP";
-			Plays = $"{stats.Plays} ranked plays";
-			Headset = userInfo.Headset ?? "";
+            Rank = stats.StatDiffs.RankingDiff != 0 ? $"<color=#FFFFFF00><size=75%>▼{Math.Abs(stats.StatDiffs.RankingDiff * -1)}</size></color>  #{stats.Rank}  {StatDiffInt(stats.StatDiffs.RankingDiff * -1)}" : $"#{stats.Rank}";
+            Country = stats.StatDiffs.CountryDiff != 0 ? $"<color=#FFFFFF00><size=75%>▼{Math.Abs(stats.StatDiffs.CountryDiff * -1)}</size></color>  #{stats.CountryRank}  {StatDiffInt(stats.StatDiffs.CountryDiff * -1)}" : $"#{stats.CountryRank}";
+            Ap = stats.StatDiffs.ApDiff != 0 ? $"<color=#FFFFFF00><size=75%>▼{Math.Abs(stats.StatDiffs.ApDiff * -1):F2}</size></color>  {stats.AP:N2} AP  {StatDiff(stats.StatDiffs.ApDiff)}" : $"{stats.AP:N2} AP";
+            Level = $"LVL {userInfo.LevelData.PlayerLevel}";
+            Xp = $"{userInfo.LevelData.XPForCurrentLevel:N0} / {userInfo.LevelData.XPForNextLevel:N0} XP";
+            Plays = $"{stats.Plays} ranked plays";
+            Headset = userInfo.Headset ?? "";
 
             if (userInfo.Clan is not null)
             {
@@ -766,98 +745,98 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                 _clanContainer.ApplyColor(ColorUtils.Color(userInfo.Clan.TagColor));
             }
 
-			if (titleRoutine is not null)
-				StopCoroutine(titleRoutine);
+            if (titleRoutine is not null)
+                StopCoroutine(titleRoutine);
 
-			await userInfo.LoadItems;
+            await userInfo.LoadItems;
 
-			IEnumerator WaitThenUpdate()
-			{
+            IEnumerator WaitThenUpdate()
+            {
                 yield return new WaitUntil(_titleText.IsActive);
                 yield return new WaitForEndOfFrame();
                 titleRoutine = userInfo.Items!.Set(this, _titleText);
             }
 
-			if (gameObject.activeInHierarchy)
-				StartCoroutine(WaitThenUpdate());
+            if (gameObject.activeInHierarchy)
+                StartCoroutine(WaitThenUpdate());
 
             if (borderRoutine is not null)
                 StopCoroutine(borderRoutine);
 
-			if (gameObject.activeInHierarchy)
-				borderRoutine = userInfo.Items!.Set(this, _playerImageBorder, _progressBarImage);
+            if (gameObject.activeInHierarchy)
+                borderRoutine = userInfo.Items!.Set(this, _playerImageBorder, _progressBarImage);
 
             const float barLen = 20f;
             _progressBar.transform.GetComponent<RectTransform>().SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, barLen * userInfo.LevelData.ProgressPercent / 100f);
-            _progressBarInverse.transform.GetComponent<RectTransform>().SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, barLen * (1 - userInfo.LevelData.ProgressPercent / 100f));
+            _progressBarInverse.transform.GetComponent<RectTransform>().SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, barLen * (1 - (userInfo.LevelData.ProgressPercent / 100f)));
 
             if (_firstLoad)
-			{
-				if (userInfo.AvatarUrl is not null)
-					await _profileImage.SetImageAsync(userInfo.AvatarUrl, false);
+            {
+                if (userInfo.AvatarUrl is not null)
+                    await _profileImage.SetImageAsync(userInfo.AvatarUrl, false);
 
-				IsLoading = false;
-				_firstLoad = false;
-			}
-			else
-			{
-				IsLoading = false;
+                IsLoading = false;
+                _firstLoad = false;
+            }
+            else
+            {
+                IsLoading = false;
 
-				if (_userInfoCanvasGroup is null)
-				{
-					return;
-				}
+                if (_userInfoCanvasGroup is null)
+                {
+                    return;
+                }
 
-				//var tween = new FloatTween(0f, 1f, val => _userInfoCanvasGroup.alpha = val, 0.5f, EaseType.OutSine);
-				//_timeTweeningManager.AddTween(tween, this);
-			}		
-		}
+                //var tween = new FloatTween(0f, 1f, val => _userInfoCanvasGroup.alpha = val, 0.5f, EaseType.OutSine);
+                //_timeTweeningManager.AddTween(tween, this);
+            }
+        }
 
-		private async Task RefreshScores()
+        private async Task RefreshScores()
         {
-			AsyncLock.Releaser? locker = await refreshLock.LockAsync();
+            AsyncLock.Releaser? locker = await refreshLock.LockAsync();
 
-			if (locker is null)
-				return;
+            if (locker is null)
+                return;
 
-			using (locker.Value)
-			{
-				Utils.Safety.MainThreadDispatcher.AssertOnMainThread();
+            using (locker.Value)
+            {
+                Utils.Safety.MainThreadDispatcher.AssertOnMainThread();
 
-				IsScoresLoading = true;
+                IsScoresLoading = true;
 
-				foreach (ScoreCell cell in _scoreCells.Cast<ScoreCell>())
-					cell.CancelLoading();
+                foreach (ScoreCell cell in _scoreCells.Cast<ScoreCell>())
+                    cell.CancelLoading();
 
-				_scoreCells.Clear();
+                _scoreCells.Clear();
 
-				try
-				{
-					IEnumerable<AccSaberPlayerScore> content = await api.GetPlayerScores(PageNumber, 5, _categoryValue);
+                try
+                {
+                    IEnumerable<AccSaberPlayerScore> content = await api.GetPlayerScores(PageNumber, 5, _categoryValue);
 
-					_maxPage = (int)Math.Ceiling((_categoryValue == APCategory.Overall ? serialHandler.PlayerScoreLength : serialHandler.CategoryPlayerScores[(int)_categoryValue].Count) / 5f);
+                    _maxPage = (int)Math.Ceiling((_categoryValue == APCategory.Overall ? serialHandler.PlayerScoreLength : serialHandler.CategoryPlayerScores[(int)_categoryValue].Count) / 5f);
 
-					Pagnation = $"{_pageNumber + 1}/{_maxPage}";
+                    Pagnation = $"{_pageNumber + 1}/{_maxPage}";
 
-					foreach (AccSaberPlayerScore score in content)
-					{
-						_scoreCells.Add(new ScoreCell(score, serialHandler.GetDiffById(score.DifficultyId)?.Hash ?? throw new Exception("Given diff id was not in cache!")));
-					}
+                    foreach (AccSaberPlayerScore score in content)
+                    {
+                        _scoreCells.Add(new ScoreCell(score, serialHandler.GetDiffById(score.DifficultyId)?.Hash ?? throw new Exception("Given diff id was not in cache!")));
+                    }
 
                     _topScoresList.Data = _scoreCells;
                     IsScoresLoading = false;
                 }
-				catch (Exception e)
-				{
-					Plugin.Log.Error(e);
-				}
-			}
+                catch (Exception e)
+                {
+                    Plugin.Log.Error(e);
+                }
+            }
         }
 
-		private void SetRankings()
-		{
+        private void SetRankings()
+        {
 
-		}
+        }
 
         private async Task UpdateRankings()
         {
@@ -870,7 +849,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             {
                 Utils.Safety.MainThreadDispatcher.AssertOnMainThread();
 
-				IsRankingLoading = true;
+                IsRankingLoading = true;
 
                 foreach (PlayerCell cell in _playerCells.Cast<PlayerCell>())
                     cell.CancelLoading();
@@ -893,7 +872,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                     }
 
                     _rankingsList.Data = _playerCells;
-					IsRankingLoading = false;
+                    IsRankingLoading = false;
                 }
                 catch (Exception e)
                 {
@@ -903,10 +882,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         }
 
 
-        private void OnAccSaberPlayerUpdated(AccSaberLeaderboardEntry entry)
-        {
-            _user = null;
-        }
+        private void OnAccSaberPlayerUpdated(AccSaberLeaderboardEntry entry) => _user = null;
 
 
         public void Initialize()
@@ -964,121 +940,115 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                 _ = cover.LoadImage(Data.AvatarUrl, tokenSource.Token);
             }
 
-            internal void CancelLoading()
-            {
-                tokenSource.Cancel();
-            }
+            internal void CancelLoading() => tokenSource.Cancel();
         }
 
         internal class ScoreCell(AccSaberPlayerScore data, string mapHash) : Utils.Safety.SafeNotifyPropertyChanged, ICellDataSource
         {
-			public string TemplatePath => ResourcePaths.ACC_SABER_MENU_CELL;
-			public float CellSize => 9f;
-			public int TemplateId { get; set; }
+            public string TemplatePath => ResourcePaths.ACC_SABER_MENU_CELL;
+            public float CellSize => 9f;
+            public int TemplateId { get; set; }
 
             public readonly AccSaberPlayerScore Data = data;
-			public readonly string MapHash = mapHash;
+            public readonly string MapHash = mapHash;
 
-			private readonly CancellationTokenSource tokenSource = new();
+            private readonly CancellationTokenSource tokenSource = new();
 
-			#region BSML Values
-			private bool _showStatus;
-			private string _statusText = null!;
+            #region BSML Values
+            private bool _showStatus;
+            private string _statusText = null!;
 
-			[UIValue("score-rank")]
-			private readonly string _scoreRank = $"#{data.Rank}";
+            [UIValue("score-rank")]
+            private readonly string _scoreRank = $"#{data.Rank}";
 
-			[UIValue("map-name")]
-			private readonly string _mapName = data.SongName;
+            [UIValue("map-name")]
+            private readonly string _mapName = data.SongName;
 
-			[UIValue("map-author")]
-			private readonly string _mapAuthor = data.SongAuthor ?? "Unknown Author";
+            [UIValue("map-author")]
+            private readonly string _mapAuthor = data.SongAuthor ?? "Unknown Author";
 
-			[UIValue("map-diff")]
-			private string MapDiff => DiffName(EnumUtils.DiffToReloadedDiff(Data.Difficulty!.Value));
+            [UIValue("map-diff")]
+            private string MapDiff => DiffName(EnumUtils.DiffToReloadedDiff(Data.Difficulty!.Value));
 
-			[UIValue("score-acc")]
-			private readonly string _scoreAcc = $"{data.Accuracy * 100:F2}%";
+            [UIValue("score-acc")]
+            private readonly string _scoreAcc = $"{data.Accuracy * 100:F2}%";
 
             [UIValue("score-ap")]
-			private readonly string _scoreAp = $"{data.AP:F2} AP";
+            private readonly string _scoreAp = $"{data.AP:F2} AP";
 
             [UIValue("score-weighted")]
             private readonly string _scoreWeighted = $"<color={ColorUtils.GREY}>({data.WeightedAp:F2} AP)</color>";
 
             [UIValue("map-category")]
-			private string MapCategory => CategoryName(EnumUtils.CategoryToReloadedCategoryId(Data.Category!.Value));
+            private string MapCategory => CategoryName(EnumUtils.CategoryToReloadedCategoryId(Data.Category!.Value));
 
-			[UIValue("show-status")]
-			public bool ShowStatus
-			{
-				get => _showStatus;
-				set
-				{
-					_showStatus = value;
-					NotifyPropertyChanged(nameof(ShowStatus));
-					NotifyPropertyChanged(nameof(NotShowStatus));
+            [UIValue("show-status")]
+            public bool ShowStatus
+            {
+                get => _showStatus;
+                set
+                {
+                    _showStatus = value;
+                    NotifyPropertyChanged(nameof(ShowStatus));
+                    NotifyPropertyChanged(nameof(NotShowStatus));
 
                 }
-			}
-			[UIValue("not-show-status")]
-			public bool NotShowStatus => !_showStatus;
+            }
+            [UIValue("not-show-status")]
+            public bool NotShowStatus => !_showStatus;
 
-			[UIValue("status-text")]
-			public string StatusText
-			{
-				get => _statusText;
-				set
-				{
-					_statusText = value;
+            [UIValue("status-text")]
+            public string StatusText
+            {
+                get => _statusText;
+                set
+                {
+                    _statusText = value;
                     NotifyPropertyChanged(nameof(StatusText));
                 }
-			}
+            }
 
             #endregion
 
-			private string DiffName(ReloadedDifficulty diff)
-			{
-				var returnString = diff switch
-				{
+            private string DiffName(ReloadedDifficulty diff)
+            {
+                string returnString = diff switch
+                {
                     ReloadedDifficulty.EXPERT_PLUS => "<color=#8b5cf6>Expert+</color>",
                     ReloadedDifficulty.EXPERT => "<color=#ef4444>Expert</color>",
                     ReloadedDifficulty.HARD => "<color=#f97316>Hard</color>",
                     ReloadedDifficulty.NORMAL => "<color=#4a90d9>Normal</color>",
                     ReloadedDifficulty.EASY => "<color=#3cb371>Easy</color>",
-					_ => ""
-				};
-				return returnString;
-			}
-
-
-			private string CategoryName(Guid CategoryId)
-			{
-				var returnString = CategoryId.ToString() switch
-				{
-					"b0000000-0000-0000-0000-000000000001" => "<color=#22c55e>True</color>",
-					"b0000000-0000-0000-0000-000000000003" => "<color=#ef4444>Tech</color>",
-					"b0000000-0000-0000-0000-000000000002" => "<color=#3b82f6>Standard</color>",
-					_ => ""
-				};
-				return returnString;
-			}
-			[UIComponent("cover")]
-			private readonly ImageView cover = null!;
-
-			[UIAction("#post-parse")]
-			private void Parse()
-            {
-				cover.material = ResourcePaths.BORDER_MATERIAL;
-
-
-				_ = cover.LoadCoverImage(MapHash, Data.CoverUrl, tokenSource.Token);
-			}
-
-			internal void CancelLoading()
-			{
-				tokenSource.Cancel();
+                    _ => ""
+                };
+                return returnString;
             }
+
+
+            private string CategoryName(Guid CategoryId)
+            {
+                string returnString = CategoryId.ToString() switch
+                {
+                    "b0000000-0000-0000-0000-000000000001" => "<color=#22c55e>True</color>",
+                    "b0000000-0000-0000-0000-000000000003" => "<color=#ef4444>Tech</color>",
+                    "b0000000-0000-0000-0000-000000000002" => "<color=#3b82f6>Standard</color>",
+                    _ => ""
+                };
+                return returnString;
+            }
+            [UIComponent("cover")]
+            private readonly ImageView cover = null!;
+
+            [UIAction("#post-parse")]
+            private void Parse()
+            {
+                cover.material = ResourcePaths.BORDER_MATERIAL;
+
+
+                _ = cover.LoadCoverImage(MapHash, Data.CoverUrl, tokenSource.Token);
+            }
+
+            internal void CancelLoading() => tokenSource.Cancel();
             internal void UpdateStatus(string? text)
             {
                 bool update = text is not null;
@@ -1088,5 +1058,5 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                     StatusText = text!;
             }
         }
-	}
+    }
 }

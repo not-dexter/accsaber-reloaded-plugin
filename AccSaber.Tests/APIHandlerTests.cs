@@ -1,13 +1,11 @@
-using AccSaber.API;
 using System;
-using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
-using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Xunit;
+using AccSaber.API;
 
 namespace AccSaber.Tests
 {
@@ -67,7 +65,7 @@ namespace AccSaber.Tests
             const string body = "binary payload";
             UseHandler(new StubHandler((_, __) => Task.FromResult(Response(HttpStatusCode.OK, body))));
 
-            var (data, headers) = await APIHandler.CallAPI_Bytes(NewUrl(), null, quiet: true);
+            (byte[]? data, System.Net.Http.Headers.HttpContentHeaders? headers) = await APIHandler.CallAPI_Bytes(NewUrl(), null, quiet: true);
 
             Assert.Equal(Encoding.UTF8.GetBytes(body), data);
             Assert.NotNull(headers);
@@ -84,7 +82,7 @@ namespace AccSaber.Tests
                 return Task.FromResult(Response(HttpStatusCode.NotFound));
             }));
 
-            var (success, content) = await APIHandler.CallAPI(NewUrl(), null, quiet: true, maxRetries: 3);
+            (bool success, HttpContent? content) = await APIHandler.CallAPI(NewUrl(), null, quiet: true, maxRetries: 3);
 
             Assert.False(success);
             Assert.Null(content);
@@ -121,7 +119,7 @@ namespace AccSaber.Tests
             using CancellationTokenSource cancellation = new();
             cancellation.Cancel();
 
-            var (success, content) = await APIHandler.CallAPI(NewUrl(), null, quiet: true, ct: cancellation.Token);
+            (bool success, HttpContent? content) = await APIHandler.CallAPI(NewUrl(), null, quiet: true, ct: cancellation.Token);
 
             Assert.False(success);
             Assert.Null(content);
@@ -141,7 +139,7 @@ namespace AccSaber.Tests
             }));
             string url = NewUrl();
 
-            var (success, _) = await APIHandler.CallAPI(new HttpRequestMessage(HttpMethod.Post, url), null, quiet: true);
+            (bool success, HttpContent? _) = await APIHandler.CallAPI(new HttpRequestMessage(HttpMethod.Post, url), null, quiet: true);
 
             Assert.True(success);
             Assert.Equal(HttpMethod.Post, method);

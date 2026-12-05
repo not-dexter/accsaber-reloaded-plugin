@@ -1,10 +1,10 @@
+using System.Reflection;
+using System.Runtime.Serialization;
+using System.Threading.Tasks;
 using AccSaber.Configuration;
 using AccSaber.Models;
 using AccSaber.ScoreTracking;
 using AccSaber.UI.ViewControllers;
-using System.Reflection;
-using System.Runtime.Serialization;
-using System.Threading.Tasks;
 
 namespace AccSaber.Tests
 {
@@ -13,7 +13,7 @@ namespace AccSaber.Tests
         [Fact]
         public async Task Initialize_UnrankedMapOutsideCampaign_StopsBeforeSubscribing()
         {
-            var counter = new TestScoreCounter(rankedMap: false, campaignStarted: false);
+            TestScoreCounter counter = new(rankedMap: false, campaignStarted: false);
             await counter.InitializeInternal();
             Assert.False(counter.Subscribed);
         }
@@ -21,7 +21,7 @@ namespace AccSaber.Tests
         [Fact]
         public async Task Initialize_UnrankedCampaignMap_PassesEligibilityAndSubscribes()
         {
-            var counter = new TestScoreCounter(rankedMap: false, campaignStarted: true);
+            TestScoreCounter counter = new(rankedMap: false, campaignStarted: true);
             await counter.InitializeInternal();
             Assert.True(counter.GameplaySubscriptionRequested);
         }
@@ -38,14 +38,14 @@ namespace AccSaber.Tests
                 SetField("beatmapData", null!);
             }
 
-            public bool Subscribed => (bool)typeof(ScoreCounter).GetField("subscribed", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(this)!;
+            public bool Subscribed => (bool)typeof(ScoreCounter).GetField("subscribed", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(this);
             public bool GameplaySubscriptionRequested { get; private set; }
 
             protected override StandardLevelScenesTransitionSetupDataSO? ResolveTransition() => (StandardLevelScenesTransitionSetupDataSO)FormatterServices.GetUninitializedObject(typeof(StandardLevelScenesTransitionSetupDataSO));
             protected override IScoreCounterStore? ResolveStore() => _store;
             protected override AccSaberLeaderboardViewController? ResolveLeaderboardController() => null;
             protected override IScoreCounterCampaign? ResolveCampaignController() => _campaign;
-            protected override PluginConfig? ResolveConfig() => new PluginConfig();
+            protected override PluginConfig? ResolveConfig() => new();
             protected override void SubscribeToGameplayEvents() => GameplaySubscriptionRequested = true;
             protected override int GetTotalNoteCount() => 120;
             protected override bool IsCurrentLevelInvalid(AccSaberBasicDifficulty map) => false;

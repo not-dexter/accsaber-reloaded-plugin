@@ -7,11 +7,57 @@ end_of_line = crlf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
+
 # C# source files
-[*.cs]
+[*.{cs,csx}]
+
+# StyleCop Settings
+
+# SA1101: Prefix local calls with 'this.'
+dotnet_diagnostic.SA1101.severity = none
+
+# SA1200: Using directives should be placed correctly
+dotnet_diagnostic.SA1200.severity = none
+
+# SA1309: Field names should not begin/contain with underscore
+dotnet_diagnostic.SA1309.severity = none
+dotnet_diagnostic.SA1310.severity = none
+
+# SA1600 - SA1633: Mandatory XML documentation & file copyright headers
+dotnet_diagnostic.SA1600.severity = none
+dotnet_diagnostic.SA1601.severity = none
+dotnet_diagnostic.SA1602.severity = none
+dotnet_diagnostic.SA1633.severity = none
+
+# SA1116 / SA1117: Clean multi-line parameter formatting
+dotnet_diagnostic.SA1116.severity = warning
+dotnet_diagnostic.SA1117.severity = warning
+
+# SA1201 / SA1202: Elements ordered by access (public before private) and kind
+dotnet_diagnostic.SA1201.severity = warning
+dotnet_diagnostic.SA1202.severity = none
+
+# SA1400: Access modifier should be declared explicitly
+dotnet_diagnostic.SA1400.severity = warning
+
+# SA1507: Code should not contain multiple blank lines in a row
+dotnet_diagnostic.SA1507.severity = none
+
+# SA1314: Type parameter names should begin with T
+dotnet_diagnostic.SA1314.severity = none
+
+# Enforce blank line after if statements
+dotnet_diagnostic.SA1513.severity = warning
+dotnet_diagnostic.SA1516.severity = warning
+
+
+
+# General Settings
+max_line_length = 120
+csharp_preserve_single_line_statements = true
 
 # IDE0078: Use pattern matching
-dotnet_diagnostic.IDE0078.severity = suggestion
+dotnet_diagnostic.IDE0078.severity = warning
 
 # IDE0008: Use explicit type instead of var
 dotnet_diagnostic.IDE0008.severity = warning
@@ -47,11 +93,12 @@ dotnet_diagnostic.IDE0061.severity = warning
 dotnet_diagnostic.IDE0044.severity = none
 dotnet_diagnostic.IDE0051.severity = none
 dotnet_diagnostic.IDE0052.severity = none
+dotnet_diagnostic.IDE0079.severity = none
 dotnet_diagnostic.IDE0290.severity = none
 
 dotnet_diagnostic.IDE0005.severity = warning
 dotnet_diagnostic.IDE0027.severity = warning
-dotnet_diagnostic.IDE0079.severity = none
+dotnet_diagnostic.IDE0090.severity = warning
 dotnet_diagnostic.IDE0130.severity = warning
 
 dotnet_diagnostic.IDE0054.severity = suggestion

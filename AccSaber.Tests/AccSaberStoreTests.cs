@@ -1,6 +1,3 @@
-using AccSaber.API;
-using AccSaber.Managers;
-using AccSaber.Models;
 using System;
 using System.Net.WebSockets;
 using System.Reflection;
@@ -8,6 +5,9 @@ using System.Runtime.Serialization;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using AccSaber.API;
+using AccSaber.Managers;
+using AccSaber.Models;
 
 namespace AccSaber.Tests
 {
@@ -16,7 +16,7 @@ namespace AccSaber.Tests
         [Fact]
         public void CurrentRankedMap_RaisesUpdateForEveryAssignment()
         {
-            var store = CreateStore();
+            AccSaberStore store = CreateStore();
             int calls = 0;
             AccSaberBasicDifficulty? observed = null;
             store.OnAccSaberRankedMapUpdated += value => { calls++; observed = value; };
@@ -31,9 +31,9 @@ namespace AccSaber.Tests
         [Fact]
         public async Task ListenForScores_ConnectsToConfiguredEndpointAndDispatchesTextScore()
         {
-            var socket = new ScriptedWebSocket();
-            var store = CreateStore(socket);
-            var entry = new TaskCompletionSource<AccSaberLeaderboardEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
+            ScriptedWebSocket socket = new();
+            AccSaberStore store = CreateStore(socket);
+            TaskCompletionSource<AccSaberLeaderboardEntry> entry = new(TaskCreationOptions.RunContinuationsAsynchronously);
             void handler(AccSaberLeaderboardEntry value) => entry.TrySetResult(value);
             AccSaberStore.OnScoreUpdated += handler;
             try
@@ -58,9 +58,9 @@ namespace AccSaber.Tests
         [Fact]
         public async Task ListenForScores_ReassemblesFragmentedTextFrames()
         {
-            var socket = new ScriptedWebSocket();
-            var store = CreateStore(socket);
-            var entry = new TaskCompletionSource<AccSaberLeaderboardEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
+            ScriptedWebSocket socket = new();
+            AccSaberStore store = CreateStore(socket);
+            TaskCompletionSource<AccSaberLeaderboardEntry> entry = new(TaskCreationOptions.RunContinuationsAsynchronously);
             void handler(AccSaberLeaderboardEntry value) => entry.TrySetResult(value);
             AccSaberStore.OnScoreUpdated += handler;
             try
@@ -72,7 +72,7 @@ namespace AccSaber.Tests
                 socket.EnqueueClose();
 
                 await CompletesWithin(store.ListenForScores(CancellationToken.None), TimeSpan.FromSeconds(3));
-                var score = await CompletesWithin(entry.Task, TimeSpan.FromSeconds(1));
+                AccSaberLeaderboardEntry score = await CompletesWithin(entry.Task, TimeSpan.FromSeconds(1));
                 Assert.Equal("fragmented", score.PlayerId);
                 Assert.Equal(42, score.Score);
                 Assert.Equal(1, socket.ReceiveCallsForMessage);
@@ -83,9 +83,9 @@ namespace AccSaber.Tests
         [Fact]
         public async Task ListenForScores_CancellationPropagatesAndDisposesSocket()
         {
-            var socket = new ScriptedWebSocket();
-            var store = CreateStore(socket);
-            using var cts = new CancellationTokenSource();
+            ScriptedWebSocket socket = new();
+            AccSaberStore store = CreateStore(socket);
+            using CancellationTokenSource cts = new();
             socket.EnqueueCancellation();
             socket.OnReceive = () => cts.Cancel();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => CompletesWithin(store.ListenForScores(cts.Token), TimeSpan.FromSeconds(3)));
@@ -94,7 +94,7 @@ namespace AccSaber.Tests
 
         private static AccSaberStore CreateStore(ScriptedWebSocket? socket = null)
         {
-            var store = (AccSaberStore)FormatterServices.GetUninitializedObject(typeof(AccSaberStore));
+            AccSaberStore store = (AccSaberStore)FormatterServices.GetUninitializedObject(typeof(AccSaberStore));
             typeof(AccSaberStore).GetField("_webSocketFactory", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .SetValue(store, new Func<AccSaberStore.IScoreWebSocket>(() => socket ?? new ScriptedWebSocket()));
             return store;
@@ -142,7 +142,7 @@ namespace AccSaber.Tests
             public Task<WebSocketReceiveResult> ReceiveAsync(ArraySegment<byte> buffer, CancellationToken cancellationToken)
             {
                 OnReceive?.Invoke();
-                var (data, offset, count, type, end, cancel) = ((byte[]? data, int offset, int count, WebSocketMessageType type, bool end, bool cancel))_frames[0];
+                (byte[]? data, int offset, int count, WebSocketMessageType type, bool end, bool cancel) = ((byte[]? data, int offset, int count, WebSocketMessageType type, bool end, bool cancel))_frames[0];
                 _frames.RemoveAt(0);
                 if (cancel)
                 {
