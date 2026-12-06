@@ -30,28 +30,24 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
         public string AttackingClan => War.AttackingClanData?.LeadClan?.Name ?? "Unknown";
     }
 
-    internal class PlayerHealthCellData(string playerName, float health) : ICellDataSource, INotifyPropertyChanged
+    internal class PlayerHealthCellData(string playerName, float health) : Utils.Safety.SafeNotifyPropertyChanged, ICellDataSource
     {
         public string TemplatePath { get; } = ResourcePaths.CLAN_WARS_PLAYER_HEALTH_CELL;
         public float CellSize { get; } = 5f;
         public int TemplateId { get; set; }
 
-        public event PropertyChangedEventHandler? PropertyChanged;
-
         [UIValue(nameof(PlayerName))]
-        public string PlayerName => playerName;
+        public string PlayerName => playerName.ClampString(16);
 
         [UIValue(nameof(Health))]
         public string Health => $"{health:F1}";
     }
 
-    internal class WarMapCellData(string mapName, float complexity, APCategory? category, string playerPB) : ICellDataSource, INotifyPropertyChanged
+    internal class WarMapCellData(string mapName, float complexity, APCategory? category, string playerPB) : Utils.Safety.SafeNotifyPropertyChanged, ICellDataSource
     {
         public string TemplatePath { get; } = ResourcePaths.CLAN_WARS_WAR_MAP_CELL;
         public float CellSize { get; } = 8f;
         public int TemplateId { get; set; }
-
-        public event PropertyChangedEventHandler? PropertyChanged;
 
         [UIValue(nameof(MapName))]
         public string MapName => mapName;

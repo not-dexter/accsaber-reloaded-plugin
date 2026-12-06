@@ -72,7 +72,7 @@ namespace AccSaber.Counter
                     if (x1 == float.MinValue || y1 == float.MinValue || k == float.MinValue)
                         throw new Exception("Weight values were not all found!");
 
-                    weight_x0 = -Mathf.Log((1 - y1) / (y1 * Mathf.Exp(k * x1) - 1)) / k;
+                    weight_x0 = -Mathf.Log((1 - y1) / ((y1 * Mathf.Exp(k * x1)) - 1)) / k;
                     weight_top = 1 + Mathf.Exp(-k * weight_x0);
                     weight_k = k;
                 }
@@ -87,6 +87,7 @@ namespace AccSaber.Counter
 
         /// <summary>Calculates performance points for an accuracy and map complexity.</summary>
         public float GetAp(float acc, float complexity) => GetCurve(acc) * (complexity - shift) * scale;
+
         /// <summary>Converts deflated performance points back to accuracy, optionally rounded as a percentage.</summary>
         public float GetAccDeflated(float deflatedPp, float complexity, int precision = -1)
         {
@@ -104,15 +105,17 @@ namespace AccSaber.Counter
 
         /// <summary>Evaluates the loaded scoring curve at the given accuracy.</summary>
         public float GetCurve(float acc) => GetCurve(acc, PointList);
+
         /// <summary>Finds the accuracy corresponding to an output on the loaded scoring curve.</summary>
         public float InvertCurve(double curveOutput) => GetInvertCurve(curveOutput, PointList);
+
         /// <summary>Linearly interpolates a scoring curve at the requested accuracy.</summary>
         public static float GetCurve(float acc, List<Vector2> curve)
         {
             int i = 1;
             while (i < curve.Count && curve[i].x > acc) i++;
             double middle_dis = (acc - curve[i - 1].x) / (curve[i].x - curve[i - 1].x);
-            return (float)(curve[i - 1].y + middle_dis * (curve[i].y - curve[i - 1].y));
+            return (float)(curve[i - 1].y + (middle_dis * (curve[i].y - curve[i - 1].y)));
         }
 
         /// <summary>Linearly interpolates the inverse of a scoring curve at the requested output.</summary>
@@ -121,7 +124,7 @@ namespace AccSaber.Counter
             int i = 1;
             while (i < curve.Count && curve[i].y > curveOutput) i++;
             double middle_dis = (curveOutput - curve[i - 1].y) / (curve[i].y - curve[i - 1].y);
-            return (float)(curve[i - 1].x + middle_dis * (curve[i].x - curve[i - 1].x));
+            return (float)(curve[i - 1].x + (middle_dis * (curve[i].x - curve[i - 1].x)));
         }
     }
 }

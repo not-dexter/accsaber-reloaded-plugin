@@ -634,6 +634,12 @@ namespace AccSaber.Utils
 
         public static void CapitializeSelf(ref string str) => str = str.Capitialize();
 
+        public static string ClampString(this string str, int maxLength)
+        {
+            if (str.Length < maxLength) return str;
+            return str[..maxLength] + "...";
+        }
+
         public static void AttachTo(this ModalView modal, Transform parent) =>
             typeof(ModalView).GetMethod("SetupView", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance).Invoke(modal, [parent]);
 

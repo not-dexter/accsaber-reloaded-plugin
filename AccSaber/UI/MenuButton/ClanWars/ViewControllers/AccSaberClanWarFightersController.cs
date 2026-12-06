@@ -6,7 +6,6 @@ using AccSaber.Models.WarModels;
 using AccSaber.Utils.Safety;
 using AccsaberLeaderboard.UI.BSML_Addons.Components;
 using BeatSaberMarkupLanguage.Attributes;
-using BeatSaberMarkupLanguage.Components;
 using Zenject;
 
 namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
@@ -17,11 +16,25 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
     {
         [Inject] private readonly MainThreadDispatcher dispatcher = null!;
 
-        [UIComponent(nameof(DefendingList))] private readonly CustomCellListTableData DefendingList = null!;
-        [UIComponent(nameof(AttackingList))] private readonly CustomCellListTableData AttackingList = null!;
+        [UIComponent(nameof(DefendingList))] private readonly MyCustomCellListTableData DefendingList = null!;
+        [UIComponent(nameof(AttackingList))] private readonly MyCustomCellListTableData AttackingList = null!;
 
         [UIValue(nameof(DefendingCells))] private List<ICellDataSource> DefendingCells { get; set; } = [];
         [UIValue(nameof(AttackingCells))] private List<ICellDataSource> AttackingCells { get; set; } = [];
+
+        [UIValue(nameof(IsActive))]
+        public bool IsActive
+        {
+            get;
+            set
+            {
+                if (field == value)
+                    return;
+
+                field = value;
+                NotifyPropertyChanged(nameof(IsActive));
+            }
+        } = false;
 
         [UIAction("#post-parse")]
         private void PostParse()
@@ -38,8 +51,10 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
 
             dispatcher.EnqueueAction(() =>
             {
-                DefendingList?.tableView.ReloadData();
-                AttackingList?.tableView.ReloadData();
+                DefendingList.Data = DefendingCells;
+                AttackingList.Data = AttackingCells;
+
+                IsActive = true;
             });
         }
     }

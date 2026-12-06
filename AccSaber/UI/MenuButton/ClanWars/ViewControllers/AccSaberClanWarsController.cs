@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using AccSaber.API;
@@ -23,11 +22,16 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
         public Guid PlayerClan { get; private set; }
 
         [Inject] private readonly AccSaberStore store = null!;
-        [Inject] private readonly MainThreadDispatcher dispatcher = null!;
         [Inject] private readonly AccSaberClanWarFightersController _fightersController = null!;
 
-        [UIValue(nameof(WarCells))] private List<ICellDataSource> WarCells { get; set; } = [];
-        [UIValue(nameof(MapCells))] private List<ICellDataSource> MapCells { get; set; } = [];
+        [UIComponent(nameof(MapList))] private readonly MyCustomCellListTableData MapList = null!;
+        [UIComponent(nameof(WarList))] private readonly MyCustomCellListTableData WarList = null!;
+
+        [UIValue(nameof(WarCells))]
+        private readonly NotifyList<ICellDataSource> WarCells = [];
+
+        [UIValue(nameof(MapCells))]
+        private readonly NotifyList<ICellDataSource> MapCells = [];
 
         [UIValue(nameof(InWarList))]
         public bool InWarList
@@ -35,8 +39,12 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
             get;
             set
             {
+                if (field == value)
+                    return;
+
                 field = value;
-                NotifyPropertyChanged(nameof(InWarList));
+                NotifyPropertyChanged();
+                InWarDetails = !value;
             }
         } = true;
 
@@ -46,15 +54,28 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
             get;
             set
             {
+                if (field == value)
+                    return;
+
                 field = value;
                 NotifyPropertyChanged(nameof(InWarDetails));
+                InWarList = !value;
             }
         } = false;
 
         [UIAction("#post-parse")]
         private void PostParse()
         {
-
+            WarCells.OnAdd += () =>
+            {
+                NotifyPropertyChanged(nameof(WarCells));
+                WarList.ReloadTemplates();
+            };
+            MapCells.OnAdd += () =>
+            {
+                NotifyPropertyChanged(nameof(MapCells));
+                MapList.ReloadTemplates();
+            };
         }
 
         [UIAction(nameof(WarSelected))]
@@ -62,21 +83,25 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
         {
             if (cell is WarCellData warCell)
             {
-                UnityMainThreadTaskScheduler.Factory.StartNew(
-                    async () => await LoadWarDetails(warCell.War.Id)
-                        .ContinueWith(task =>
-                        {
-                            InWarList = false;
-                            InWarDetails = true;
-                        }));
+                async Task LoadDetails()
+                {
+                    await LoadWarDetails(warCell.War.Id);
+                    InWarDetails = true;
+                }
+
+                UnityMainThreadTaskScheduler.Factory.StartNew(LoadDetails);
             }
         }
 
         [UIAction(nameof(BackToWarList))]
         private void BackToWarList()
         {
-            InWarList = true;
-            InWarDetails = false;
+            _mainThreadDispatcher.EnqueueAction(() =>
+            {
+                InWarList = true;
+                InWarDetails = false;
+                _fightersController.IsActive = false;
+            });
         }
 
         private async Task LoadWarDetails(Guid warId)
@@ -102,22 +127,20 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
                 return;
             }
 
-            dispatcher.EnqueueAction(() =>
+            _mainThreadDispatcher.EnqueueAction(() =>
             {
-                MapCells = [.. warDetails.Pool.Select(pool => new WarMapCellData(
+                MapCells.Clear();
+                MapCells.AddRange([.. warDetails.Pool.Select(pool => new WarMapCellData(
                     pool.Difficulty.SongName,
                     pool.Difficulty.Complexity,
                     pool.Difficulty.Category,
-                    pool.ViewerScore is not null ? $"{pool.ViewerScore.Accuracy * 100:F2}%" : "No Score"))];
-                NotifyPropertyChanged(nameof(MapCells));
-            });
-            dispatcher.EnqueueAction(() => _ = _fightersController.SetWarData(warDetails));
-        }
+                    pool.ViewerScore is not null ? $"{pool.ViewerScore.Accuracy * 100:F2}%" : "No Score"))]);
 
-        private void AddWarCell(AccSaberClanWar war)
-        {
-            WarCells.Add(new WarCellData(war));
-            NotifyPropertyChanged(nameof(WarCells));
+                if (!Equals(MapCells, MapList.Data))
+                    MapList.Data = MapCells;
+            });
+
+            _mainThreadDispatcher.EnqueueAction(() => _ = _fightersController.SetWarData(warDetails));
         }
 
         /// <summary>
@@ -127,7 +150,7 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
         private async Task LoadWars()
         {
 #if DEBUG
-            PlayerClan = new("18723af7-b512-4d72-b1cf-24341868efc1");
+            PlayerClan = new("17bf2136-cf0b-42bf-b832-777107649377");
 #else
             AccSaberPlayer player = await store.GetCurrentUserAsync();
             PlayerClan = player.Clan.Id;
@@ -144,7 +167,7 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
 
             if (wars.Content.Count == 0)
             {
-                Plugin.Log.Warn("Player is not in any wars currently.");
+                Plugin.Log.Info("Player is not in any wars currently.");
                 return;
             }
 
@@ -160,10 +183,10 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
                 }
             }
 
-            dispatcher.EnqueueAction(() =>
+            _mainThreadDispatcher.EnqueueAction(() =>
             {
+                WarCells.Clear();
                 WarCells.AddRange(wars.Content.Select(war => new WarCellData(war)));
-                NotifyPropertyChanged(nameof(WarCells));
             });
         }
 

@@ -19,10 +19,13 @@ namespace AccSaber.Utils.Safety
 
         /// <summary>Schedules a coroutine to start on the main thread.</summary>
         public void EnqueueRoutine(IEnumerator routine) => _actionQueue.Enqueue(() => StartCoroutine(routine));
+
         /// <summary>Schedules a coroutine to stop on the main thread.</summary>
         public void EnqueueStopRoutine(IEnumerator routine) => _actionQueue.Enqueue(() => StopCoroutine(routine));
+
         /// <summary>Schedules a running coroutine to stop on the main thread.</summary>
         public void EnqueueStopRoutine(Coroutine routine) => _actionQueue.Enqueue(() => StopCoroutine(routine));
+
         /// <summary>Schedules an action to run on the main thread.</summary>
         public void EnqueueAction(Action action) => _actionQueue.Enqueue(action);
 

@@ -1,5 +1,5 @@
 <bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
-  <vertical pref-width='120' pref-height='80' bg='round-rect-panel' pad='2'>
+  <vertical pref-width='120' pref-height='80' bg='round-rect-panel' pad='2' active='~IsActive'>
     <text text='Fighters' font-size='5' align='Center' />
     <vertical pref-height='1' />
     <horizontal pref-width='110' spacing='2'>

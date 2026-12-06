@@ -1,12 +1,14 @@
-<horizontal bg='round-rect-panel' pref-width='73' horizontal-fit='PreferredSize' pad='2' xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
-  <vertical pref-width='45'>
+<horizontal bg='round-rect-panel' pref-width='113' horizontal-fit='PreferredSize' pad='2' xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
+  <vertical pref-width='40'>
     <text align='Left' text='~MapName' font-size='3' />
-    <text align='Left' text='~MapComplexity' font-size='2.5' />
   </vertical>
-  <vertical pref-width='15'>
+  <vertical pref-width='20'>
+    <text align='Center' text='~MapComplexity' font-size='2.5' />
+  </vertical>
+  <vertical pref-width='20'>
     <text align='Center' text='~MapCategory' font-size='2.5' />
   </vertical>
-  <vertical pref-width='13'>
+  <vertical pref-width='18'>
     <text align='Right' text='~PlayerPB' font-size='2.5' />
   </vertical>
 </horizontal>
