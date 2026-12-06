@@ -1,4 +1,6 @@
-﻿using AccSaber.Consts;
+using System;
+using System.Collections;
+using AccSaber.Consts;
 using AccSaber.Models;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
@@ -6,8 +8,6 @@ using BeatSaberMarkupLanguage.Attributes;
 using BeatSaberMarkupLanguage.Parser;
 using HMUI;
 using IPA.Utilities;
-using System;
-using System.Collections;
 using TMPro;
 using UnityEngine;
 
@@ -94,7 +94,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             _parserParams.EmitEvent("close-modal");
             OnModalClosed();
         }
-        public void ForceCloseModal() 
+        public void ForceCloseModal()
         {
             if (!_parsed || !_modalView.isActiveAndEnabled)
                 return;
@@ -103,14 +103,8 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             OnModalClosed();
         }
 
-        private void OnModalClosed()
-        {
-            _scrollView.ScrollTo(0, false);
-        }
+        private void OnModalClosed() => _scrollView.ScrollTo(0, false);
 
-        public void Dispose()
-        {
-            _modalView.blockerClickedEvent -= OnModalClosed;
-        }
+        public void Dispose() => _modalView.blockerClickedEvent -= OnModalClosed;
     }
 }

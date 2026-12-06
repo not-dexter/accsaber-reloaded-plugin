@@ -1,4 +1,8 @@
-﻿using AccSaber.Managers;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using AccSaber.Managers;
 using AccSaber.Models;
 using AccSaber.Models.PlayerModels;
 using AccSaber.Patches;
@@ -7,10 +11,6 @@ using AccSaber.UI.ViewControllers;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
 using Newtonsoft.Json;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using UnityEngine;
 using Zenject;
 
@@ -372,10 +372,7 @@ namespace AccSaber.ScoreTracking
 
             score.Pauses++;
         }
-        private void OnFail()
-        {
-            failed = true;
-        }
+        private void OnFail() => failed = true;
         private void OnTransitionSetupOnDidFinishEvent(StandardLevelScenesTransitionSetupDataSO data, LevelCompletionResults results)
         {
             score.UncompletedMap = results.levelEndAction != LevelCompletionResults.LevelEndAction.None || results.levelEndStateType != LevelCompletionResults.LevelEndStateType.Cleared;
@@ -409,30 +406,15 @@ namespace AccSaber.ScoreTracking
             current115Streak = 0;
         }
 
-        protected virtual StandardLevelScenesTransitionSetupDataSO? ResolveTransition()
-        {
-            return Resources.FindObjectsOfTypeAll<StandardLevelScenesTransitionSetupDataSO>().FirstOrDefault();
-        }
+        protected virtual StandardLevelScenesTransitionSetupDataSO? ResolveTransition() => Resources.FindObjectsOfTypeAll<StandardLevelScenesTransitionSetupDataSO>().FirstOrDefault();
 
-        protected virtual IScoreCounterStore? ResolveStore()
-        {
-            return Plugin.Container.TryResolve<AccSaberStore>();
-        }
+        protected virtual IScoreCounterStore? ResolveStore() => Plugin.Container.TryResolve<AccSaberStore>();
 
-        protected virtual AccSaberLeaderboardViewController? ResolveLeaderboardController()
-        {
-            return Plugin.Container.TryResolve<AccSaberLeaderboardViewController>();
-        }
+        protected virtual AccSaberLeaderboardViewController? ResolveLeaderboardController() => Plugin.Container.TryResolve<AccSaberLeaderboardViewController>();
 
-        protected virtual IScoreCounterCampaign? ResolveCampaignController()
-        {
-            return Plugin.Container.TryResolve<AccSaberCampaignViewController>();
-        }
+        protected virtual IScoreCounterCampaign? ResolveCampaignController() => Plugin.Container.TryResolve<AccSaberCampaignViewController>();
 
-        protected virtual Configuration.PluginConfig? ResolveConfig()
-        {
-            return Plugin.Container.TryResolve<Configuration.PluginConfig>();
-        }
+        protected virtual Configuration.PluginConfig? ResolveConfig() => Plugin.Container.TryResolve<Configuration.PluginConfig>();
 
         protected virtual void SubscribeToGameplayEvents()
         {

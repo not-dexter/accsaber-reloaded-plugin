@@ -1,7 +1,7 @@
-﻿using AccSaber.Models.PlayerModels;
+using System;
+using AccSaber.Models.PlayerModels;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
-using System;
 
 namespace AccSaber.Models.WarModels
 {

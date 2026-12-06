@@ -1,11 +1,11 @@
-﻿using AccSaber.Consts;
-using AccSaber.Models.CacheModels;
-using AccSaber.Utils.Misc;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using AccSaber.Consts;
+using AccSaber.Models.CacheModels;
+using AccSaber.Utils.Misc;
+using Newtonsoft.Json;
 using Zenject;
 
 namespace AccSaber.Utils
@@ -16,16 +16,14 @@ namespace AccSaber.Utils
 
         private readonly List<AccSaberSerializedCache> caches = [];
         public IReadOnlyList<AccSaberSerializedCache> Caches => caches;
-        public void Initialize()
-        {
-            Task.Run(Load);
-        }
+        public void Initialize() => Task.Run(Load);
         public void Dispose()
         {
             try
             {
                 Save();
-            } catch (Exception e)
+            }
+            catch (Exception e)
             {
                 Plugin.Log.Error($"There was an error when saving the caches!\n{e}");
             }
@@ -55,7 +53,7 @@ namespace AccSaber.Utils
                                 cache = (AccSaberSerializedCache)cacheInfo.CacheType.GetConstructor([]).Invoke([]);
                                 cache.LastUpdated = DateTime.UtcNow;
                             }
-                                
+
                         }
 
                         cache.Name = key;
@@ -63,7 +61,7 @@ namespace AccSaber.Utils
                         caches.Add(cache);
                     }
                 }
-            } 
+            }
             catch (Exception e)
             {
                 Plugin.Log.Error($"There was an error loading the cache files.\n{e}");

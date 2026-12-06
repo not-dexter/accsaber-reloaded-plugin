@@ -1,9 +1,3 @@
-﻿using AccSaber.API;
-using AccSaber.Models;
-using AccSaber.Utils.Misc;
-using AccSaber.Utils.Safety;
-using HMUI;
-using IPA.Utilities.Async;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -13,6 +7,12 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using AccSaber.API;
+using AccSaber.Models;
+using AccSaber.Utils.Misc;
+using AccSaber.Utils.Safety;
+using HMUI;
+using IPA.Utilities.Async;
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.UI;
@@ -61,7 +61,7 @@ namespace AccSaber.Utils
 
                 while (remaining.Ticks > 0 && parts.Count < layersDeep)
                 {
-                    var (timeDiff, str) = GetMostSignificantTime(remaining, cursor);
+                    (TimeSpan timeDiff, string? str) = GetMostSignificantTime(remaining, cursor);
 
                     if (timeDiff <= TimeSpan.Zero)
                         break;
@@ -189,7 +189,7 @@ namespace AccSaber.Utils
 
             foreach (string code in modCodes)
             {
-                AccSaberModifier modData = AccsaberAPI.Modifiers.FirstOrDefault(mod => mod.Code.Equals(code, StringComparison.OrdinalIgnoreCase)) 
+                AccSaberModifier modData = AccsaberAPI.Modifiers.FirstOrDefault(mod => mod.Code.Equals(code, StringComparison.OrdinalIgnoreCase))
                     ?? throw new Exception("There isn't a modifier for code \"" + code + "\"!");
 
                 mult += modData.Multiplier - 1f;
@@ -209,7 +209,7 @@ namespace AccSaber.Utils
                 iterators.Add(enumerator);
             }
 
-            while (iterators.Count > 0) 
+            while (iterators.Count > 0)
             {
                 T current = iterators[0].Current;
                 int currentIndex = 0;
@@ -444,7 +444,7 @@ namespace AccSaber.Utils
                 {
                     byte[]? data = null;
 
-                    yield return Task.Run(async () => { var (bytes, _) = await APIHandler.CallAPI_Bytes(url, null, ct: ct); return bytes; }, ct).WaitWithRoutine(bytes => data = bytes);
+                    yield return Task.Run(async () => { (byte[]? bytes, _) = await APIHandler.CallAPI_Bytes(url, null, ct: ct); return bytes; }, ct).WaitWithRoutine(bytes => data = bytes);
 
                     if (data is null)
                         yield break;
@@ -518,9 +518,9 @@ namespace AccSaber.Utils
         public static int MaxScoreForNotes(int notes)
         {
             if (notes <= 0) return 0;
-            if (notes < 6) return 115 * (notes * 2 - 1);
-            if (notes < 14) return 115 * ((notes - 5) * 4 + 9);
-            return 920 * (notes - 14) + 5635;
+            if (notes < 6) return 115 * ((notes * 2) - 1);
+            if (notes < 14) return 115 * (((notes - 5) * 4) + 9);
+            return (920 * (notes - 14)) + 5635;
         }
 
         public static bool Compare<T>(this T x, T y, string comp) where T : IComparable
@@ -563,8 +563,8 @@ namespace AccSaber.Utils
             unchecked
             {
                 int hash = 17;
-                hash = hash * 23 + item1?.GetHashCode() ?? 0;
-                hash = hash * 23 + item2?.GetHashCode() ?? 0;
+                hash = ((hash * 23) + item1?.GetHashCode()) ?? 0;
+                hash = ((hash * 23) + item2?.GetHashCode()) ?? 0;
                 return hash;
             }
         }
@@ -575,8 +575,8 @@ namespace AccSaber.Utils
                 int hash = 17;
 
                 foreach (T? item in items)
-                    hash = hash * 23 + item?.GetHashCode() ?? 0;
-                
+                    hash = ((hash * 23) + item?.GetHashCode()) ?? 0;
+
                 return hash;
             }
         }
@@ -587,8 +587,8 @@ namespace AccSaber.Utils
                 int hash = 17;
 
                 foreach (object? item in items)
-                    hash = hash * 23 + item?.GetHashCode() ?? 0;
-                
+                    hash = ((hash * 23) + item?.GetHashCode()) ?? 0;
+
                 return hash;
             }
         }
@@ -645,7 +645,7 @@ namespace AccSaber.Utils
     public delegate bool SpecifiedComparer<T>(T x, T y);
     public delegate bool SpecifiedComparer(IComparable x, IComparable y);
 
-    public class MyFloatComparer(ComparisonType compType = ComparisonType.LT) : IComparer<float> 
+    public class MyFloatComparer(ComparisonType compType = ComparisonType.LT) : IComparer<float>
     {
         private readonly ComparisonType compType = compType;
         public int Compare(float x, float y)

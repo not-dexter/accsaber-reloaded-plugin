@@ -1,7 +1,7 @@
-﻿using AccSaber.Utils.Misc;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using AccSaber.Utils.Misc;
 
 namespace AccSaber.API
 {
@@ -185,7 +185,7 @@ namespace AccSaber.API
         /// - Use this for UI/monitoring to show expected delays; it is an approximation and may differ from the actual
         ///   delay experienced by a caller due to concurrent activity.
         /// </remarks>
-        public TimeSpan EstimatedWaitTime(int extraVirtualScores = 0) 
+        public TimeSpan EstimatedWaitTime(int extraVirtualScores = 0)
         {
             int currentCalls = CallsThisCycle, lineLength = locker.LineLength + extraVirtualScores;
             int totalCalls = currentCalls + lineLength;

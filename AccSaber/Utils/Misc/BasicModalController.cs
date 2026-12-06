@@ -1,4 +1,4 @@
-﻿using BeatSaberMarkupLanguage.Attributes;
+using BeatSaberMarkupLanguage.Attributes;
 using HMUI;
 using UnityEngine;
 
@@ -33,9 +33,6 @@ namespace AccSaber.Utils.Misc
             Modal?.Show(animated, true);
         }
 
-        public virtual void HideModal(bool animated = true)
-        {
-            Modal?.Hide(animated);
-        }
+        public virtual void HideModal(bool animated = true) => Modal?.Hide(animated);
     }
 }

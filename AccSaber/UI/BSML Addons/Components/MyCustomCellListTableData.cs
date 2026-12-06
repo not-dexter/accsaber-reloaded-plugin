@@ -1,14 +1,14 @@
-﻿using AccSaber.Utils;
-using AccSaber.Utils.Misc;
-using BeatSaberMarkupLanguage;
-using BeatSaberMarkupLanguage.Parser;
-using HMUI;
-using IPA.Utilities.Async;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using AccSaber.Utils;
+using AccSaber.Utils.Misc;
+using BeatSaberMarkupLanguage;
+using BeatSaberMarkupLanguage.Parser;
+using HMUI;
+using IPA.Utilities.Async;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -38,7 +38,7 @@ namespace AccsaberLeaderboard.UI.BSML_Addons.Components
         public event Action<int> OnCellClick, OnCellHighlighted, OnCellUnhighlighted;
         public Func<int, int, Task<CellPageSource>>? PageUpdater = null; // page number, page length
         public List<string> CellTemplates => cellTemplates;
-        public List <float> CellSizes => cellSizes;
+        public List<float> CellSizes => cellSizes;
         public List<ICellDataSource> Data
         {
             get => data;
@@ -110,7 +110,7 @@ namespace AccsaberLeaderboard.UI.BSML_Addons.Components
             cell.GetComponent<LayoutElement>().preferredHeight = cellSizes[tempId];
             return cell;
         }
-        
+
         public void ReloadTemplates()
         {
             lock (templateLocker)
@@ -289,5 +289,5 @@ namespace AccsaberLeaderboard.UI.BSML_Addons.Components
         public abstract float CellSize { get; }
         public int TemplateId { get; set; }
     }
-    public record struct CellPageSource(IEnumerable<ICellDataSource> Content, bool IsLastPage); 
+    public record struct CellPageSource(IEnumerable<ICellDataSource> Content, bool IsLastPage);
 }

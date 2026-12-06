@@ -1,10 +1,10 @@
-﻿using BeatSaberMarkupLanguage;
-using BeatSaberMarkupLanguage.Components;
-using HMUI;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
+using BeatSaberMarkupLanguage;
+using BeatSaberMarkupLanguage.Components;
+using HMUI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -59,7 +59,7 @@ namespace AccsaberLeaderboard.UI.Components
             if (tint == default)
                 tint = Color.white;
 
-            if (Background is not null) 
+            if (Background is not null)
             {
                 DestroyImmediate(Background);
                 Background = null;

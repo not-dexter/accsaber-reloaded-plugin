@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -158,7 +158,7 @@ namespace AccSaber.Utils.Misc
 
                 while (nodes.Count > 0)
                 {
-                    var node = nodes.Pop();
+                    (Node node, int depth) node = nodes.Pop();
                     outp.AppendLine($"{new string('\t', node.depth)}Node: {node.node.Current.Id}, depth = {node.node.DistanceToHead}");
 
                     foreach (Node n in node.node.NextNodes)

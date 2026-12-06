@@ -1,4 +1,7 @@
-﻿using AccSaber.API;
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using AccSaber.API;
 using AccSaber.Configuration;
 using AccSaber.Managers;
 using AccSaber.Models;
@@ -13,57 +16,54 @@ using BeatSaberMarkupLanguage.Attributes;
 using BeatSaberMarkupLanguage.Components;
 using HMUI;
 using SiraUtil.Logging;
-using System;
-using System.Linq;
-using System.Threading.Tasks;
 using Tweening;
 using UnityEngine;
 using Zenject;
 
 namespace AccSaber.UI.ViewControllers
 {
-	[ViewDefinition("AccSaber.UI.Views.AccSaberPanelView.bsml")]
-	[HotReload(RelativePathToLayout = @"..\UI\Views\AccSaberPanelView.bsml")]
-	internal sealed class AccSaberPanelViewController : BSMLSafeAutomaticViewController, IInitializable, IDisposable
-	{
-		[UIComponent("container")] private readonly Backgroundable _container = null!;
-		[UIComponent("logo")] private ImageView _logo = null!;
-		[UIComponent("logo")]
-		private readonly ClickableImage _logoClickable = null!;
-		[UIComponent("separator")] private ImageView _separator = null!;
+    [ViewDefinition("AccSaber.UI.Views.AccSaberPanelView.bsml")]
+    [HotReload(RelativePathToLayout = @"..\UI\Views\AccSaberPanelView.bsml")]
+    internal sealed class AccSaberPanelViewController : BSMLSafeAutomaticViewController, IInitializable, IDisposable
+    {
+        [UIComponent("container")] private readonly Backgroundable _container = null!;
+        [UIComponent("logo")] private ImageView _logo = null!;
+        [UIComponent("logo")]
+        private readonly ClickableImage _logoClickable = null!;
+        [UIComponent("separator")] private ImageView _separator = null!;
 
-		private bool _parsed;
-		private bool _firstMap = true;
-		private bool _loadingActive;
-		private string _promptText = "";
+        private bool _parsed;
+        private bool _firstMap = true;
+        private bool _loadingActive;
+        private string _promptText = "";
 
-		public bool LogoDoesTransition { get; set; } = true;
+        public bool LogoDoesTransition { get; set; } = true;
 
-		private SiraLog _log = null!;
-		private PluginConfig _pluginConfig = null!;
-		private AccSaberStore _accSaberStore = null!;
-		private TimeTweeningManager _timeTweeningManager = null!;
-		private AccSaberMainFlowCoordinator _mainFlowCoordinator = null!;
+        private SiraLog _log = null!;
+        private PluginConfig _pluginConfig = null!;
+        private AccSaberStore _accSaberStore = null!;
+        private TimeTweeningManager _timeTweeningManager = null!;
+        private AccSaberMainFlowCoordinator _mainFlowCoordinator = null!;
         private AccSaberCampaignFlow _campaignFlowCoordinator = null!;
         private AccsaberAPI _api = null!;
-		public event Action? OnSettingsClicked, OnLogoClicked;
+        public event Action? OnSettingsClicked, OnLogoClicked;
 
-		[Inject]
-		public void Construct(SiraLog siraLog, PluginConfig pluginConfig, AccSaberStore accSaberStore, TimeTweeningManager timeTweeningManager, AccSaberMainFlowCoordinator accSaberMainFlowCoordinator, AccsaberAPI api, AccSaberCampaignFlow accSaberCampaignFlow)
-		{
-			_log = siraLog;
-			_pluginConfig = pluginConfig;
-			_accSaberStore = accSaberStore;
-			_timeTweeningManager = timeTweeningManager;
-			_mainFlowCoordinator =	accSaberMainFlowCoordinator;
-			_campaignFlowCoordinator = accSaberCampaignFlow;
-			_api = api;
-		}
-        
-		private void AccSaberStoreOnOnAccSaberRankedMapUpdated(AccSaberBasicDifficulty? mapInfo)
-		{
-			void Update()
-			{
+        [Inject]
+        public void Construct(SiraLog siraLog, PluginConfig pluginConfig, AccSaberStore accSaberStore, TimeTweeningManager timeTweeningManager, AccSaberMainFlowCoordinator accSaberMainFlowCoordinator, AccsaberAPI api, AccSaberCampaignFlow accSaberCampaignFlow)
+        {
+            _log = siraLog;
+            _pluginConfig = pluginConfig;
+            _accSaberStore = accSaberStore;
+            _timeTweeningManager = timeTweeningManager;
+            _mainFlowCoordinator = accSaberMainFlowCoordinator;
+            _campaignFlowCoordinator = accSaberCampaignFlow;
+            _api = api;
+        }
+
+        private void AccSaberStoreOnOnAccSaberRankedMapUpdated(AccSaberBasicDifficulty? mapInfo)
+        {
+            void Update()
+            {
                 if (_api.CurrentLoginState == AccsaberAPI.LoginState.Success && !_firstMap)
                     PromptText = "";
 
@@ -98,15 +98,12 @@ namespace AccSaber.UI.ViewControllers
             _mainThreadDispatcher.EnqueueAction(Update);
         }
 
-		private void AccSaberStoreOnOnUpdatingFromAccSaberAPI()
-		{
-			_mainThreadDispatcher.EnqueueAction(() => LoadingActive = true);
-		}
+        private void AccSaberStoreOnOnUpdatingFromAccSaberAPI() => _mainThreadDispatcher.EnqueueAction(() => LoadingActive = true);
 
-		private void AccSaberStoreOnOnUpdatedFromAccSaberAPI(bool isNew)
-		{		
-			void Update()
-			{
+        private void AccSaberStoreOnOnUpdatedFromAccSaberAPI(bool isNew)
+        {
+            void Update()
+            {
                 if (isNew)
                 {
                     NotifyPropertyChanged(nameof(OverallRankingText));
@@ -116,12 +113,12 @@ namespace AccSaber.UI.ViewControllers
                 LoadingActive = false;
             }
 
-			_mainThreadDispatcher.EnqueueAction(Update);
-		}
+            _mainThreadDispatcher.EnqueueAction(Update);
+        }
         private void AccSaberAPIOnOnLoginUpdated(AccsaberAPI.LoginState loginState, string content)
         {
-			void Update()
-			{
+            void Update()
+            {
                 LoadingActive = loginState == AccsaberAPI.LoginState.InProgress;
 
                 string _color = loginState switch
@@ -138,213 +135,210 @@ namespace AccSaber.UI.ViewControllers
             _mainThreadDispatcher.EnqueueAction(Update);
         }
         public void Initialize()
-		{
-			_accSaberStore.OnAccSaberRankedMapUpdated += AccSaberStoreOnOnAccSaberRankedMapUpdated;
-			_accSaberStore.OnUpdatingFromAccSaberAPI += AccSaberStoreOnOnUpdatingFromAccSaberAPI;
-			_accSaberStore.OnUpdatedFromAccSaberAPI += AccSaberStoreOnOnUpdatedFromAccSaberAPI;
+        {
+            _accSaberStore.OnAccSaberRankedMapUpdated += AccSaberStoreOnOnAccSaberRankedMapUpdated;
+            _accSaberStore.OnUpdatingFromAccSaberAPI += AccSaberStoreOnOnUpdatingFromAccSaberAPI;
+            _accSaberStore.OnUpdatedFromAccSaberAPI += AccSaberStoreOnOnUpdatedFromAccSaberAPI;
             _api.OnLoginUpdated += AccSaberAPIOnOnLoginUpdated;
         }
 
-		public void Dispose()
-		{
-			_accSaberStore.OnAccSaberRankedMapUpdated -= AccSaberStoreOnOnAccSaberRankedMapUpdated;
-			_accSaberStore.OnUpdatingFromAccSaberAPI -= AccSaberStoreOnOnUpdatingFromAccSaberAPI;
-			_accSaberStore.OnUpdatedFromAccSaberAPI -= AccSaberStoreOnOnUpdatedFromAccSaberAPI;
+        public void Dispose()
+        {
+            _accSaberStore.OnAccSaberRankedMapUpdated -= AccSaberStoreOnOnAccSaberRankedMapUpdated;
+            _accSaberStore.OnUpdatingFromAccSaberAPI -= AccSaberStoreOnOnUpdatingFromAccSaberAPI;
+            _accSaberStore.OnUpdatedFromAccSaberAPI -= AccSaberStoreOnOnUpdatedFromAccSaberAPI;
             _api.OnLoginUpdated -= AccSaberAPIOnOnLoginUpdated;
         }
 
-		public override void DidActivate(bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling)
-		{
-			base.DidActivate(firstActivation, addedToHierarchy, screenSystemEnabling);
-			
-			if (firstActivation || !_parsed) 
-				return;
-			
-			if (_pluginConfig.RainbowHeader)
-			{
-				_ = ToggleRainbowBannerTween(true);
-			}
-		}
+        public override void DidActivate(bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling)
+        {
+            base.DidActivate(firstActivation, addedToHierarchy, screenSystemEnabling);
 
-		public override void DidDeactivate(bool removedFromHierarchy, bool screenSystemDisabling)
-		{
-			base.DidDeactivate(removedFromHierarchy, screenSystemDisabling);
-			
-			_timeTweeningManager.KillAllTweens(this);
-		}
+            if (firstActivation || !_parsed)
+                return;
 
-		private void SetBannerColor(string category)
-		{
-			if (_container.Background() is not ImageView background || _pluginConfig.RainbowHeader)
-			{
-				return;
-			}
-            
-			var color = GetCategoryColor(category);
-			background.color0 = color;
-			background.color1 = color.ColorWithAlpha(0);
-		}
+            if (_pluginConfig.RainbowHeader)
+            {
+                _ = ToggleRainbowBannerTween(true);
+            }
+        }
 
-		private void TweenBannerColor(string category)
-		{
-			if (_container.Background() is not ImageView background)
-			{
-				return;
-			}
+        public override void DidDeactivate(bool removedFromHierarchy, bool screenSystemDisabling)
+        {
+            base.DidDeactivate(removedFromHierarchy, screenSystemDisabling);
 
-			_timeTweeningManager.KillAllTweens(this);
-			
-			var originalColor = background.color0;
-			Color targetColor = GetCategoryColor(category);
-			
-			var firstTween = new ColorTween(originalColor, targetColor, val => background.color0 = val, 0.25f, EaseType.InSine);
-			var secondTween = new ColorTween(originalColor, targetColor, val => background.color1 = val.ColorWithAlpha(0), 0.25f, EaseType.InSine, 0.15f);
-            
-			_timeTweeningManager.AddTween(firstTween, this);
-			_timeTweeningManager.AddTween(secondTween, this);
-		}
+            _timeTweeningManager.KillAllTweens(this);
+        }
 
-		private async Task ToggleRainbowBannerTween(bool enable)
-		{
-			MainThreadDispatcher.AssertOnMainThread();
+        private void SetBannerColor(string category)
+        {
+            if (_container.Background() is not ImageView background || _pluginConfig.RainbowHeader)
+            {
+                return;
+            }
 
-			if (_container.Background() is not ImageView background)
-			{
-				return;
-			}
+            Color color = GetCategoryColor(category);
+            background.color0 = color;
+            background.color1 = color.ColorWithAlpha(0);
+        }
 
-			if (enable)
-			{
-				var tween = new FloatTween(0f, 1, val => background.color0 = Color.HSVToRGB((val + 0.2f) % 1f, 1f, 1f), 6f, EaseType.Linear)
-				{
-					loop = true
-				};
-				var tween2 = new FloatTween(0f, 1, val => background.color1 = Color.HSVToRGB(val, 1f, 1f).ColorWithAlpha(0), 6f, EaseType.Linear)
-				{
-					loop = true
-				};
-				
-				_timeTweeningManager.AddTween(tween, this);
-				await Task.Delay(100);
-				if (tween.isKilled)
-				{
-					return;
-				}
-				_timeTweeningManager.AddTween(tween2, this);
-			}
-			else
-			{
-				_timeTweeningManager.KillAllTweens(this);
-				if (_accSaberStore.CurrentRankedMap?.Category is not null)
-				{
-					AccSaberBasicDifficulty mapInfo = _accSaberStore.CurrentRankedMap;
+        private void TweenBannerColor(string category)
+        {
+            if (_container.Background() is not ImageView background)
+            {
+                return;
+            }
+
+            _timeTweeningManager.KillAllTweens(this);
+
+            Color originalColor = background.color0;
+            Color targetColor = GetCategoryColor(category);
+
+            var firstTween = new ColorTween(originalColor, targetColor, val => background.color0 = val, 0.25f, EaseType.InSine);
+            var secondTween = new ColorTween(originalColor, targetColor, val => background.color1 = val.ColorWithAlpha(0), 0.25f, EaseType.InSine, 0.15f);
+
+            _timeTweeningManager.AddTween(firstTween, this);
+            _timeTweeningManager.AddTween(secondTween, this);
+        }
+
+        private async Task ToggleRainbowBannerTween(bool enable)
+        {
+            MainThreadDispatcher.AssertOnMainThread();
+
+            if (_container.Background() is not ImageView background)
+            {
+                return;
+            }
+
+            if (enable)
+            {
+                var tween = new FloatTween(0f, 1, val => background.color0 = Color.HSVToRGB((val + 0.2f) % 1f, 1f, 1f), 6f, EaseType.Linear)
+                {
+                    loop = true
+                };
+                var tween2 = new FloatTween(0f, 1, val => background.color1 = Color.HSVToRGB(val, 1f, 1f).ColorWithAlpha(0), 6f, EaseType.Linear)
+                {
+                    loop = true
+                };
+
+                _timeTweeningManager.AddTween(tween, this);
+                await Task.Delay(100);
+                if (tween.isKilled)
+                {
+                    return;
+                }
+                _timeTweeningManager.AddTween(tween2, this);
+            }
+            else
+            {
+                _timeTweeningManager.KillAllTweens(this);
+                if (_accSaberStore.CurrentRankedMap?.Category is not null)
+                {
+                    AccSaberBasicDifficulty mapInfo = _accSaberStore.CurrentRankedMap;
                     SetBannerColor(mapInfo is AccSaberDifficulty diff && diff.Status != MapStatus.Ranked ? diff.RankedStatus : mapInfo.Category?.ToString() ?? "");
-				}
-			}
-		}
+                }
+            }
+        }
 
-		private Color GetCategoryColor(string category)
-		{
-			return category switch
-			{
-				"True" => new Color(0.015f, 0.906f, 0.176f, 1),
-				"Standard" => new Color(0.039f, 0.573f, 0.918f, 1),
-				"Tech" => new Color(0.902f, 0.027f, 0.027f, 1),
-				"QUALIFIED" => new Color(1f, 1f, 0f, 1),
-				"QUEUE" => new Color(1f, 1f, 0f, 1),
-				_ => Color.gray
-			};
-		}
+        private Color GetCategoryColor(string category)
+        {
+            return category switch
+            {
+                "True" => new Color(0.015f, 0.906f, 0.176f, 1),
+                "Standard" => new Color(0.039f, 0.573f, 0.918f, 1),
+                "Tech" => new Color(0.902f, 0.027f, 0.027f, 1),
+                "QUALIFIED" => new Color(1f, 1f, 0f, 1),
+                "QUEUE" => new Color(1f, 1f, 0f, 1),
+                _ => Color.gray
+            };
+        }
 
-		[UIAction("#post-parse")]
-		public void PostParse()
-		{
-			MainThreadDispatcher.AssertOnMainThread();
+        [UIAction("#post-parse")]
+        public void PostParse()
+        {
+            MainThreadDispatcher.AssertOnMainThread();
 
-			if (_container.Background() is ImageView background)
-			{
-				background.material = Utilities.ImageResources.NoGlowMat;
+            if (_container.Background() is ImageView background)
+            {
+                background.material = Utilities.ImageResources.NoGlowMat;
                 background.color = Color.gray;
 
-				Accessors.GradientAccessor(ref background) = true;
-				Accessors.SkewAccessor(ref background) = 0.18f;
-			}
-			
-			Accessors.SkewAccessor(ref _logo) = 0.18f;
-			_logo.SetVerticesDirty();
+                Accessors.GradientAccessor(ref background) = true;
+                Accessors.SkewAccessor(ref background) = 0.18f;
+            }
 
-			Accessors.SkewAccessor(ref _separator) = 0.18f;
-			_separator.SetVerticesDirty();
+            Accessors.SkewAccessor(ref _logo) = 0.18f;
+            _logo.SetVerticesDirty();
 
-			_parsed = true;
-            
-			if (_accSaberStore.CurrentRankedMap is not null)
-			{
-				if (_pluginConfig.RainbowHeader)
-				{
-					_ = ToggleRainbowBannerTween(true);
-					return;
-				}
-				
+            Accessors.SkewAccessor(ref _separator) = 0.18f;
+            _separator.SetVerticesDirty();
+
+            _parsed = true;
+
+            if (_accSaberStore.CurrentRankedMap is not null)
+            {
+                if (_pluginConfig.RainbowHeader)
+                {
+                    _ = ToggleRainbowBannerTween(true);
+                    return;
+                }
+
                 AccSaberBasicDifficulty mapInfo = _accSaberStore.CurrentRankedMap;
                 SetBannerColor(mapInfo is AccSaberDifficulty diff && diff.Status != MapStatus.Ranked ? diff.RankedStatus : mapInfo.Category?.ToString() ?? "");
             }
-		}
+        }
 
 
-		[UIAction("logo-clicked")]
-		public void LogoClicked()
-		{
-			bool logoDoesTransition = LogoDoesTransition;
+        [UIAction("logo-clicked")]
+        public void LogoClicked()
+        {
+            bool logoDoesTransition = LogoDoesTransition;
 
-			OnLogoClicked?.Invoke();
+            OnLogoClicked?.Invoke();
 
-			if (!_logoClickable || !logoDoesTransition)
-				return;
+            if (!_logoClickable || !logoDoesTransition)
+                return;
 
-			_mainFlowCoordinator.PresentFlowCoordinatorSafe();
-		}
+            _mainFlowCoordinator.PresentFlowCoordinatorSafe();
+        }
 
-		[UIAction("settings-clicked")]
-		public void SettingsClicked()
-		{
-			OnSettingsClicked!.Invoke();
-		}
+        [UIAction("settings-clicked")]
+        public void SettingsClicked() => OnSettingsClicked!.Invoke();
 
-		[UIValue("loading-active")]
-		public bool LoadingActive
-		{
-			get => _loadingActive;
-			set
-			{
-				_loadingActive = value;
-				NotifyPropertyChanged();
-			}
-		}
+        [UIValue("loading-active")]
+        public bool LoadingActive
+        {
+            get => _loadingActive;
+            set
+            {
+                _loadingActive = value;
+                NotifyPropertyChanged();
+            }
+        }
 
-		[UIValue("prompt-text")]
-		public string PromptText
-		{
-			get => _promptText;
-			set
-			{
-				_promptText = value;
-				NotifyPropertyChanged();
-			}
-		}
+        [UIValue("prompt-text")]
+        public string PromptText
+        {
+            get => _promptText;
+            set
+            {
+                _promptText = value;
+                NotifyPropertyChanged();
+            }
+        }
 
-		[UIValue("overall-ranking-text")]
-		private string OverallRankingText
-		{
-			get
-			{
-				AccSaberPlayerStats? currentOverallUser = _accSaberStore.CurrentUser?.Statistics?.FirstOrDefault(stat => stat.Category == APCategory.Overall);
+        [UIValue("overall-ranking-text")]
+        private string OverallRankingText
+        {
+            get
+            {
+                AccSaberPlayerStats? currentOverallUser = _accSaberStore.CurrentUser?.Statistics?.FirstOrDefault(stat => stat.Category == APCategory.Overall);
 
                 if (_accSaberStore.CurrentRankedMap is not AccSaberDifficulty diff || diff.Status == MapStatus.Ranked)
-					return $"<color=#EDFF55>  Ranking:</color> #{currentOverallUser?.Rank} <size=75%>(<color={ColorUtils.GetColor(_accSaberStore.CurrentRankedMap?.Category)}>{currentOverallUser?.AP:N2} AP</color>)";
-				return $"<color=#EDFF55>Status:</color> {diff.RankedStatus}";
+                    return $"<color=#EDFF55>  Ranking:</color> #{currentOverallUser?.Rank} <size=75%>(<color={ColorUtils.GetColor(_accSaberStore.CurrentRankedMap?.Category)}>{currentOverallUser?.AP:N2} AP</color>)";
+                return $"<color=#EDFF55>Status:</color> {diff.RankedStatus}";
             }
-		}
+        }
 
         [UIValue("category-ranking-text")]
         private string CategoryRankingText
@@ -360,8 +354,8 @@ namespace AccSaber.UI.ViewControllers
         }
 
         [UIValue("map-complexity-text")]
-		private string MapComplexityText => _accSaberStore.CurrentRankedMap is not AccSaberDifficulty diff || diff.Status == MapStatus.Ranked ?
-			$"<color=#EDFF55>Map Complexity:</color> {_accSaberStore.CurrentRankedMap?.Complexity ?? -1f:0.##}" :
-			$"<color=#EDFF55>Category:</color> {EnumUtils.ReloadedCategoryIdToCategory(diff.CategoryId)}";
-	}
+        private string MapComplexityText => _accSaberStore.CurrentRankedMap is not AccSaberDifficulty diff || diff.Status == MapStatus.Ranked ?
+            $"<color=#EDFF55>Map Complexity:</color> {_accSaberStore.CurrentRankedMap?.Complexity ?? -1f:0.##}" :
+            $"<color=#EDFF55>Category:</color> {EnumUtils.ReloadedCategoryIdToCategory(diff.CategoryId)}";
+    }
 }

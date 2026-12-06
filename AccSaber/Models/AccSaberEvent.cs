@@ -1,10 +1,10 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.Serialization;
 using AccSaber.Models.Base;
 using AccSaber.Models.ItemModels;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
-using System;
-using System.Collections.Generic;
-using System.Runtime.Serialization;
 
 namespace AccSaber.Models
 {
@@ -106,7 +106,7 @@ namespace AccSaber.Models
         public string? PlayerID { get; set; } = null!;
 
         [JsonProperty("acc")]
-        public float? Acc {  get; set; }
+        public float? Acc { get; set; }
 
         [JsonProperty("ap")]
         public float? AP { get; set; }
@@ -148,7 +148,7 @@ namespace AccSaber.Models
         public AccSaberEventMission? Current { get; set; } = null;
 
         [JsonProperty("completions")]
-        public int Completions {  get; set; }
+        public int Completions { get; set; }
 
         [JsonProperty("completed")]
         public bool Completed { get; set; }

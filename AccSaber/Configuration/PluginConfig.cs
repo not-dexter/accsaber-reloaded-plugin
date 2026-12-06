@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using IPA.Config.Stores;
 using UnityEngine;
@@ -7,14 +7,11 @@ using UnityEngine;
 
 namespace AccSaber.Configuration
 {
-	internal class PluginConfig : INotifyPropertyChanged
-	{
+    internal class PluginConfig : INotifyPropertyChanged
+    {
         public event PropertyChangedEventHandler? PropertyChanged;
 
-        public void RaisePropertyChanged(string memberName)
-        {
-            PropertyChanged?.Invoke(this, new(memberName));
-        }
+        public void RaisePropertyChanged(string memberName) => PropertyChanged?.Invoke(this, new(memberName));
 
         public virtual bool CombineRelations { get; set; } = false;
         public virtual bool RainbowHeader { get; set; } = false;

@@ -1,4 +1,4 @@
-﻿using AccSaber.Configuration;
+using AccSaber.Configuration;
 using AccSaber.Consts;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
@@ -20,14 +20,14 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         [UIValue("FontSize")]
         private float FontSize
         {
-            get => config.CampaignCounterFontSize; 
+            get => config.CampaignCounterFontSize;
             set => config.CampaignCounterFontSize = value;
         }
 
         [UIValue("GoalColors")]
         private bool GoalColors
         {
-            get => config.CampaignCounterGoalColors; 
+            get => config.CampaignCounterGoalColors;
             set => config.CampaignCounterGoalColors = value;
         }
 
@@ -41,7 +41,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         [UIValue("NeutralColor")]
         private Color NeutralColor
         {
-            get => config.CampaignCounterNeutralColor; 
+            get => config.CampaignCounterNeutralColor;
             set => config.CampaignCounterNeutralColor = value;
         }
 
@@ -55,7 +55,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         [UIValue("GoodColor")]
         private Color GoodColor
         {
-            get => config.CampaignCounterGoodColor; 
+            get => config.CampaignCounterGoodColor;
             set => config.CampaignCounterGoodColor = value;
         }
 
@@ -69,7 +69,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         [UIValue("BadColor")]
         private Color BadColor
         {
-            get => config.CampaignCounterBadColor; 
+            get => config.CampaignCounterBadColor;
             set => config.CampaignCounterBadColor = value;
         }
 
@@ -83,7 +83,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         [UIValue("CheckmarkGoodColor")]
         private Color CheckmarkGoodColor
         {
-            get => config.CampaignCounterCheckmarkGoodColor; 
+            get => config.CampaignCounterCheckmarkGoodColor;
             set => config.CampaignCounterCheckmarkGoodColor = value;
         }
 
@@ -97,7 +97,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         [UIValue("CheckmarkBadColor")]
         private Color CheckmarkBadColor
         {
-            get => config.CampaignCounterCheckmarkBadColor; 
+            get => config.CampaignCounterCheckmarkBadColor;
             set => config.CampaignCounterCheckmarkBadColor = value;
         }
 
@@ -108,7 +108,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             set => CheckmarkBadColor = CheckmarkBadColor.ColorWithAlpha(value / 255f);
         }
 
-        protected override void FirstParse(Transform parent) => 
+        protected override void FirstParse(Transform parent) =>
             VersionUtils.Parse(ResourcePaths.ACC_SABER_CAMPAIGN_COUNTER_SETTINGS_MODAL, parent, this);
 
         protected override void Parse(Transform parent)

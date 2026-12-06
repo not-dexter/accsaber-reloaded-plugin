@@ -1,4 +1,4 @@
-﻿//This file is to add attributes/small classes from later .NET into this project.
+//This file is to add attributes/small classes from later .NET into this project.
 #pragma warning disable IDE0130, IDE0290
 using System;
 

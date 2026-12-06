@@ -1,4 +1,4 @@
-﻿//#define TEST_SUBMIT
+//#define TEST_SUBMIT
 
 using AccSaber.API;
 using AccSaber.Configuration;
@@ -127,7 +127,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         [Inject] private readonly PlayerSocialLife _playerInfo = null!;
         [Inject] private readonly AccSaberCampaignFlow _campaignFlow = null!;
         // generally try not to expose injected stuff, but these 2 classes are so close to each other I might as well
-        [Inject] internal readonly AccSaberCampaignMapViewController _campaignMapViewController = null!; 
+        [Inject] internal readonly AccSaberCampaignMapViewController _campaignMapViewController = null!;
         [Inject] private readonly AccSaberCampaignSettingsModalController _campaignSettingsModalController = null!;
         [Inject] private readonly AccSaberCampaignCounterSettingsModalController _campaignCounterSettingsModalController = null!;
         [Inject] private readonly AccSaberCampaignZoomModalController _campaignZoomModalController = null!;
@@ -551,7 +551,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                     };
 
                     if (tagGrid is not null)
-                    { 
+                    {
                         ClickableText newText = Instantiate(_textTemplate, tagGrid.transform, false); // need to do this since for some reason it didnt wanna be curved <3
 
                         newText.text = tag.Name;
@@ -593,7 +593,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         [UIAction("#post-parse")]
         private void Parsed()
         {
-            if(!_parsed)
+            if (!_parsed)
             {
                 _parsed = true;
 
@@ -607,7 +607,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                     _textTemplate.gameObject.SetActive(false);
                 }
                 _campaignImage.material = ResourcePaths.BORDER_MATERIAL;
-                _ = GetFilters();            
+                _ = GetFilters();
             }
 
             VersionUtils.Parse(ResourcePaths.ACC_SABER_CAMPAIGN_MAP_VIEW, _campaignMapContainer, _campaignMapViewController);
@@ -907,10 +907,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
 #pragma warning disable IDE0060
         [UIAction("tab-selected")]
-        private void CategoryTabSelected(SegmentedControl segmentedControl, int index)
-        {
-            CurrentTab = (CategoryTab)index;
-        }
+        private void CategoryTabSelected(SegmentedControl segmentedControl, int index) => CurrentTab = (CategoryTab)index;
 #pragma warning restore IDE0060
 
         private void UpdateGoToMapButton()
@@ -976,7 +973,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                     _ => throw new NotImplementedException(),
                 };
 
-                foreach (var campaign in tabCampaigns)
+                foreach (AccSaberCampaign campaign in tabCampaigns)
                 {
                     if ((CurrentTab == CategoryTab.Active && campaign.ProgressStatus != UserCampaignProgress.IN_PROGRESS) ||
                         (CurrentTab == CategoryTab.Completed && campaign.ProgressStatus != UserCampaignProgress.COMPLETED) ||
@@ -989,10 +986,10 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                     bool match = false;
 
                     if (_includedTags.Count == 0)
-                        match = true;                       
+                        match = true;
                     else if (campaign.Tags is not null)
                     {
-                        foreach (var tagId in _includedTags)
+                        foreach (Guid tagId in _includedTags)
                         {
                             if (campaign.Tags.Any(x => x.Id == tagId))
                             {
@@ -1047,7 +1044,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
                 if (campaign.Items is not null)
                 {
-                    foreach (var item in campaign.Items)
+                    foreach (AccSaberCampaignItem item in campaign.Items)
                     {
 
                         string quantity = item.Quantity == 1 ? "" : $"{item.Quantity}x ";
@@ -1056,7 +1053,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
                     }
                 }
-                
+
                 if (campaign.CompletionXp != 0)
                     items += $"<color={ColorUtils.AP}>+{campaign.CompletionXp} XP</color>";
 
@@ -1215,7 +1212,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             StringBuilder missionProgressStr = new(), missionObjectiveStr = new();
 
-            foreach (var val in completion.GetProgressWithTargets(map.Targets))
+            foreach ((AccSaberCampaignTarget Target, CampaignTargetProgess Progress) val in completion.GetProgressWithTargets(map.Targets))
             {
                 AccSaberCampaignTarget target = val.Target;
                 float progress = val.Progress.CurrentValue;
@@ -1408,8 +1405,8 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 #if NEW_VERSION
             AudioClip? previewAudio = withSound ? await CurrentBeatMapLevel.previewMediaData.GetPreviewAudioClip() : null;
 
-            if(previewAudio is not null)
-            { 
+            if (previewAudio is not null)
+            {
                 _songPreviewPlayer.CrossfadeTo(previewAudio, _SettingsManager.settings.audio.ambientVolumeScale, CurrentBeatMapLevel.previewStartTime, CurrentBeatMapLevel.previewDuration - CurrentBeatMapLevel.previewStartTime, null);
             }
 #else
@@ -1546,7 +1543,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
                 if (newVal is null)
                 {
-                    Plugin.Log.Warn("Setting the campaign node to complete failed!"); 
+                    Plugin.Log.Warn("Setting the campaign node to complete failed!");
                     return;
                 }
                 else
@@ -1582,7 +1579,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             List<CampaignTargetProgess> newVals = [with(map.Targets.Count)];
             List<bool> completed = [with(map.Targets.Count)];
 
-            var arr = progress.GetProgressWithTargets(map.Targets).ToArray();
+            (AccSaberCampaignTarget Target, CampaignTargetProgess Progress)[] arr = progress.GetProgressWithTargets(map.Targets).ToArray();
 
             for (int i = 0; i < arr.Length; ++i)
             {

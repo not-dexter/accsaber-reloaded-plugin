@@ -1,8 +1,8 @@
-﻿using AccSaber.Configuration;
+using System;
+using AccSaber.Configuration;
 using AccSaber.UI.MenuButton.Campaigns.ViewControllers;
 using AccSaber.UI.ViewControllers;
 using HMUI;
-using System;
 using Zenject;
 
 #if !NEW_VERSION
@@ -47,7 +47,7 @@ namespace AccSaber.UI.MenuButton.Campaigns
                     showColorSchemesSettings: true,
                     showMultiplayer: false,
                     PlayerSettingsPanelController.PlayerSettingsPanelLayout.Singleplayer);
-                
+
                 ProvideInitialViewControllers(_campaignController, _gameplaySetupViewController, null);
             }
             if (_panelViewController.LogoDoesTransition)
@@ -70,14 +70,8 @@ namespace AccSaber.UI.MenuButton.Campaigns
             _leaderboardController.SetData(beatmapkey);
         }
 #endif
-        public void HideLeaderboard(bool instant = false)
-        {
-            SetRightScreenViewController(null, instant ? ViewController.AnimationType.None : ViewController.AnimationType.Out);
-        }
-        internal void PresentFlowCoordinator(Action? callback = null, bool instant = false)
-        {
-            _parentFlow.PresentFlowCoordinator(this, finishedCallback: callback, immediately: instant);
-        }
+        public void HideLeaderboard(bool instant = false) => SetRightScreenViewController(null, instant ? ViewController.AnimationType.None : ViewController.AnimationType.Out);
+        internal void PresentFlowCoordinator(Action? callback = null, bool instant = false) => _parentFlow.PresentFlowCoordinator(this, finishedCallback: callback, immediately: instant);
         protected override void BackButtonWasPressed(ViewController topViewController)
         {
             if (_campaignController.InCampaign)
@@ -118,7 +112,7 @@ namespace AccSaber.UI.MenuButton.Campaigns
                         System.Threading.Tasks.Task task = _campaignController.OpenCampaign(campaign);
 
                         if (mapId is not null)
-                            task.ContinueWith(task2 => 
+                            task.ContinueWith(task2 =>
                             {
                                 if (task2.IsCompletedSuccessfully)
                                 {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -13,7 +13,7 @@ namespace AccSaber.Utils.Misc
         private Coroutine? requestRoutine;
         private int requestVersion;
 
-        public Requester(Action fulfiller, MonoBehaviour host) : this(() => { fulfiller(); return true; }, host) 
+        public Requester(Action fulfiller, MonoBehaviour host) : this(() => { fulfiller(); return true; }, host)
         { }
 
         public void Request(bool attemptFulfill = true)
@@ -110,7 +110,7 @@ namespace AccSaber.Utils.Misc
         private int requestVersion;
         private (int version, T input) requestInput;
 
-        public Requester(Action<T> fulfiller, MonoBehaviour host) : this(item => { fulfiller(item); return true; }, host) 
+        public Requester(Action<T> fulfiller, MonoBehaviour host) : this(item => { fulfiller(item); return true; }, host)
         { }
 
         public void Request(T input, bool attemptFulfill = true)

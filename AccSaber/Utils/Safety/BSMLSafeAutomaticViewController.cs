@@ -1,6 +1,6 @@
-﻿using BeatSaberMarkupLanguage.ViewControllers;
 using System.Collections;
 using System.Runtime.CompilerServices;
+using BeatSaberMarkupLanguage.ViewControllers;
 using UnityEngine;
 using Zenject;
 

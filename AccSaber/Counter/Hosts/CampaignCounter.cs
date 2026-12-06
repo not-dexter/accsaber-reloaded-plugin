@@ -1,4 +1,10 @@
-﻿using AccSaber.Configuration;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using AccSaber.Configuration;
 using AccSaber.Models;
 using AccSaber.ScoreTracking;
 using AccSaber.UI.MenuButton.Campaigns.ViewControllers;
@@ -6,12 +12,6 @@ using AccSaber.Utils;
 using AccSaber.Utils.Misc;
 using BeatSaberMarkupLanguage;
 using HMUI;
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Text;
 using TMPro;
 using UnityEngine;
 using Zenject;
@@ -306,10 +306,7 @@ namespace AccSaber.Counter.Hosts
 
             UpdateInfo(index, success: DoNormalComp(index, streak));
         }
-        private void FCCounter(int index)
-        {
-            UpdateInfo(index, success: false);
-        }
+        private void FCCounter(int index) => UpdateInfo(index, success: false);
         private void ComboCounter(int currentCombo, int index)
         {
             lineData[index].CurrentValue = cc.maxCombo;
@@ -341,7 +338,7 @@ namespace AccSaber.Counter.Hosts
 
         private string SelectContent(int index, string format, string label)
         {
-            return SelectContent(index, 
+            return SelectContent(index,
                 $"{{0:{format}}} / {{1:{format}}} {label}",
                 $"{{0:{format}}} <= {{2:{format}}} {label}",
                 $"{{1:{format}}} <= {{0:{format}}} <= {{2:{format}}} {label}",
@@ -420,8 +417,8 @@ namespace AccSaber.Counter.Hosts
         private struct LineInfo(string content, bool success = false, string? color = null, float? shift = null, float? mult = null)
         {
             public string Content { get; set; } = content;
-            public bool Success 
-            { 
+            public bool Success
+            {
                 get;
                 set
                 {
@@ -432,7 +429,7 @@ namespace AccSaber.Counter.Hosts
                     UpdateContent = true;
                 }
             } = success;
-            public string Color 
+            public string Color
             {
                 get;
                 set
@@ -447,8 +444,8 @@ namespace AccSaber.Counter.Hosts
 
             public readonly float? Shift = shift, Mult = mult;
 
-            public float CurrentValue 
-            { 
+            public float CurrentValue
+            {
                 get;
                 set
                 {
@@ -487,7 +484,7 @@ namespace AccSaber.Counter.Hosts
 
             public override string ToString()
             {
-                if (UpdateContent) 
+                if (UpdateContent)
                 {
                     LastOutput = $"<color={Color}>{Content}</color>";
                     UpdateContent = false;

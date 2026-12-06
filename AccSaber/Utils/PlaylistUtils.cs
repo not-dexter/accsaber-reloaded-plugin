@@ -1,13 +1,13 @@
-﻿using AccSaber.Configuration;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using AccSaber.Configuration;
 using AccSaber.Models;
 using AccSaber.Models.CacheModels;
 using AccSaber.Utils.Misc;
 using HarmonyLib;
 using IPA.Utilities;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 using Zenject;
 
 namespace AccSaber.Utils
@@ -39,7 +39,7 @@ namespace AccSaber.Utils
             bool playlistManagerExists = false;
             bool playlistLibExists = false;
 
-            foreach (Assembly assemb in AppDomain.CurrentDomain.GetAssemblies()) 
+            foreach (Assembly assemb in AppDomain.CurrentDomain.GetAssemblies())
             {
                 string assembName = assemb.GetName().Name;
 
@@ -163,7 +163,7 @@ namespace AccSaber.Utils
                 }
 
                 string playerId = args[2 + offset];
-                APCategory category = (APCategory?)MiscUtils.ParseEnumGeneric<APCategory>(args[3 + offset]) ?? 
+                APCategory category = (APCategory?)MiscUtils.ParseEnumGeneric<APCategory>(args[3 + offset]) ??
                     throw new ArgumentException($"The category \"{args[3 + offset]}\" cannot be parsed!");
                 string type = args[4 + offset];
 
@@ -205,10 +205,10 @@ namespace AccSaber.Utils
                 MethodInfo addMap = playlistType.GetMethod("Add", BindingFlags.Public | BindingFlags.Instance, null, [typeof(string), typeof(string), typeof(string), typeof(string)], null);
                 MethodInfo addDifficulty = playlistSongType.GetMethod("AddDifficulty", BindingFlags.Public | BindingFlags.Instance, null, [typeof(string), typeof(string)], null);
 
-                foreach (var (hash, diffInfo) in maps)
+                foreach ((string? hash, IEnumerable<PlaylistDiffInfo>? diffInfo) in maps)
                 {
                     object playlistSong = addMap.Invoke(currentPlaylist, [hash, null, null, null]);
-                    foreach (var (characteristic, diff) in diffInfo)
+                    foreach ((string? characteristic, BeatmapDifficulty diff) in diffInfo)
                         addDifficulty.Invoke(playlistSong, [characteristic, diff.ToString()]);
                 }
 
@@ -327,10 +327,10 @@ namespace AccSaber.Utils
                 MethodInfo addMap = playlistType.GetMethod("Add", BindingFlags.Public | BindingFlags.Instance, null, [typeof(string), typeof(string), typeof(string), typeof(string)], null);
                 MethodInfo addDifficulty = playlistSongType.GetMethod("AddDifficulty", BindingFlags.Public | BindingFlags.Instance, null, [typeof(string), typeof(string)], null);
 
-                foreach (var (hash, diffInfo) in maps)
+                foreach ((string? hash, IEnumerable<PlaylistDiffInfo>? diffInfo) in maps)
                 {
                     object playlistSong = addMap.Invoke(playlist, [hash, null, null, null]);
-                    foreach (var (characteristic, diff) in diffInfo)
+                    foreach ((string? characteristic, BeatmapDifficulty diff) in diffInfo)
                         addDifficulty.Invoke(playlistSong, [characteristic, diff.ToString()]);
                 }
 

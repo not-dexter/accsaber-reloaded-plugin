@@ -1,8 +1,8 @@
-﻿using AccSaber.Configuration;
+using System;
+using AccSaber.Configuration;
 using AccSaber.Utils;
 using BeatSaberMarkupLanguage.Attributes;
 using HMUI;
-using System;
 using Zenject;
 
 namespace AccSaber.UI.MenuButton.ViewControllers
@@ -15,17 +15,17 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
         private bool parsed = false;
 
-        [UIComponent(nameof(modal))] 
+        [UIComponent(nameof(modal))]
         private readonly ModalView modal = null!;
 
 
-        [UIValue(nameof(OverridePlaylists))] 
+        [UIValue(nameof(OverridePlaylists))]
         private bool OverridePlaylists
         {
             get => !config.AllowMultipleCustomPlaylists;
             set
             {
-                if (config.AllowMultipleCustomPlaylists != value) 
+                if (config.AllowMultipleCustomPlaylists != value)
                     return;
 
                 config.AllowMultipleCustomPlaylists = !value;
@@ -58,10 +58,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         }
 
         [UIAction(nameof(ClearCustomPlaylists))]
-        private void ClearCustomPlaylists()
-        {
-            playlistUtils.DeleteCustomPlaylists();
-        }
+        private void ClearCustomPlaylists() => playlistUtils.DeleteCustomPlaylists();
 
         public void Show()
         {
@@ -70,18 +67,9 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
             modal.Show(true, true);
         }
-        public void Hide()
-        {
-            modal?.Hide(false);
-        }
+        public void Hide() => modal?.Hide(false);
 
-        public void Initialize()
-        {
-            mainFlowCoordinator.OnHubDeactivated += Hide;
-        }
-        public void Dispose()
-        {
-            mainFlowCoordinator.OnHubDeactivated -= Hide;
-        }
+        public void Initialize() => mainFlowCoordinator.OnHubDeactivated += Hide;
+        public void Dispose() => mainFlowCoordinator.OnHubDeactivated -= Hide;
     }
 }

@@ -1,4 +1,4 @@
-﻿using BeatSaberMarkupLanguage.TypeHandlers;
+using BeatSaberMarkupLanguage.TypeHandlers;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -19,14 +19,8 @@ namespace AccSaber.UI.BSML_Addons.TypeHandlers
             scrollComponent.verticalScrollbar.value = 0;
         }
 
-        protected override void SetViewportHeight(ScrollRect scrollComponent, float height)
-        {
-            scrollComponent.content.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, height);
-        }
+        protected override void SetViewportHeight(ScrollRect scrollComponent, float height) => scrollComponent.content.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, height);
 
-        protected override void SetViewportWidth(ScrollRect scrollComponent, float width)
-        {
-            scrollComponent.content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, width);
-        }
+        protected override void SetViewportWidth(ScrollRect scrollComponent, float width) => scrollComponent.content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, width);
     }
 }

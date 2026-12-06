@@ -1,16 +1,16 @@
-﻿//#define TEST_SUBMISSION
+//#define TEST_SUBMISSION
 
-using AccSaber.API;
-using AccSaber.Models;
-using AccSaber.Utils;
-using IPA.Loader;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using AccSaber.API;
+using AccSaber.Models;
+using AccSaber.Utils;
+using IPA.Loader;
+using Newtonsoft.Json;
 using Zenject;
 
 namespace AccSaber.ScoreTracking

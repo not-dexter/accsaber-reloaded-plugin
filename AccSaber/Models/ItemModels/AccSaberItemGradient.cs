@@ -1,8 +1,8 @@
+using System;
+using System.Collections.Generic;
 using AccSaber.Models.Base;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
-using System;
-using System.Collections.Generic;
 
 namespace AccSaber.Models.ItemModels
 {
@@ -40,9 +40,6 @@ namespace AccSaber.Models.ItemModels
         [JsonProperty("atPct")]
         public int AtPercent { get; set; }
 
-        public bool Equals(AccSaberItemGradientStop other)
-        {
-            return Color.Equals(other.Color) && AtPercent.Equals(other.AtPercent);
-        }
+        public bool Equals(AccSaberItemGradientStop other) => Color.Equals(other.Color) && AtPercent.Equals(other.AtPercent);
     }
 }

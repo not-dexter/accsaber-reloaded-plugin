@@ -1,12 +1,12 @@
-﻿using AccSaber.Utils;
+using System;
+using System.Collections.Generic;
+using AccSaber.Utils;
 using BeatSaberMarkupLanguage;
 using BeatSaberMarkupLanguage.Components;
 using BeatSaberMarkupLanguage.Parser;
 using BeatSaberMarkupLanguage.TypeHandlers;
 using HMUI;
 using IPA.Utilities;
-using System;
-using System.Collections.Generic;
 
 namespace AccSaber.UI.BSML_Addons.TypeHandlers
 {

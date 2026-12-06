@@ -1,7 +1,7 @@
-﻿using AccSaber.Models.Base;
+using System.Collections.Generic;
+using AccSaber.Models.Base;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
-using System.Collections.Generic;
 
 namespace AccSaber.Models
 {

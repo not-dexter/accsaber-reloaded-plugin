@@ -1,4 +1,4 @@
-﻿using AccSaber.API;
+using AccSaber.API;
 using AccSaber.Counter;
 using AccSaber.ScoreTracking;
 using AccSaber.Utils;

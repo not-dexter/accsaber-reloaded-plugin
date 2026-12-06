@@ -1,12 +1,12 @@
-﻿using AccSaber.API;
-using AccSaber.Models.Base;
-using AccSaber.Utils;
-using JetBrains.Annotations;
-using Newtonsoft.Json;
 using System;
 using System.Runtime.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using AccSaber.API;
+using AccSaber.Models.Base;
+using AccSaber.Utils;
+using JetBrains.Annotations;
+using Newtonsoft.Json;
 
 namespace AccSaber.Models.PlayerModels
 {
@@ -69,9 +69,6 @@ namespace AccSaber.Models.PlayerModels
         }
 
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context)
-        {
-            Category = EnumUtils.ReloadedCategoryIdToCategoryNullable(CategoryId);
-        }
+        private void OnDeserialized(StreamingContext context) => Category = EnumUtils.ReloadedCategoryIdToCategoryNullable(CategoryId);
     }
 }

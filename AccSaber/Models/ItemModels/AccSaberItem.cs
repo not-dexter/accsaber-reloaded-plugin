@@ -1,9 +1,9 @@
-﻿using AccSaber.Models.Base;
+using System;
+using System.Runtime.Serialization;
+using AccSaber.Models.Base;
 using AccSaber.Models.ItemModels.Base;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
-using System;
-using System.Runtime.Serialization;
 
 namespace AccSaber.Models.ItemModels
 {

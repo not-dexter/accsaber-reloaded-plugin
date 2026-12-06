@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.Serialization;
 using AccSaber.Models.Base;
 using AccSaber.Utils;
@@ -38,9 +38,6 @@ namespace AccSaber.Models
         public DateTime CreatedAt { get; set; }
 
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context)
-        {
-            Relation = Enum.TryParse(Type, out RelationType typeEnum) ? typeEnum : default;
-        }
+        private void OnDeserialized(StreamingContext context) => Relation = Enum.TryParse(Type, out RelationType typeEnum) ? typeEnum : default;
     }
 }

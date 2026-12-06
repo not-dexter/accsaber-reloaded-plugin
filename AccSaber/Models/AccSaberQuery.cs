@@ -1,12 +1,12 @@
-﻿using AccSaber.Models.Base;
-using AccSaber.Utils;
-using JetBrains.Annotations;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.Serialization;
+using AccSaber.Models.Base;
+using AccSaber.Utils;
+using JetBrains.Annotations;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace AccSaber.Models
 {
@@ -44,7 +44,7 @@ namespace AccSaber.Models
 
             foreach (IComparable val in scoreVals)
             {
-                var entry = scoreList.First(score => score.val.CompareTo(val) == 0);
+                (AccSaberLeaderboardEntry entry, IComparable val) entry = scoreList.First(score => score.val.CompareTo(val) == 0);
                 scoreList.Remove(entry);
                 diffIds.Add(entry.entry.DifficultyId);
             }

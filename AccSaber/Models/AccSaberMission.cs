@@ -1,10 +1,10 @@
+using System;
+using System.Runtime.Serialization;
 using AccSaber.Models.Base;
 using AccSaber.Models.ItemModels;
 using AccSaber.Utils;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
-using System;
-using System.Runtime.Serialization;
 
 namespace AccSaber.Models
 {
@@ -48,10 +48,10 @@ namespace AccSaber.Models
         public Guid? TargetMapDifficultyId { get; set; }
 
         [JsonProperty("targetMapSongName")]
-        public string? TargetMapSongName { get; set; } 
+        public string? TargetMapSongName { get; set; }
 
         [JsonProperty("targetPlayerId")]
-        public string? TargetPlayerId { get; set; } 
+        public string? TargetPlayerId { get; set; }
 
         [JsonProperty("targetPlayerName")]
         public string? TargetPlayerName { get; set; }

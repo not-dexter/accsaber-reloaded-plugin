@@ -1,4 +1,8 @@
-﻿using AccSaber.Consts;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using AccSaber.Consts;
 using AccSaber.Managers;
 using AccSaber.Models;
 using AccSaber.Utils;
@@ -8,10 +12,6 @@ using BeatSaberMarkupLanguage;
 using BeatSaberMarkupLanguage.Attributes;
 using BeatSaberMarkupLanguage.Components;
 using IPA.Utilities;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using TMPro;
 using Zenject;
 using static AccSaber.UI.MenuButton.ViewControllers.AccSaberPlayerMissionController;
@@ -284,10 +284,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             }
         }
 
-        public void HideMissions()
-        {
-            Active = false;
-        }
+        public void HideMissions() => Active = false;
         public void ShowMissions()
         {
             Active = true;

@@ -1,6 +1,3 @@
-﻿using AccSaber.Utils.Misc;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -8,6 +5,9 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
+using AccSaber.Utils.Misc;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace AccSaber.API
 {
@@ -21,8 +21,7 @@ namespace AccSaber.API
         private static bool hasAuth = false;
         internal static TimeSpan ClientTimeout
         {
-            get => client.Timeout;
-            set { client.Timeout = value; }
+            get => client.Timeout; set => client.Timeout = value;
         }
         private static HttpClient client = new()
         {
@@ -133,7 +132,7 @@ namespace AccSaber.API
 
                     Plugin.Log?.Debug("API Call: " + request.RequestUri);
 
-                    
+
                     if (closeRequest)
                     {
                         HttpRequestMessage requestClone = Clone();
@@ -144,14 +143,14 @@ namespace AccSaber.API
                     else response = await client.SendAsync(Clone(), ct).ConfigureAwait(false);
 
                     int status = (int)response.StatusCode;
-                    if (status >= 400 && status < 500)
+                    if (status is >= 400 and < 500)
                     {
                         if (!quiet)
                         {
                             Plugin.Log?.Error("API request failed, skipping retries due to error code (" + status + ").\nPath: " + request.RequestUri);
 
                             string errorContentStr = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-                            
+
                             if (!string.IsNullOrEmpty(errorContentStr))
                             {
                                 JObject errorContent = JObject.Parse(errorContentStr);
@@ -279,7 +278,7 @@ namespace AccSaber.API
                 return (false, null);
             }
 
-            var (success, response) = await CallAPI_Internal(request, throttler, quiet, maxRetries, ct);
+            (bool success, HttpResponseMessage? response) = await CallAPI_Internal(request, throttler, quiet, maxRetries, ct);
             return (success, success ? response!.Content : null);
         }
         public static async Task<(bool Success, HttpContent? Content)> CallAPI(string path, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
@@ -289,13 +288,13 @@ namespace AccSaber.API
         }
         public static async Task<string?> CallAPI_String(string path, Throttler? t, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
         {
-            var (Success, Content) = await CallAPI(path, t, quiet, maxRetries, ct).ConfigureAwait(false);
+            (bool Success, HttpContent? Content) = await CallAPI(path, t, quiet, maxRetries, ct).ConfigureAwait(false);
             if (!Success) return null;
             return await Content!.ReadAsStringAsync().ConfigureAwait(false);
         }
         public static async Task<(byte[]? data, HttpContentHeaders? headers)> CallAPI_Bytes(string path, Throttler? t, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
         {
-            var (Success, Content) = await CallAPI(path, t, quiet, maxRetries, ct).ConfigureAwait(false);
+            (bool Success, HttpContent? Content) = await CallAPI(path, t, quiet, maxRetries, ct).ConfigureAwait(false);
             if (!Success) return (null, null);
             return (await Content!.ReadAsByteArrayAsync().ConfigureAwait(false), Content.Headers);
         }
@@ -324,7 +323,7 @@ namespace AccSaber.API
             using (releaser)
             {
 
-                if (serverHealthCache.TryGetValue(domain, out var health) && (health.isHealthy || health.lastFailedCheck + badHealthTimeout >= DateTime.UtcNow))
+                if (serverHealthCache.TryGetValue(domain, out (DateTime lastFailedCheck, bool isHealthy) health) && (health.isHealthy || health.lastFailedCheck + badHealthTimeout >= DateTime.UtcNow))
                     return health.isHealthy;
 
                 (string url, Throttler? throttler)? testData = null;
@@ -338,7 +337,7 @@ namespace AccSaber.API
 
                 for (; maxRetries > 0; maxRetries--)
                 {
-                    var (success, response) = await CallAPI_Internal(new HttpRequestMessage(HttpMethod.Get, testData.Value.url), testData.Value.throttler, quiet: true, maxRetries: 1, ct);
+                    (bool success, HttpResponseMessage? response) = await CallAPI_Internal(new HttpRequestMessage(HttpMethod.Get, testData.Value.url), testData.Value.throttler, quiet: true, maxRetries: 1, ct);
 
                     if (success || response is not null)
                         return success;
@@ -352,7 +351,7 @@ namespace AccSaber.API
         }
         public static async Task<bool> CheckDomain(string domain, CancellationToken ct = default)
         {
-            bool cached = serverHealthCache.TryGetValue(domain, out var healthInfo);
+            bool cached = serverHealthCache.TryGetValue(domain, out (DateTime lastFailedCheck, bool isHealthy) healthInfo);
             if (!cached || !healthInfo.isHealthy && healthInfo.lastFailedCheck + badHealthTimeout < DateTime.UtcNow)
             {
 

@@ -1,14 +1,14 @@
-﻿using AccSaber.Managers;
-using AccSaber.Models;
-using AccSaber.Utils;
-using BeatSaberMarkupLanguage.Attributes;
-using BeatSaberMarkupLanguage.Components;
-using HMUI;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Threading.Tasks;
+using AccSaber.Managers;
+using AccSaber.Models;
+using AccSaber.Utils;
+using BeatSaberMarkupLanguage.Attributes;
+using BeatSaberMarkupLanguage.Components;
+using HMUI;
 using UnityEngine;
 using Zenject;
 
@@ -50,10 +50,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         private bool IsNotLoading => !_isLoading;
 
         [Inject]
-        public void Construct(AccSaberStore accSaberStore)
-        {
-            _accSaberStore = accSaberStore;
-        }
+        public void Construct(AccSaberStore accSaberStore) => _accSaberStore = accSaberStore;
 
         [UIAction("#post-parse")]
         private void Parsed()
@@ -89,10 +86,11 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             _newsCells.Clear();
             _newsList.Data().Clear();
 
-            try {
+            try
+            {
                 _news = await _accSaberStore.GetNewsPosts(tab);
-                
-                foreach (var post in _news)
+
+                foreach (AccSaberNewsEntry post in _news)
                 {
                     _newsCells.Add(new NewsCell(post));
                 }

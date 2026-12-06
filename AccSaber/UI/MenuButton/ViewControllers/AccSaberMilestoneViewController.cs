@@ -1,4 +1,11 @@
-﻿using AccSaber.Configuration;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using AccSaber.Configuration;
 using AccSaber.Consts;
 using AccSaber.Managers;
 using AccSaber.Models;
@@ -11,13 +18,6 @@ using BeatSaberMarkupLanguage.Components;
 using HMUI;
 using IPA.Utilities;
 using IPA.Utilities.Async;
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Reflection;
-using System.Text.RegularExpressions;
-using System.Threading;
-using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -37,7 +37,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         public event Action? OnDailyRefresh;
 
         private bool _parsed;
-		private bool _isLoading;
+        private bool _isLoading;
         private CategoryTab _currentTab;
         private MilestoneTab _currentMilestoneTab = 0;
         private int _currentMissionTab = 0;
@@ -68,7 +68,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                 rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
                 rectTransform.pivot = new Vector2(0.5f, 0.5f);
                 rectTransform.sizeDelta = new Vector2(150f, 75f);
-                rectTransform.ForceUpdateRectTransforms(); 
+                rectTransform.ForceUpdateRectTransforms();
                 rectTransform.anchoredPosition = Vector2.zero;
                 rectTransform.localPosition = Vector3.zero;
                 LayoutRebuilder.ForceRebuildLayoutImmediate(rectTransform);
@@ -98,22 +98,22 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         private readonly GameObject _contentContainer = null!;
 
         [UIComponent("milestone-list")]
-		private readonly CustomCellListTableData _milestonesList = null!;
+        private readonly CustomCellListTableData _milestonesList = null!;
 
-		[UIValue("milestone-cells")]
+        [UIValue("milestone-cells")]
         private readonly List<object> _milestoneCells = [];
 
-		[UIValue("is-loading")]
-		private bool IsLoading
-		{
-			get => _isLoading;
-			set
-			{
-				_isLoading = value;
-				NotifyPropertyChanged(nameof(IsLoading));
-				NotifyPropertyChanged(nameof(IsNotLoading));
-			}
-		}
+        [UIValue("is-loading")]
+        private bool IsLoading
+        {
+            get => _isLoading;
+            set
+            {
+                _isLoading = value;
+                NotifyPropertyChanged(nameof(IsLoading));
+                NotifyPropertyChanged(nameof(IsNotLoading));
+            }
+        }
 
         [UIValue("is-not-loading")]
         private bool IsNotLoading => !_isLoading;
@@ -137,11 +137,11 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         private float ContainerWidth => CurrentTab == CategoryTab.Missions ? 135f : 120f;
 
 
-        private enum CategoryTab 
+        private enum CategoryTab
         {
             Missions,
-			Milestones
-		}
+            Milestones
+        }
         private enum MilestoneTab
         {
             Progress,
@@ -150,8 +150,8 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
 
         [UIAction("#post-parse")]
-		private void Parsed()
-		{
+        private void Parsed()
+        {
             if (!_parsed)
                 _parsed = true;
 
@@ -178,12 +178,12 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
 #pragma warning disable IDE0060 // index is needed for this function to be called correctly.
         [UIAction("category-tab-selected")]
-		private void CategoryTabSelected(SegmentedControl segmentedControl, int index)
-		{
+        private void CategoryTabSelected(SegmentedControl segmentedControl, int index)
+        {
             CurrentTab = (CategoryTab)index;
 
             UpdateTabs();
-		}
+        }
 
         [UIAction("milestone-tab-selected")]
         private void MilestoneTabSelected(SegmentedControl segmentedControl, int index)
@@ -212,10 +212,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 #pragma warning restore IDE0060
 
         [UIAction("show-playlist-settings")]
-        private void ShowPlaylistSettings()
-        {
-            aspsmc.Show();
-        }
+        private void ShowPlaylistSettings() => aspsmc.Show();
 
         private void UpdateMissionTab()
         {
@@ -382,7 +379,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             }
         }
         internal class MilestoneCell : Utils.Safety.SafeNotifyPropertyChanged
-		{
+        {
             public readonly AccSaberMilestone data;
 
             private readonly bool flip;
@@ -448,7 +445,8 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             [UIValue(nameof(Title))] public string Title => $"{data.Title}";
             [UIValue(nameof(Description))] public string Description => $"<color={ColorUtils.GREY}>{data.Description}</color>";
 
-            [UIValue(nameof(ShowStatus))] public bool ShowStatus
+            [UIValue(nameof(ShowStatus))]
+            public bool ShowStatus
             {
                 get => _showStatus;
                 set
@@ -507,5 +505,5 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                     StatusText.SetText(text!);
             }
         }
-	}
+    }
 }

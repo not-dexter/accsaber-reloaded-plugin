@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.Serialization;
 using AccSaber.Models.Base;
 using AccSaber.Models.CacheModels;

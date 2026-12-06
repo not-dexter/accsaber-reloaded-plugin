@@ -1,4 +1,9 @@
-﻿using AccSaber.API;
+using System;
+using System.Collections;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using AccSaber.API;
 using AccSaber.Configuration;
 using AccSaber.Consts;
 using AccSaber.Models;
@@ -7,11 +12,6 @@ using AccSaber.Utils.Misc;
 using AccsaberLeaderboard.UI.BSML_Addons.Components;
 using BeatSaberMarkupLanguage.Attributes;
 using HMUI;
-using System;
-using System.Collections;
-using System.Linq;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using Zenject;
@@ -29,10 +29,10 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         private ButtonType buttonType;
         private bool _cellsLoading, parsed = false;
 
-        [UIComponent("modal")] 
+        [UIComponent("modal")]
         private readonly ModalView modal = null!;
 
-        [UIComponent("categoryModal")] 
+        [UIComponent("categoryModal")]
         private readonly ModalView categoryModal = null!;
 
         [UIComponent("overallButton")]
@@ -87,7 +87,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                     return default;
 
                 return new(content.Content.Select(batch => new BatchCell(batch)), content.LastPage);
-            } 
+            }
             catch (Exception e)
             {
                 Plugin.Log.Error("There was an issue loading the batch cells!\n" + e);
@@ -153,14 +153,8 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             parsed = true;
         }
 
-        public void Initialize()
-        {
-            mainFlowCoordinator.OnHubDeactivated += Hide;
-        }
-        public void Dispose()
-        {
-            mainFlowCoordinator.OnHubDeactivated -= Hide;
-        }
+        public void Initialize() => mainFlowCoordinator.OnHubDeactivated += Hide;
+        public void Dispose() => mainFlowCoordinator.OnHubDeactivated -= Hide;
         public void Show()
         {
             modal.Show(true);
@@ -168,10 +162,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             foreach (BatchCell cell in batchList.Data.Cast<BatchCell>())
                 cell.ShowStatus = false;
         }
-        private void ShowCategoryModal()
-        {
-            categoryModal.Show(true);
-        }
+        private void ShowCategoryModal() => categoryModal.Show(true);
         public void Hide(bool animated)
         {
             if (categoryModal.IsShown())
@@ -270,7 +261,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                 get => _showStatus;
                 set
                 {
-                    if (_showStatus == value) 
+                    if (_showStatus == value)
                         return;
 
                     _showStatus = value;

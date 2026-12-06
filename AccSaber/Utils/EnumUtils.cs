@@ -1,8 +1,8 @@
-﻿using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Newtonsoft.Json.Linq;
 
 namespace AccSaber.Utils
 {
@@ -145,7 +145,7 @@ namespace AccSaber.Utils
         {
             RelationType outp = (RelationType)(BitOperations.Log2((uint)ldt) - 2);
 
-            if (outp < RelationType.follower || outp > RelationType.blocked)
+            if (outp is < RelationType.follower or > RelationType.blocked)
                 throw new ArgumentException("The given display type must be able to be converted to RelationType");
 
             return outp;

@@ -1,8 +1,8 @@
-﻿using AccSaber.Models.Base;
+using System;
+using AccSaber.Models.Base;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using System;
 
 namespace AccSaber.Models.ItemModels
 {

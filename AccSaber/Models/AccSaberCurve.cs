@@ -1,8 +1,8 @@
+using System;
+using System.Collections.Generic;
 using AccSaber.Models.Base;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
-using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace AccSaber.Models
@@ -16,7 +16,7 @@ namespace AccSaber.Models
 
         [JsonProperty("name")]
         public string Name { get; set; } = null!;
-        
+
         [JsonProperty("points")]
         public List<Vector2>? Points { get; set; }
 
@@ -46,6 +46,6 @@ namespace AccSaber.Models
 
         [JsonProperty("zParameterValue")]
         public float? ZVal { get; set; }
-        
+
     }
 }

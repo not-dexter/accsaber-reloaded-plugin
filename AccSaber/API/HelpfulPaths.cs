@@ -1,4 +1,4 @@
-﻿namespace AccSaber.API
+namespace AccSaber.API
 {
     /// <summary>
     /// Collection of constant API path templates used to communicate with the AccSaber Reloaded web API.
@@ -213,7 +213,7 @@
         /// params: clanId, page, size
         /// </remarks>
         public const string APAPI_CLAN_WARS = APAPI + "clans/wars?clanId={0}&page={1}&size={2}&open=true"; // clan_id, page, size
-        
+
         public const string APAPI_CLAN_WAR_DETAILS = APAPI + "clans/wars/{0}"; // war_id
 
         /// <summary>
@@ -286,7 +286,7 @@
         /// <remarks>
         /// Format parameters: status, page, size.
         /// </remarks>
-        public const string APAPI_CAMPAIGNS_STATUS = APAPI + "campaigns?status={0}&page={1}&size={2}"; 
+        public const string APAPI_CAMPAIGNS_STATUS = APAPI + "campaigns?status={0}&page={1}&size={2}";
 
 
         /// <summary>
@@ -295,7 +295,7 @@
         /// <remarks>
         /// Format parameters: page, size.
         /// </remarks>
-        public const string APAPI_CAMPAIGNS_ACTIVE = APAPI + "campaigns/me?page={0}&size={1}"; 
+        public const string APAPI_CAMPAIGNS_ACTIVE = APAPI + "campaigns/me?page={0}&size={1}";
 
         /// <summary>
         /// Activates specified campaign.
@@ -408,7 +408,7 @@
         public const string APAPI_WEBSOCKET = "wss://api.accsaberreloaded.com/ws/scores";
 
         // Unused for now. Could possibly be used for mission completion notifications in the future
-        public const string APAPI_MISSIONS_WEBSOCKET = "wss://api.accsaberreloaded.com/ws/missions"; 
+        public const string APAPI_MISSIONS_WEBSOCKET = "wss://api.accsaberreloaded.com/ws/missions";
 
         // Example: https://cdn.beatsaver.com/943e3a95d8fdd12180d7aa8348f9687d7d34c431.zip
         public const string BEATSAVER_DOWNLOAD = "https://cdn.beatsaver.com/{0}.zip"; // hash (lowercase)

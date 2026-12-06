@@ -1,10 +1,10 @@
-﻿using AccSaber.API;
-using IPA.Utilities.Async;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using AccSaber.API;
+using IPA.Utilities.Async;
 using Zenject;
 using static AccSaber.API.AccsaberAPI;
 
@@ -74,7 +74,7 @@ namespace AccSaber.Utils.Misc
 
                 RelationType rt = displayType.Convert();
 
-                var (success, relationId) = await api.AddPlayerRelation(rt, id);
+                (bool success, Guid? relationId) = await api.AddPlayerRelation(rt, id);
 
                 if (success && UserIdToRelationId.ContainsKey(rt))
                     UserIdToRelationId[rt].Add(id, relationId!.Value);
@@ -138,9 +138,9 @@ namespace AccSaber.Utils.Misc
 
                     await SetRelations(AuthInfo.UserId);
                 }
-                else 
+                else
                     (exposeFollowed, exposeRivals) = (false, false);
-            } 
+            }
             catch (Exception e)
             {
                 Plugin.Log.Error("There was an error loading player info!" + (retries > 0 ? " Retrying in 1 second." : ""));
@@ -164,7 +164,7 @@ namespace AccSaber.Utils.Misc
         }
         private async Task SetRelations(string mainUserId)
         {
-            var relations = await api.GetPlayerRelations();
+            Dictionary<RelationType, (HashSet<string> userIds, Dictionary<string, Guid> relations)> relations = await api.GetPlayerRelations();
 
             UserIdToRelationId = [with(relations.Select(toConvert =>
                 new KeyValuePair<RelationType, Dictionary<string, Guid>>(toConvert.Key, toConvert.Value.relations)))];
@@ -187,10 +187,7 @@ namespace AccSaber.Utils.Misc
             OnRelationChanged?.Invoke();
         }
 
-        public void Initialize()
-        {
-            _ = SetLoadInfoTask();
-        }
+        public void Initialize() => _ = SetLoadInfoTask();
         public async Task SetLoadInfoTask()
         {
             AsyncLock.Releaser locker = await loadLock.LockAsync();

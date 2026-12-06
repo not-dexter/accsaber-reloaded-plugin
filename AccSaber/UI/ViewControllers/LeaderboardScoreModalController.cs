@@ -1,4 +1,5 @@
-﻿using AccSaber.API;
+using System.Threading.Tasks;
+using AccSaber.API;
 using AccSaber.Configuration;
 using AccSaber.Consts;
 using AccSaber.Models;
@@ -8,7 +9,6 @@ using AccSaber.Utils.Safety;
 using BeatSaberMarkupLanguage.Attributes;
 using BeatSaberMarkupLanguage.Parser;
 using HMUI;
-using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using Zenject;

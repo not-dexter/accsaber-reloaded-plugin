@@ -1,8 +1,8 @@
-﻿using AccsaberLeaderboard.UI.Components;
+using System.Collections.Generic;
+using AccsaberLeaderboard.UI.Components;
 using BeatSaberMarkupLanguage;
 using BeatSaberMarkupLanguage.Tags;
 using HMUI;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -420,8 +420,8 @@ namespace AccSaber.UI.BSML_Addons.Tags
 
             float normalized = handleStart / travel;
 
-            if (direction == Direction.RightToLeft ||
-                direction == Direction.TopToBottom)
+            if (direction is Direction.RightToLeft or
+                Direction.TopToBottom)
             {
                 normalized = 1f - normalized;
             }
@@ -479,15 +479,9 @@ namespace AccSaber.UI.BSML_Addons.Tags
             }
         }
 
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
+        private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 
-        private static bool IsFinite(Vector2 value)
-        {
-            return IsFinite(value.x) && IsFinite(value.y);
-        }
+        private static bool IsFinite(Vector2 value) => IsFinite(value.x) && IsFinite(value.y);
     }
 
     public class AxisFilteredScrollRect : ScrollRect
@@ -545,10 +539,7 @@ namespace AccSaber.UI.BSML_Addons.Tags
             _registeredCullTargets.Remove(target);
         }
 
-        public void ClearCullTargets()
-        {
-            _registeredCullTargets.Clear();
-        }
+        public void ClearCullTargets() => _registeredCullTargets.Clear();
 
         public override void OnScroll(PointerEventData eventData)
         {
@@ -767,10 +758,7 @@ namespace AccSaber.UI.BSML_Addons.Tags
             return Rect.MinMaxRect(xMin, yMin, xMax, yMax);
         }
 
-        private static bool ShouldIgnoreCull(RectTransform target)
-        {
-            return target.GetComponent<ScrollCullIgnore>() is not null;
-        }
+        private static bool ShouldIgnoreCull(RectTransform target) => target.GetComponent<ScrollCullIgnore>() is not null;
 
         private void RepairInvalidState()
         {
@@ -784,15 +772,9 @@ namespace AccSaber.UI.BSML_Addons.Tags
                 verticalNormalizedPosition = 1f;
         }
 
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
+        private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 
-        private static bool IsFinite(Vector2 value)
-        {
-            return IsFinite(value.x) && IsFinite(value.y);
-        }
+        private static bool IsFinite(Vector2 value) => IsFinite(value.x) && IsFinite(value.y);
 
         public void ForceUpdateCulling()
         {

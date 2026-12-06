@@ -1,4 +1,4 @@
-﻿using AccsaberLeaderboard.UI.Components;
+using AccsaberLeaderboard.UI.Components;
 using BeatSaberMarkupLanguage.Tags;
 using UnityEngine;
 using UnityEngine.UI;

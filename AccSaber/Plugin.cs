@@ -1,4 +1,9 @@
-﻿using AccSaber.Configuration;
+using System;
+using System.Collections;
+using System.Linq;
+using System.Reflection;
+using System.Reflection.Emit;
+using AccSaber.Configuration;
 using AccSaber.Consts;
 using AccSaber.Installers;
 using AccSaber.Patches;
@@ -9,35 +14,30 @@ using IPA.Config.Stores;
 using IPA.Loader;
 using Newtonsoft.Json.Linq;
 using SiraUtil.Zenject;
-using System;
-using System.Collections;
-using System.Linq;
-using System.Reflection;
-using System.Reflection.Emit;
 using Zenject;
 using IPALogger = IPA.Logging.Logger;
 
 namespace AccSaber
 {
-	[Plugin(RuntimeOptions.DynamicInit), NoEnableDisable]
-	public class Plugin
-	{
+    [Plugin(RuntimeOptions.DynamicInit), NoEnableDisable]
+    public class Plugin
+    {
         private static Type _generatedConfigModelType = null!;
         internal static Assembly CounterAssembly { get; private set; } = null!;
 
         internal static DiContainer Container = null!, CounterGameContainer = null!;
-		internal static IPALogger Log = null!;
-		internal static Harmony harmony = null!;
+        internal static IPALogger Log = null!;
+        internal static Harmony harmony = null!;
 
-		internal static PluginMetadata Metadata { get; private set; } = null!;
-		internal static bool CountersInstalled { get; private set; } = false;
+        internal static PluginMetadata Metadata { get; private set; } = null!;
+        internal static bool CountersInstalled { get; private set; } = false;
 
         [Init]
-		public void Init(Zenjector zenjector, IPALogger logger, IPA.Config.Config config, PluginMetadata metadata)
-		{
-			zenjector.UseLogger(logger);
-			Log = logger;
-			Metadata = metadata;
+        public void Init(Zenjector zenjector, IPALogger logger, IPA.Config.Config config, PluginMetadata metadata)
+        {
+            zenjector.UseLogger(logger);
+            Log = logger;
+            Metadata = metadata;
 
             try
             {
@@ -49,18 +49,18 @@ namespace AccSaber
             }
 
             zenjector.Install<AccSaberMenuInstaller>(Location.Menu, config.Generated<PluginConfig>());
-			zenjector.Install<AccSaberAppInstaller>(Location.App);
-			zenjector.Install<AccSaberGameInstaller>(Location.StandardPlayer);
+            zenjector.Install<AccSaberAppInstaller>(Location.App);
+            zenjector.Install<AccSaberGameInstaller>(Location.StandardPlayer);
 
-			harmony = new("AccSaber.Leaderboard");
+            harmony = new("AccSaber.Leaderboard");
 
-			SubmissionPatch.ApplyKnownPatches(harmony);
+            SubmissionPatch.ApplyKnownPatches(harmony);
             MiscPatch.ApplyPatches(harmony);
-		}
+        }
 
 
-		private void InstallCounters()
-		{
+        private void InstallCounters()
+        {
             CounterAssembly = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(assemb => assemb.GetName().Name.Equals("Counters+"));
             CountersInstalled = CounterAssembly is not null;
 

@@ -1,8 +1,8 @@
-﻿using AccSaber.API;
-using AccSaber.Models;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using AccSaber.API;
+using AccSaber.Models;
 using UnityEngine;
 
 namespace AccSaber.Counter
@@ -54,7 +54,7 @@ namespace AccSaber.Counter
                     float x1 = float.MinValue, y1 = float.MinValue, k = float.MinValue;
                     IEnumerable<(string name, float val)> vals = [(curve.XName, curve.XVal.Value), (curve.YName, curve.YVal.Value), (curve.ZName, curve.ZVal.Value)];
 
-                    foreach (var val in vals)
+                    foreach ((string name, float val) val in vals)
                         switch (val.name)
                         {
                             case "x1":

@@ -1,8 +1,8 @@
-﻿using AccSaber.UI.BSML_Addons.Tags;
-using HMUI;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using AccSaber.UI.BSML_Addons.Tags;
+using HMUI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -316,15 +316,9 @@ namespace AccSaber.UI.BSML_Addons.Components
             _createdSprites.Clear();
         }
 
-        public void Dispose()
-        {
-            Dispose(restoreSourceImage: false, destroyComponent: true);
-        }
+        public void Dispose() => Dispose(restoreSourceImage: false, destroyComponent: true);
 
-        public void Dispose(bool restoreSourceImage)
-        {
-            Dispose(restoreSourceImage, destroyComponent: true);
-        }
+        public void Dispose(bool restoreSourceImage) => Dispose(restoreSourceImage, destroyComponent: true);
 
         public void Dispose(bool restoreSourceImage, bool destroyComponent)
         {

@@ -1,8 +1,8 @@
-﻿using JetBrains.Annotations;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Runtime.Serialization;
+using JetBrains.Annotations;
+using Newtonsoft.Json;
 
 namespace AccSaber.Models.WarModels
 {
@@ -19,10 +19,7 @@ namespace AccSaber.Models.WarModels
         public AccSaberClanWarData DefendingClanData { get; set; } = null!;
 
 
-        public bool IsClanInWar(Guid clanId)
-        {
-            return AttackingClanData.ClanIds.Contains(clanId) || DefendingClanData.ClanIds.Contains(clanId);
-        }
+        public bool IsClanInWar(Guid clanId) => AttackingClanData.ClanIds.Contains(clanId) || DefendingClanData.ClanIds.Contains(clanId);
     }
 
     [UsedImplicitly]

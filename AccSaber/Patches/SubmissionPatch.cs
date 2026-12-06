@@ -1,7 +1,7 @@
-﻿using HarmonyLib;
-using IPA.Loader;
 using System;
 using System.Reflection;
+using HarmonyLib;
+using IPA.Loader;
 
 namespace AccSaber.Patches
 {
@@ -18,12 +18,12 @@ namespace AccSaber.Patches
                 harmony.Patch(mOriginal, new HarmonyMethod(method));
             }
         }
-        public static void ApplyPatch(Harmony harmony, SubmissionPatchInfo info, MethodInfo method) => 
+        public static void ApplyPatch(Harmony harmony, SubmissionPatchInfo info, MethodInfo method) =>
             ApplyPatch(harmony, info.PluginId, info.ClassPath, info.MethodName, method);
 
         internal readonly struct SubmissionPatchInfo(string pluginId, string classPath, string methodName)
         {
-            public readonly string PluginId = pluginId; 
+            public readonly string PluginId = pluginId;
             public readonly string ClassPath = classPath;
             public readonly string MethodName = methodName;
         }

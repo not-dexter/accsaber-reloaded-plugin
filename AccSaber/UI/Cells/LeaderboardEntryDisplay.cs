@@ -1,4 +1,7 @@
-﻿using AccSaber.Configuration;
+using System;
+using System.ComponentModel;
+using System.Linq;
+using AccSaber.Configuration;
 using AccSaber.Consts;
 using AccSaber.Models;
 using AccSaber.UI.ViewControllers;
@@ -7,11 +10,7 @@ using AccSaber.Utils.Misc;
 using AccsaberLeaderboard.UI.BSML_Addons.Components;
 using AccsaberLeaderboard.UI.Components;
 using BeatSaberMarkupLanguage.Attributes;
-using System;
-using System.ComponentModel;
-using System.Linq;
 using UnityEngine;
-
 using static AccSaber.UI.ViewControllers.AccSaberLeaderboardViewController;
 using static AccSaber.Utils.ColorUtils;
 

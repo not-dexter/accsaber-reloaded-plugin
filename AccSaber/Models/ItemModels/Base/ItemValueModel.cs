@@ -1,6 +1,6 @@
-﻿using AccSaber.Models.Base;
-using Newtonsoft.Json;
+using AccSaber.Models.Base;
 using JetBrains.Annotations;
+using Newtonsoft.Json;
 
 namespace AccSaber.Models.ItemModels.Base
 {

@@ -1,13 +1,13 @@
-﻿using AccSaber.API;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using AccSaber.API;
 using AccSaber.Consts;
 using AccSaber.Counter;
 using AccSaber.Models;
 using AccSaber.Models.CacheModels;
 using Newtonsoft.Json.Linq;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using Zenject;
 
 namespace AccSaber.Utils.Misc
@@ -152,7 +152,7 @@ namespace AccSaber.Utils.Misc
                         return;
 
                     _eventMissions = eventCache;
-                    
+
                     if (CurrentEvent is null)
                     {
                         if (_eventMissions.ExtraData is not null && _eventMissions.ExtraData.Count > 0 && _eventMissions.ExtraData[0] is JObject obj)
@@ -257,7 +257,7 @@ namespace AccSaber.Utils.Misc
 
         public async Task<AccSaberBasicDifficulty?> GetDiffByIdAsync(Guid id, bool printWarning = false)
         {
-            var (outp, _) = await GetDiffByIdAsync(id, 0, printWarning);
+            (AccSaberBasicDifficulty? outp, int _) = await GetDiffByIdAsync(id, 0, printWarning);
             return outp;
         }
         public async Task<(AccSaberBasicDifficulty? Diff, int Loads)> GetDiffByIdAsync(Guid id, int loads, bool printWarning = false)
@@ -396,7 +396,7 @@ namespace AccSaber.Utils.Misc
                 index = temp < 0 ? ~temp : temp; // We allow positive indexes to be inserted because duplicate ap values are allowed.
             }
 
-            categoryScores.Insert(index, newScore); 
+            categoryScores.Insert(index, newScore);
 
             for (int i = index + 1, rank = newScore.PersonalRank + 1; i < categoryScores.Count; ++i)
             {
@@ -540,7 +540,7 @@ namespace AccSaber.Utils.Misc
 
             if (eventMissions is null)
                 goto ExitBad;
-            
+
             DateTime now = DateTime.UtcNow;
             for (int i = eventMissions.Count - 1; i >= 0; --i)
                 if (eventMissions[i].Mission.CompletableUntil < now && !eventMissions[i].Mission.EndsWithWeek)

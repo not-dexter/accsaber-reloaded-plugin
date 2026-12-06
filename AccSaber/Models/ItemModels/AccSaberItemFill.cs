@@ -1,9 +1,9 @@
-using AccSaber.Models.Base;
-using JetBrains.Annotations;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Runtime.Serialization;
+using AccSaber.Models.Base;
+using JetBrains.Annotations;
+using Newtonsoft.Json;
 
 namespace AccSaber.Models.ItemModels
 {
@@ -56,7 +56,7 @@ namespace AccSaber.Models.ItemModels
         }
 
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context) 
+        private void OnDeserialized(StreamingContext context)
         {
             if (Base is not null && Color is null)
                 Color = Base;

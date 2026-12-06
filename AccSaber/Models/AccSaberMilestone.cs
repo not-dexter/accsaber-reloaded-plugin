@@ -1,19 +1,19 @@
-﻿using AccSaber.Models.Base;
+using System;
+using System.Runtime.Serialization;
+using AccSaber.Models.Base;
 using AccSaber.Utils;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
-using System;
-using System.Runtime.Serialization;
 using UnityEngine;
 
 namespace AccSaber.Models
 {
-	[UsedImplicitly]
+    [UsedImplicitly]
 
-	internal class AccSaberMilestone : IModel
-	{
+    internal class AccSaberMilestone : IModel
+    {
         [JsonProperty("milestoneId")]
-		public Guid MilestoneId { get; set; }
+        public Guid MilestoneId { get; set; }
 
         [JsonProperty("title")]
         public string Title { get; set; } = null!;
@@ -62,10 +62,7 @@ namespace AccSaber.Models
 
 
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context)
-        {
-            Category = EnumUtils.ReloadedCategoryIdToCategory(CategoryId);
-        }
+        private void OnDeserialized(StreamingContext context) => Category = EnumUtils.ReloadedCategoryIdToCategory(CategoryId);
 
         public static float CalcProgress(float target, float progress, bool swap)
         {

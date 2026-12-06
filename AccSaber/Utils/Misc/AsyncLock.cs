@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace AccSaber.Utils.Misc
-{     
+{
     /// <summary>
     /// Lightweight asynchronous lock built on <see cref="SemaphoreSlim"/>.
     /// </summary>

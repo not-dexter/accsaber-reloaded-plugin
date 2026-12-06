@@ -1,8 +1,8 @@
-﻿using AccSaber.Utils;
-using JetBrains.Annotations;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using AccSaber.Utils;
+using JetBrains.Annotations;
+using Newtonsoft.Json;
 using TMPro;
 using UnityEngine;
 
@@ -18,11 +18,8 @@ namespace AccSaber.Models.ItemModels.Base
         public virtual float GradientRotation { get; }
 
         public virtual void SetText(TextMeshProUGUI text) { }
-        public virtual Gradient GetGradient() { return new(); }
-        public virtual bool Equals(T other)
-        {
-            throw new NotImplementedException();
-        }
+        public virtual Gradient GetGradient() => new();
+        public virtual bool Equals(T other) => throw new NotImplementedException();
 
         protected void ApplyGradientAcrossWholeText(TextMeshProUGUI textComponent, IEnumerable<AccSaberItemGradientStop> colorProvider)
         {

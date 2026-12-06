@@ -2,8 +2,8 @@ using LeaderboardCore.Interfaces;
 
 namespace AccSaber.Managers
 {
-	internal class AccSaberManager(AccSaberStore accSaberStore, BeatmapLevelsModel beatmapLevelsModel) : INotifyLeaderboardSet
-	{
+    internal class AccSaberManager(AccSaberStore accSaberStore, BeatmapLevelsModel beatmapLevelsModel) : INotifyLeaderboardSet
+    {
         public const string CUSTOM_LEVEL_HASH = "custom_level_";
 
         private readonly AccSaberStore _accSaberStore = accSaberStore;

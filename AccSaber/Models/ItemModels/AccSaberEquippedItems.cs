@@ -1,4 +1,8 @@
-﻿using AccSaber.Models.Base;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using AccSaber.Models.Base;
 using AccSaber.Models.ItemModels.Base;
 using AccSaber.Models.ItemModels.ValueTypes;
 using AccSaber.Models.ItemModels.ValueTypes.States;
@@ -6,10 +10,6 @@ using AccSaber.Utils;
 using AccSaber.Utils.Misc;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -54,7 +54,7 @@ namespace AccSaber.Models.ItemModels
         {
             void Setter(AccSaberFillState model)
             {
-                if (model.Fill.FillType is not null && model.Fill.FillType == FillType.radial)
+                if (model.Fill.FillType is not null and FillType.radial)
                     ApplyRadialGradient(borderImage, model.GetGradient());
                 else
                     ApplyGradient(borderImage, model.GetGradient(), angle: model.GradientRotation);
@@ -68,7 +68,7 @@ namespace AccSaber.Models.ItemModels
         {
             void Setter(AccSaberFillState model)
             {
-                if (model.Fill.FillType is not null && model.Fill.FillType == FillType.radial)
+                if (model.Fill.FillType is not null and FillType.radial)
                     ApplyRadialGradient(images, model.GetGradient());
                 else
                     ApplyGradient(images, model.GetGradient(), angle: model.GradientRotation);

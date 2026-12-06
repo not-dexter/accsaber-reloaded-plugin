@@ -1,6 +1,6 @@
-﻿using JetBrains.Annotations;
-using Newtonsoft.Json;
 using System.Collections.Generic;
+using JetBrains.Annotations;
+using Newtonsoft.Json;
 
 namespace AccSaber.Models.WarModels
 {

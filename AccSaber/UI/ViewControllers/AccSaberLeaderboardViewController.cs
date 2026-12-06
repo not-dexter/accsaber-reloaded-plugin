@@ -1,4 +1,10 @@
-﻿using AccSaber.API;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using AccSaber.API;
 using AccSaber.Configuration;
 using AccSaber.Consts;
 using AccSaber.Managers;
@@ -14,17 +20,10 @@ using AccsaberLeaderboard.UI.BSML_Addons.Components;
 using BeatSaberMarkupLanguage.Attributes;
 using BeatSaberMarkupLanguage.Components;
 using HMUI;
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Zenject;
-
 using static AccSaber.API.AccsaberAPI;
 using static AccSaber.Utils.ColorUtils;
 
@@ -95,7 +94,7 @@ namespace AccSaber.UI.ViewControllers
                 return DisplayType switch
                 {
                     LeaderboardDisplayType.Global => null,
-                    LeaderboardDisplayType.Enemies => enemyDataCache.TryGetValue(clanWarsController.WarCacher.FirstOrDefault().Value?.War.Id ?? default, out var outp) ? outp : null,
+                    LeaderboardDisplayType.Enemies => enemyDataCache.TryGetValue(clanWarsController.WarCacher.FirstOrDefault().Value?.War.Id ?? default, out Func<AccSaberLeaderboardEntry, bool>? outp) ? outp : null,
                     LeaderboardDisplayType.Country => currentPlayerScore is null ? null : api.CountryFilterMaker(currentPlayerScore.Country),
                     _ => token => playerInfo.GetIds_Internal(DisplayType)!.Contains(token.PlayerId) //GetIds Internal only returns null if input isn't a valid enum.
                 };
@@ -129,7 +128,7 @@ namespace AccSaber.UI.ViewControllers
             }
         }
 
-#endregion Instance Variables & Fields
+        #endregion Instance Variables & Fields
 
         #region Injects
 
@@ -204,9 +203,10 @@ namespace AccSaber.UI.ViewControllers
         [UIComponent("selectorContainer")] private LayoutElement selectorContainer = null!;
 
         private bool _loading, _unranked;
-        [UIValue("loading")] private bool Loading
+        [UIValue("loading")]
+        private bool Loading
         {
-            get => _loading; 
+            get => _loading;
             set
             {
                 _loading = value;
@@ -217,9 +217,10 @@ namespace AccSaber.UI.ViewControllers
                 NotifyPropertyChanged(nameof(Ranked));
             }
         }
-        [UIValue("unranked")] private bool Unranked
+        [UIValue("unranked")]
+        private bool Unranked
         {
-            get => _unranked; 
+            get => _unranked;
             set
             {
                 _unranked = value;
@@ -290,7 +291,7 @@ namespace AccSaber.UI.ViewControllers
 
             if (dataInfo.AllowUnderline)
                 MainThreadDispatcher.EnqueueRoutine(highlighted ? FadeToColorUnderline(underlineHighlightedColor.Color()) : FadeToColorUnderline(LeaderboardEntryDisplay.DefaultUnderlineColor.Color()));
-            
+
             if (!dataInfo.BGColor.Equals(DIMMER))
                 MainThreadDispatcher.EnqueueRoutine(highlighted ? FadeToColorBackground(dataInfo.BGColor.DimColor(-4).Color()) : FadeToColorBackground(dataInfo.BGColor.Color()));
         }
@@ -727,7 +728,7 @@ namespace AccSaber.UI.ViewControllers
         {
             AsyncLock.Releaser? theLock = await forceRefreshLock.LockAsync();
 
-            if (theLock is null) 
+            if (theLock is null)
                 return false;
 
             using (theLock.Value)
@@ -792,7 +793,7 @@ namespace AccSaber.UI.ViewControllers
                         return false;
 
                     await LoadLeaderboardAsync();
-                } 
+                }
                 catch (Exception e)
                 {
                     Plugin.Log.Error(e);
@@ -913,10 +914,7 @@ namespace AccSaber.UI.ViewControllers
             }
         }
 
-        public void ForceShowLeaderboard()
-        {
-            MainThreadDispatcher.EnqueueAction(() => Unranked = false);
-        }
+        public void ForceShowLeaderboard() => MainThreadDispatcher.EnqueueAction(() => Unranked = false);
         public async void ShowPlayerPage(string playerId)
         {
             try
@@ -1016,7 +1014,7 @@ namespace AccSaber.UI.ViewControllers
                         IEnumerable<Guid> otherClanIds = isPlayerClanAttacking ? war.DefendingClanData.ClanIds : war.AttackingClanData.ClanIds;
                         HashSet<string> enemyIds = [player.PlayerId];
 
-                        if (!enemyDataCache.TryGetValue(war.Id, out var filter))
+                        if (!enemyDataCache.TryGetValue(war.Id, out Func<AccSaberLeaderboardEntry, bool>? filter))
                         {
                             foreach (Guid otherClanId in otherClanIds)
                             {
@@ -1173,7 +1171,7 @@ namespace AccSaber.UI.ViewControllers
                 _ => 0 // At this point, we do not have the information needed to get the rank of any other display type.
             };
         }
-#endregion
+        #endregion
 
         private class TextSpacer : ICellDataSource
         {

@@ -1,4 +1,6 @@
-﻿using AccSaber.API;
+using System;
+using System.ComponentModel;
+using AccSaber.API;
 using AccSaber.Configuration;
 using AccSaber.Consts;
 using AccSaber.Utils;
@@ -6,8 +8,6 @@ using AccSaber.Utils.Misc;
 using BeatSaberMarkupLanguage.Attributes;
 using BeatSaberMarkupLanguage.Parser;
 using HMUI;
-using System;
-using System.ComponentModel;
 using UnityEngine;
 using Zenject;
 
@@ -16,7 +16,7 @@ namespace AccSaber.UI.ViewControllers
     internal sealed class LeaderboardSettingsModalController : IInitializable, IDisposable
     {
         private bool _parsed;
-        
+
         [UIComponent("modal")]
         private ModalView _modalView = null!;
 
@@ -33,10 +33,10 @@ namespace AccSaber.UI.ViewControllers
             {
                 VersionUtils.Parse(ResourcePaths.LEADERBOARD_SETTINGS_MODAL, parentTransform.gameObject, this);
                 _modalView.name = "LeaderboardSettingsModalController";
-                
+
                 _parsed = true;
             }
-			
+
             _modalView.transform.SetParent(parentTransform.transform);
             Accessors.ViewValidAccessor(ref _modalView) = false;
         }
@@ -88,15 +88,12 @@ namespace AccSaber.UI.ViewControllers
         }
 
         [UIAction("ClearCache")]
-        private void ClearCache()
-        {
-            Plugin.Container.TryResolve<AccsaberAPI>()?.InvalidateAllCache();
-        }
+        private void ClearCache() => Plugin.Container.TryResolve<AccsaberAPI>()?.InvalidateAllCache();
 
         public void ShowModal(Transform parentTransform)
         {
             Parse(parentTransform);
-            
+
             _parserParams.EmitEvent("close-modal");
             _parserParams.EmitEvent("open-modal");
 
@@ -109,22 +106,17 @@ namespace AccSaber.UI.ViewControllers
             {
                 return;
             }
-			
+
             _parserParams.EmitEvent("close-modal");
         }
 
-        public void Initialize()
-        {
-            PC.PropertyChanged += PluginConfigUpdated;
-        }
-        public void Dispose()
-        {
-            PC.PropertyChanged -= PluginConfigUpdated;
-        }
+        public void Initialize() => PC.PropertyChanged += PluginConfigUpdated;
+        public void Dispose() => PC.PropertyChanged -= PluginConfigUpdated;
 
         private void PluginConfigUpdated(object sender, PropertyChangedEventArgs args)
         {
-            if (args.PropertyName is nameof(PluginConfig.DisablePopups)){
+            if (args.PropertyName is nameof(PluginConfig.DisablePopups))
+            {
                 PropertyChanged?.Invoke(this, new(nameof(DisablePopups)));
                 Plugin.Log.Info("this works");
             }

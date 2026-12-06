@@ -1,5 +1,15 @@
 ﻿//#define PRINT_DEBUG
 
+using System;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
+using System.Net;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using AccSaber.Configuration;
 using AccSaber.Consts;
 using AccSaber.Managers;
@@ -15,16 +25,6 @@ using BeatSaberMarkupLanguage.Components;
 using HMUI;
 using IPA.Utilities.Async;
 using SongCore;
-using System;
-using System.Collections;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Linq;
-using System.Net;
-using System.Text.RegularExpressions;
-using System.Threading;
-using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -74,17 +74,17 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         private Task setCampaignTask = Task.CompletedTask;
         private CancellationTokenSource? setCampaignCts;
 
-        public AccSaberCampaignOffsetData? CurrentOffsetData 
-        { 
+        public AccSaberCampaignOffsetData? CurrentOffsetData
+        {
             get;
             private set
             {
                 field = value;
                 NotifyPropertyChanged();
-            } 
+            }
         }
-        public CampaignProgress CampaignProgress 
-        { 
+        public CampaignProgress CampaignProgress
+        {
             get;
             private set
             {
@@ -328,7 +328,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                     foreach (AccSaberCampaignMap map in campaign.Difficulties)
                     {
                         AccSaberBasicDifficulty? diff = null;
-                        
+
                         yield return serialHandler.GetDiffByIdAsync(map.MapDifficultyId, loads, true).WaitWithRoutine(info => { diff = info.Diff; loads = info.Loads; });
 
                         if (loads == -1)
@@ -392,7 +392,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
                 await Coroutines.AsTask(LoadSlowly());
 
-                if (disposed || ct.IsCancellationRequested) 
+                if (disposed || ct.IsCancellationRequested)
                     return;
 
                 await RebuildArrows(loads, ct);
@@ -441,7 +441,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                         val = [];
 
                     val.Add(map.Id);
-                    
+
                     if (val.Count == 1)
                         checkpointNames[map.CheckpointLabel!] = val;
 
@@ -579,7 +579,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             foreach (IDisposable node in campaignMapNodes.Cast<IDisposable>().Concat(campaignMapBarriers).Concat(campaignMapTexts))
                 node.Dispose();
 
-            foreach (var (_, _, arrow) in mapNodeArrows)
+            foreach ((Guid _, Guid _, UIArrow? arrow) in mapNodeArrows)
                 arrow.Dispose();
 
             if (CurrentOffsetData is not null)
@@ -714,7 +714,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 return (campaign, await store.GetCampaignProgress(CurrentCampaign));
             }
 
-            var data = await MiscUtils.StartOnMainThread(GetData);
+            (AccSaberCampaign campaign, CampaignProgress progress) data = await MiscUtils.StartOnMainThread(GetData);
 
             CurrentCampaign = data.campaign;
             CampaignProgress = data.progress;
@@ -818,20 +818,20 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         {
             List<(Guid fromNode, Guid toNode, UIArrow arrow)> listCopy = [with(mapNodeArrows)];
 
-            foreach (IAccSaberCampaignPrereq node in 
+            foreach (IAccSaberCampaignPrereq node in
                 campaignMapNodes.Select(node => (IAccSaberCampaignPrereq)node.Map).Concat(campaignMapBarriers.Select(node => (IAccSaberCampaignPrereq)node.Barrier)))
             {
                 int searchAmount = node.PrerequisiteInfos.Count;
 
                 for (int i = listCopy.Count - 1; i >= 0; --i)
                 {
-                    var (fromNode, toNode, arrow) = listCopy[i];
+                    (Guid fromNode, Guid toNode, UIArrow? arrow) = listCopy[i];
 
                     if (toNode != node.Id)
                         continue;
 
                     arrow.Color = GetPrereqColor(node.PrerequisiteInfos.First(prereq => prereq.Id == fromNode));
-                    
+
                     --searchAmount;
                     listCopy.RemoveAt(i);
 
@@ -842,7 +842,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         }
         private async Task RebuildArrows(int loads = 0, CancellationToken ct = default)
         {
-            foreach (var (_, _, arrow) in mapNodeArrows)
+            foreach ((Guid _, Guid _, UIArrow? arrow) in mapNodeArrows)
                 arrow.Dispose();
 
             mapNodeArrows.Clear();
@@ -898,7 +898,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
                 while (neededPositions.Count > 0)
                 {
-                    var (prereq, toNode) = neededPositions.Dequeue();
+                    (AccSaberCampaignPrereqInfo? prereq, Guid toNode) = neededPositions.Dequeue();
 
                     if (knownPositions.TryGetValue(prereq.Id, out IndependentPositionData from) &&
                         knownPositions.TryGetValue(toNode, out IndependentPositionData to))
@@ -946,7 +946,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             Dictionary<Guid, List<Vector2>> barrierArrowDirections = [];
 
-            foreach (var (fromNode, toNode, go) in mapNodeArrows)
+            foreach ((Guid fromNode, Guid toNode, UIArrow? go) in mapNodeArrows)
             {
                 bool fromBarrierExists = barrierNodeIds.ContainsKey(fromNode);
                 bool toBarrierExists = barrierNodeIds.ContainsKey(toNode);
@@ -992,7 +992,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             Dictionary<Guid, Quaternion> finalBarrierRotations = [];
 
-            foreach (var (barrierNodeId, directions) in barrierArrowDirections)
+            foreach ((Guid barrierNodeId, List<Vector2>? directions) in barrierArrowDirections)
             {
                 if (!barrierNodeIds.TryGetValue(barrierNodeId, out CampaignMapBarrier barrier))
                     continue;
@@ -1004,7 +1004,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 finalBarrierRotations[barrierNodeId] = desiredRotation;
             }
 
-            foreach (var (fromNode, toNode, arrow) in mapNodeArrows)
+            foreach ((Guid fromNode, Guid toNode, UIArrow? arrow) in mapNodeArrows)
             {
                 if (!knownPositions.TryGetValue(fromNode, out PositionData fromPositionData))
                     continue;
@@ -1088,12 +1088,10 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             rotation = RotationThatPointsUpAlong(barrierAxis);
             return true;
         }
-        private static Vector2 GetPerpendicular(Vector2 direction)
-        {
+        private static Vector2 GetPerpendicular(Vector2 direction) =>
             // Either perpendicular is fine for a rectangle/barrier axis.
             // This returns direction rotated 90 degrees counterclockwise.
-            return new Vector2(-direction.y, direction.x).normalized;
-        }
+            new Vector2(-direction.y, direction.x).normalized;
 
         private static Quaternion RotationThatPointsUpAlong(Vector2 upAxis)
         {
@@ -1176,7 +1174,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             headRect.anchoredPosition = new Vector2(shaftLength, 0f);
         }
-        
+
         public record struct PositionData(Vector2 Position, Vector2 Size, NodeShape Shape)
         {
             internal PositionData(CampaignMapNode node) : this(new(node.NodeXPos, node.NodeYPos), new(node.NodeWidth, node.NodeHeight), node.Shape) { }
@@ -1220,7 +1218,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             private readonly IndependentPositionData parent;
 
             private Vector2 position, size;
-            
+
             public float Scale { get; private set; }
 
             public readonly NodeShape Shape;
@@ -1436,7 +1434,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             }
 
             [UIValue("IsComplete")]
-            private bool IsComplete 
+            private bool IsComplete
             {
                 get;
                 set
@@ -1517,7 +1515,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
                     if (string.IsNullOrEmpty(Map.BorderColor))
                         BorderImage.color = ColorUtils.GetColor(Map.Category).Color();
-                    else 
+                    else
                         BorderImage.color = Map.BorderColor!.Color();
 
                     ImageView MaskImage = CoverContainer.AddComponent<ImageView>();
@@ -2275,10 +2273,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 text.text = value;
             }
 
-            private void OnClick(PointerEventData data)
-            {
-                parentVC.acvc.SetBarrierInfo(this, Progress);
-            }
+            private void OnClick(PointerEventData data) => parentVC.acvc.SetBarrierInfo(this, Progress);
 
             public void Dispose()
             {
@@ -2597,7 +2592,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
                 while (toReplace.Count > 0)
                 {
-                    var (oldStr, newStr) = toReplace.Dequeue();
+                    (string? oldStr, string? newStr) = toReplace.Dequeue();
                     givenStr = givenStr.ReplaceFirst(oldStr, newStr);
                 }
 
@@ -2642,11 +2637,12 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         public GameObject? Arrow => arrowObj;
 
         public UIArrow(Transform parent, DependentPositionData from, DependentPositionData to, Color color) :
-            this(parent, from, to, color, 5f, 20f, 20f, "UI Arrow") { }
+            this(parent, from, to, color, 5f, 20f, 20f, "UI Arrow")
+        { }
         public UIArrow(Transform parent, DependentPositionData from, DependentPositionData to, Color color, float shaftThickness, float headLength, float headWidth, string name)
         {
             this.parent = parent;
-            StartPoint = from; 
+            StartPoint = from;
             EndPoint = to;
             Color = color;
             this.shaftThickness = shaftThickness;
@@ -3123,7 +3119,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             float innerScale = 1f - borderPixels * 2f / size;
             innerScale = Mathf.Clamp01(innerScale);
 
-            IEnumerator LoadSlowly() 
+            IEnumerator LoadSlowly()
             {
                 int coverages = 0;
 

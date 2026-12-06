@@ -1,11 +1,11 @@
-﻿using AccSaber.Consts;
+using System;
+using System.Threading.Tasks;
+using AccSaber.Consts;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
 using BeatSaberMarkupLanguage.Attributes;
 using BeatSaberMarkupLanguage.Parser;
 using HMUI;
-using System;
-using System.Threading.Tasks;
 using UnityEngine;
 
 namespace AccSaber.UI.MenuButton.ViewControllers
@@ -52,7 +52,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             _modalView.transform.SetParent(parentTransform.transform);
             Accessors.ViewValidAccessor(ref _modalView) = false;
         }
-            
+
         public async Task ShowModal(Transform parentTransform, IPopup instance, object data, AccSaberMainFlowCoordinator parentFlowCoordinator, string prompt)
         {
             if (_mainLocker.IsLocked)
@@ -85,10 +85,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         }
 
         [UIAction("ClickedNo")]
-        public void ClickedNo()
-        {
-            HideModal();
-        }
+        public void ClickedNo() => HideModal();
 
 
         public void HideModal()
@@ -103,10 +100,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
         private void KillLock() => _currentLocker.Dispose();
 
-        public void Dispose()
-        {
-            _modalView?.blockerClickedEvent -= KillLock;
-        }
+        public void Dispose() => _modalView?.blockerClickedEvent -= KillLock;
 
         public interface IPopup
         {

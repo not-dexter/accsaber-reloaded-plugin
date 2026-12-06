@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
@@ -27,7 +27,7 @@ namespace AccSaber.Utils.Misc
 
                 ref string line = ref lines[i];
                 char specialChar = line[0];
-                
+
 
                 switch (specialChar)
                 {

@@ -1,10 +1,10 @@
-﻿using AccSaber.Counter;
+using System;
+using AccSaber.Counter;
 using AccSaber.Models.Base;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
-using System;
 
 namespace AccSaber.Models.CacheModels
 {
@@ -74,10 +74,7 @@ namespace AccSaber.Models.CacheModels
             TimeSet = score.TimeSet;
         }
 
-        internal void SetWeight(APCalc calc)
-        {
-            WeightedAp = AP * calc.GetWeight(PersonalRank);
-        }
+        internal void SetWeight(APCalc calc) => WeightedAp = AP * calc.GetWeight(PersonalRank);
         internal void SetValues(AccSaberBasicDifficulty diff, APCalc calc)
         {
             if (PersonalRank < 0)
@@ -88,9 +85,9 @@ namespace AccSaber.Models.CacheModels
 
             SetWeight(calc);
         }
-        internal void SetValues(SerializationHandler handler, APCalc calc) => 
+        internal void SetValues(SerializationHandler handler, APCalc calc) =>
             SetValues(handler.GetDiffById(DifficultyId)!, calc);
-        
+
         internal void SetValues()
         {
             SerializationHandler? handler = Plugin.Container.TryResolve<SerializationHandler>();
