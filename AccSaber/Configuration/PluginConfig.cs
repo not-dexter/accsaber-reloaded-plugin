@@ -23,7 +23,7 @@ namespace AccSaber.Configuration
         public virtual bool GoToPlaylist { get; set; } = true;
         public virtual bool SubmitOnIncompletePlay { get; set; } = true;
         public virtual bool AllowMultipleCustomPlaylists { get; set; } = true;
-        public virtual string CustomPlaylistPath { get; set; } = "";
+        public virtual string CustomPlaylistPath { get; set; } = string.Empty;
 
         public virtual bool StickScrolling { get; set; } = true;
         public virtual float ScrollSpeed { get; set; } = 2.0f;

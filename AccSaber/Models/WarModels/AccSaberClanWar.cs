@@ -18,7 +18,6 @@ namespace AccSaber.Models.WarModels
         [JsonProperty("defend")]
         public AccSaberClanWarData DefendingClanData { get; set; } = null!;
 
-
         public bool IsClanInWar(Guid clanId) => AttackingClanData.ClanIds.Contains(clanId) || DefendingClanData.ClanIds.Contains(clanId);
     }
 
@@ -39,7 +38,6 @@ namespace AccSaber.Models.WarModels
 
         [JsonIgnore]
         public List<Guid> ClanIds { get; set; } = [];
-
 
         [OnDeserialized]
         public void OnDeserialized(StreamingContext context)

@@ -15,6 +15,7 @@ namespace AccsaberLeaderboard.UI.BSML_Addons.Components
     {
 #pragma warning disable IDE1006
         public event Action<PointerEventData>? pointerDidClickEvent;
+
         public void OnPointerClick(PointerEventData eventData)
         {
 #if !NEW_VERSION

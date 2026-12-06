@@ -36,29 +36,36 @@ namespace AccsaberLeaderboard.UI.BSML_Addons.Components
         private float initialAnchorY = -1f;
 
         public event Action<int> OnCellClick, OnCellHighlighted, OnCellUnhighlighted;
+
         public Func<int, int, Task<CellPageSource>>? PageUpdater = null; // page number, page length
+
         public List<string> CellTemplates => cellTemplates;
         public List<float> CellSizes => cellSizes;
+
         public List<ICellDataSource> Data
         {
             get => data;
             set { data = value; ReloadTemplates(); }
         }
+
         public bool ClickableCells
         {
             get => clickableCells;
             set => clickableCells = value;
         }
+
         public int PrefNumberOfCells
         {
             get => prefNumberOfCells;
             set => prefNumberOfCells = value;
         }
+
         public float MainCellSize
         {
             get => mainCellSize;
             set => mainCellSize = value;
         }
+
         public int Page => page;
 
         public MyCustomCellListTableData()
@@ -81,7 +88,9 @@ namespace AccsaberLeaderboard.UI.BSML_Addons.Components
         }
 
         public int NumberOfCells() => Math.Min(prefNumberOfCells, data.Count);
+
         public float CellSize(int idx) => cellSizes.Count > 0 ? cellSizes[data[idx].TemplateId] : mainCellSize;
+
         public MyCustomCell CellForIdx(int idx)
         {
             GameObject go = new("Cell", typeof(RectTransform));
@@ -168,6 +177,7 @@ namespace AccsaberLeaderboard.UI.BSML_Addons.Components
                 Canvas.ForceUpdateCanvases();
             }
         }
+
         private void UpdateSelected(int index)
         {
             previouslySelected?.selected = false;
@@ -177,6 +187,7 @@ namespace AccsaberLeaderboard.UI.BSML_Addons.Components
 
             previouslySelected.RefreshVisuals();
         }
+
         public async Task UpdatePageData()
         {
             if (PageUpdater is null)
@@ -209,6 +220,7 @@ namespace AccsaberLeaderboard.UI.BSML_Addons.Components
                 if (Page > 0)
                     await SetPage(page - 1);
         }
+
         public async void PageDown()
         {
             AsyncLock.Releaser locker = await pageLocker.LockAsync();
@@ -223,6 +235,7 @@ namespace AccsaberLeaderboard.UI.BSML_Addons.Components
     public class MyCustomCell : MonoBehaviour
     {
         internal bool selected, highlighted;
+
         public BSMLParserParams? ParserParams { get; internal set; }
 
         public List<GameObject> selectedTags = null!;
@@ -256,6 +269,7 @@ namespace AccsaberLeaderboard.UI.BSML_Addons.Components
                 value.Invoke(selected, highlighted);
             }
         }
+
         protected internal void SetupPostParse()
         {
             if (ParserParams is null)
@@ -289,5 +303,6 @@ namespace AccsaberLeaderboard.UI.BSML_Addons.Components
         public abstract float CellSize { get; }
         public int TemplateId { get; set; }
     }
+
     public record struct CellPageSource(IEnumerable<ICellDataSource> Content, bool IsLastPage);
 }

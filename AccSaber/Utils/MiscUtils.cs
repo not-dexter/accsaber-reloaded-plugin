@@ -91,9 +91,10 @@ namespace AccSaber.Utils
             catch (Exception e)
             {
                 Plugin.Log.Error($"There was an error converting the dateTime given ({dateTime}) to relative time!\n{e}");
-                return "";
+                return string.Empty;
             }
         }
+
         public static (TimeSpan timeDiff, string str) GetMostSignificantTime(TimeSpan timeDiff, DateTime startTime)
         {
             double totalSeconds = timeDiff.TotalSeconds;
@@ -116,7 +117,7 @@ namespace AccSaber.Utils
                     < SECONDS_WEEK => $"{(int)timeDiff.TotalDays} days",
                     < SECONDS_WEEK * 2 => "1 week",
                     < SECONDS_WEEK * 4 => $"{(int)(timeDiff.TotalDays / 7)} weeks",
-                    < SECONDS_YEAR => "", // Handle months below
+                    < SECONDS_YEAR => string.Empty, // Handle months below
                     < SECONDS_YEAR * 2 => "1 year",
                     _ => $"{(int)(timeDiff.TotalDays / DAYS_YEAR)} years"
                 };
@@ -132,7 +133,8 @@ namespace AccSaber.Utils
                     totalSecondsInMonths += toAdd;
                     toAdd = SECONDS_DAY * DateTime.DaysInMonth(startTime.Year, startTime.Month);
                 }
-                outp = months == 0 ? $"{(int)(timeDiff.TotalDays / 7)} weeks" : $"{months} month{(months == 1 ? "" : "s")}";
+
+                outp = months == 0 ? $"{(int)(timeDiff.TotalDays / 7)} weeks" : $"{months} month{(months == 1 ? string.Empty : "s")}";
                 return (months == 0 ? TimeSpan.FromDays((int)(timeDiff.TotalDays / 7) * 7) : TimeSpan.FromSeconds(totalSecondsInMonths), outp);
             }
 
@@ -171,6 +173,7 @@ namespace AccSaber.Utils
                     outp.Add("SF");
                     break;
             }
+
             if (mods.ghostNotes) outp.Add("GN");
             if (mods.disappearingArrows) outp.Add("DA");
             if (mods.proMode) outp.Add("PM");
@@ -180,6 +183,7 @@ namespace AccSaber.Utils
 
             return outp;
         }
+
         public static float ModCodesToMultiplier(this IEnumerable<string> modCodes)
         {
             if (AccsaberAPI.Modifiers is null)
@@ -229,10 +233,12 @@ namespace AccSaber.Utils
                     iterators.RemoveAt(currentIndex);
             }
         }
+
         public static IEnumerable<T> MergeSortedLists<T>(params IEnumerable<IEnumerable<T>> lists) where T : IComparable<T> =>
             MergeSortedLists(Comparer<T>.Default, lists);
 
         public static IEnumerable<T> CombineAs<T, L1, L2>(IEnumerable<L1> list1, IEnumerable<L2> list2) where L1 : T where L2 : T => list1.Cast<T>().Concat(list2.Cast<T>());
+
         public static IEnumerable<T> CombineAllAsType<T>(params IEnumerable<IEnumerable> lists)
         {
             foreach (IEnumerable list in lists)
@@ -280,6 +286,7 @@ namespace AccSaber.Utils
                 image.sprite = SongCore.Loader.defaultCoverImage;
             }
         }
+
         public static IEnumerator LoadCoverImageRoutine(this Image image, string hash, string? coverUrl, CancellationToken ct = default)
         {
             MainThreadDispatcher.AssertOnMainThread();
@@ -324,6 +331,7 @@ namespace AccSaber.Utils
             else
                 image.sprite = SongCore.Loader.defaultCoverImage;
         }
+
         public static async Task LoadImage(this Image image, string url, CancellationToken ct = default)
         {
             try
@@ -339,6 +347,7 @@ namespace AccSaber.Utils
                 Plugin.Log.Error($"There was an issue setting the image \"{url}\"!\n{e}");
             }
         }
+
         public static IEnumerator LoadImageRoutine(this Image image, string url, CancellationToken ct = default)
         {
             MainThreadDispatcher.AssertOnMainThread();
@@ -416,8 +425,7 @@ namespace AccSaber.Utils
                     texture,
                     new Rect(0, 0, texture.width, texture.height),
                     new Vector2(0.5f, 0.5f),
-                    texture.width
-                );
+                    texture.width);
 
                 ImageCache.CacheItem(url, texture);
 
@@ -431,6 +439,7 @@ namespace AccSaber.Utils
                 request.Dispose();
             }
         }
+
         public static async Task<Sprite?> GetImage(string url, CancellationToken ct = default)
         {
             try
@@ -470,8 +479,10 @@ namespace AccSaber.Utils
             {
                 Plugin.Log.Error($"There was an issue loading the image \"{url}\"!\n{e}");
             }
+
             return null;
         }
+
         public static IEnumerator WaitWithRoutine<T>(this Task<T> task, Action<T>? onSuccess = null, Action<Exception>? onError = null, CancellationToken ct = default)
         {
             while (!task.IsCompleted)
@@ -493,6 +504,7 @@ namespace AccSaber.Utils
 
             onSuccess?.Invoke(task.Result);
         }
+
         public static Color32 GetMaxColorValues(this Texture2D tex)
         {
             // Get all pixels as a flat 1D array (byte-based 0-255)
@@ -536,6 +548,7 @@ namespace AccSaber.Utils
         }
 
         public static T Max<T>(T item1, T item2) where T : IComparable<T> => item1.CompareTo(item2) <= 0 ? item2 : item1;
+
         public static T Min<T>(T item1, T item2) where T : IComparable<T> => item1.CompareTo(item2) <= 0 ? item1 : item2;
 
         public static string ReplaceFirst(this string text, string search, string replace)
@@ -555,9 +568,11 @@ namespace AccSaber.Utils
             {
                 rng.GetBytes(byteArray);
             }
+
             // Return as Base64 string for HTTP headers/tags
             return Convert.ToBase64String(byteArray);
         }
+
         public static int GetHashCode<T1, T2>(T1 item1, T2 item2)
         {
             unchecked
@@ -568,6 +583,7 @@ namespace AccSaber.Utils
                 return hash;
             }
         }
+
         public static int GetHashCode<T>(params IEnumerable<T> items)
         {
             unchecked
@@ -580,6 +596,7 @@ namespace AccSaber.Utils
                 return hash;
             }
         }
+
         public static int GetHashCode(params IEnumerable<object?> items)
         {
             unchecked
@@ -594,6 +611,7 @@ namespace AccSaber.Utils
         }
 
         public static Task StartOnMainThread(this Func<Task> action) => UnityMainThreadTaskScheduler.Factory.StartNew(action).Unwrap();
+
         public static Task<T> StartOnMainThread<T>(this Func<Task<T>> action) => UnityMainThreadTaskScheduler.Factory.StartNew(action).Unwrap();
 
         public static T ParseEnumDefault<T>(string value, T defaultValue)
@@ -609,12 +627,16 @@ namespace AccSaber.Utils
             foreach (KeyValuePair<K, V> kvp in vals)
                 dict.TryAdd(kvp.Key, kvp.Value);
         }
+
         public static string Capitialize(this string str) => char.ToUpper(str[0]) + str[1..];
+
         public static string CapitializeWords(this string str) => string.Join(" ", str.Split(' ').Select(word => word.Capitialize()));
+
         public static void CapitializeSelf(ref string str) => str = str.Capitialize();
 
         public static void AttachTo(this ModalView modal, Transform parent) =>
             typeof(ModalView).GetMethod("SetupView", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance).Invoke(modal, [parent]);
+
         public static void AttachTo(this ModalView modal, Component parent) => modal.AttachTo(parent.transform);
 
         #region Debug functions
@@ -643,11 +665,13 @@ namespace AccSaber.Utils
     }
 
     public delegate bool SpecifiedComparer<T>(T x, T y);
+
     public delegate bool SpecifiedComparer(IComparable x, IComparable y);
 
     public class MyFloatComparer(ComparisonType compType = ComparisonType.LT) : IComparer<float>
     {
         private readonly ComparisonType compType = compType;
+
         public int Compare(float x, float y)
         {
             if (Mathf.Approximately(x, y))
@@ -663,11 +687,13 @@ namespace AccSaber.Utils
             return comp < 0 ? -1 : 1;
         }
     }
+
     public class SelectComparer<TBase, TComp>(Func<TBase, TComp> converter, IComparer<TComp> comparer, IComparer<TBase>? backupComparer = null) : IComparer<TBase>
     {
         private readonly Func<TBase, TComp> Converter = converter;
         private readonly IComparer<TComp> Comparer = comparer;
         private readonly IComparer<TBase>? BackupComparer = backupComparer;
+
         public int Compare(TBase x, TBase y)
         {
             int outp = Comparer.Compare(Converter(x), Converter(y));

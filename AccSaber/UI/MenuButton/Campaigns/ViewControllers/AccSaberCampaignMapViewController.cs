@@ -1,4 +1,4 @@
-﻿//#define PRINT_DEBUG
+﻿// #define PRINT_DEBUG
 
 using System;
 using System.Collections;
@@ -83,6 +83,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 NotifyPropertyChanged();
             }
         }
+
         public CampaignProgress CampaignProgress
         {
             get;
@@ -103,6 +104,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 NotifyPropertyChanged();
             }
         }
+
         public float ScrollSpeed
         {
             get;
@@ -116,6 +118,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 NotifyPropertyChanged();
             }
         }
+
         public float BackgroundBrightness
         {
             get;
@@ -129,6 +132,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 NotifyPropertyChanged();
             }
         }
+
         public float BackgroundAlpha
         {
             get;
@@ -142,6 +146,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 NotifyPropertyChanged();
             }
         }
+
         public bool IsSolidBGColor { get; private set; }
 
         [UIObject(nameof(ScrollContainer))]
@@ -150,13 +155,11 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         [UIObject(nameof(NodeContainer))]
         private readonly GameObject NodeContainer = null!;
 
-
         [UIValue(nameof(ViewportWidth))]
         public const float ViewportWidth = 100f;
 
         [UIValue(nameof(ViewportHeight))]
         public const float ViewportHeight = 70f;
-
 
         [UIAction("#post-parse")]
         private void PostParse()
@@ -169,7 +172,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             ScrollSpeed = config.ScrollSpeed;
             StickScrolling = config.StickScrolling;
 
-            //Plugin.Log.Info($"{Resources.FindObjectsOfTypeAll<Sprite>().Select(s => s.name).Where(n => !string.IsNullOrEmpty(n)).Print()}");
+            // Plugin.Log.Info($"{Resources.FindObjectsOfTypeAll<Sprite>().Select(s => s.name).Where(n => !string.IsNullOrEmpty(n)).Print()}");
         }
 
         public void Dispose()
@@ -178,6 +181,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             setCampaignCts?.Cancel();
             ClearDisplay();
         }
+
         public async Task Cleanup()
         {
             setCampaignCts?.Cancel();
@@ -197,27 +201,30 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             AsyncLock.Releaser locker = await setCampaignLock.LockAsync(setCampaignCts.Token);
 
-            setCampaignTask = UnityMainThreadTaskScheduler.Factory.StartNew(async () =>
-            {
-                try
+            setCampaignTask = UnityMainThreadTaskScheduler.Factory.StartNew(
+                async () =>
                 {
-                    await SetCampaignInternal(campaign, scaleFactor, resetScrollbars, setCampaignCts.Token);
-                }
-                catch (Exception e)
-                {
-                    Plugin.Log.Error(e);
-                }
-                finally
-                {
-                    setCampaignCts?.Dispose();
-                    setCampaignCts = null;
+                    try
+                    {
+                        await SetCampaignInternal(campaign, scaleFactor, resetScrollbars, setCampaignCts.Token);
+                    }
+                    catch (Exception e)
+                    {
+                        Plugin.Log.Error(e);
+                    }
+                    finally
+                    {
+                        setCampaignCts?.Dispose();
+                        setCampaignCts = null;
 
-                    locker.Dispose();
-                }
-            }, setCampaignCts.Token).Unwrap();
+                        locker.Dispose();
+                    }
+                },
+                setCampaignCts.Token).Unwrap();
 
             await setCampaignTask;
         }
+
         private async Task SetCampaignInternal(AccSaberCampaign campaign, float scaleFactor, bool resetScrollbars, CancellationToken ct)
         {
             try
@@ -243,7 +250,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
                 CurrentOffsetData = new(scaleFactor, scalableObjs, hasBackground);
 
-                //UpdateContainerValues(resetScrollbars);
+                // UpdateContainerValues(resetScrollbars);
 
                 Task bgUrlTask = Task.CompletedTask;
                 if (campaign.BackgroundUrl is not null)
@@ -298,8 +305,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                                 barrier: barrier,
                                 parent: NodeContainer.transform,
                                 parentVC: this,
-                                offsetData: CurrentOffsetData
-                            );
+                                offsetData: CurrentOffsetData);
 
                             scrollRect.RegisterCullTarget(barrierNode.obj);
                             scrollRect.RegisterCullTarget(barrierNode.textObj);
@@ -355,8 +361,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                             levelUtils: levelUtils,
                             serialUtils: serialHandler,
                             threadDispatcher: threadDispatcher,
-                            config: config
-                        );
+                            config: config);
 
                         campaignMapNodes.Add(node);
 
@@ -425,6 +430,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 Plugin.Log.Error(e);
             }
         }
+
         private void HandleCheckpointCollisions()
         {
             if (CurrentCampaign?.Difficulties is null)
@@ -497,6 +503,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 }
             }
         }
+
         private void OnCampaignSet()
         {
             if (!parsed)
@@ -574,6 +581,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 BackgroundBrightness = config.CampaignColorBackgroundBrightness;
             }
         }
+
         private void ClearDisplay()
         {
             foreach (IDisposable node in campaignMapNodes.Cast<IDisposable>().Concat(campaignMapBarriers).Concat(campaignMapTexts))
@@ -606,6 +614,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             scrollRect?.ClearCullTargets();
         }
+
         private void UpdateContainerValues(bool resetScrollbars)
         {
             if (CurrentOffsetData is null)
@@ -637,7 +646,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             content.sizeDelta = newContentSize;
 
-            //if (NodeContainer.TryGetComponent(out CustomBackground bg) && bg.Background is not null)
+            // if (NodeContainer.TryGetComponent(out CustomBackground bg) && bg.Background is not null)
             //    bg.Background.rectTransform.sizeDelta = newContentSize;
 
             backgroundTiler?.RequestRebuild();
@@ -653,12 +662,12 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 scrollRect.normalizedPosition = newNormalizedPosition;
             }
         }
+
         private static Vector2 GetNormalizedPositionKeepingCenter(Vector2 oldNormalizedPosition, Vector2 oldContentSize, Vector2 newContentSize, Vector2 viewportSize)
         {
             return new Vector2(
                 GetHorizontalNormalizedPositionKeepingCenter(oldNormalizedPosition.x, oldContentSize.x, newContentSize.x, viewportSize.x),
-                GetVerticalNormalizedPositionKeepingCenter(oldNormalizedPosition.y, oldContentSize.y, newContentSize.y, viewportSize.y)
-            );
+                GetVerticalNormalizedPositionKeepingCenter(oldNormalizedPosition.y, oldContentSize.y, newContentSize.y, viewportSize.y));
         }
 
         private static float GetHorizontalNormalizedPositionKeepingCenter(float oldNormalizedX, float oldContentWidth, float newContentWidth, float viewportWidth)
@@ -721,6 +730,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             UpdateDisplay(false);
         }
+
         public void UpdateScaling(float scaleFactor)
         {
             if (!parsed || CurrentCampaign is null || CurrentOffsetData is null || Mathf.Approximately(CurrentOffsetData.ScaleFactor, scaleFactor))
@@ -729,6 +739,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             CurrentOffsetData.RecalculateValuesWithScale(scaleFactor);
             UpdateDisplay(false);
         }
+
         public void UpdateScalingDelta(float deltaScale)
         {
             if (!parsed || CurrentCampaign is null || CurrentOffsetData is null)
@@ -737,6 +748,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             CurrentOffsetData.RecalculateValuesWithScale(CurrentOffsetData.ScaleFactor + deltaScale);
             UpdateDisplay(false);
         }
+
         public void UpdateDisplay(bool updateArrowColors)
         {
             if (!parsed || CurrentOffsetData is null)
@@ -747,6 +759,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             if (updateArrowColors)
                 SetArrowColors();
         }
+
         public bool ScrollToNode(Guid nodeId, bool printWarning = true)
         {
             if (!parsed)
@@ -794,6 +807,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             return true;
         }
+
         public bool ScrollToFirstValidNode(IEnumerable<Guid> ids)
         {
             foreach (Guid id in ids)
@@ -802,6 +816,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             return false;
         }
+
         public void ClickNode(Guid nodeId)
         {
             CampaignMapNode? node = campaignMapNodes.FirstOrDefault(node => node.Map.Id == nodeId);
@@ -814,6 +829,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             node.OnClick();
         }
+
         private void SetArrowColors()
         {
             List<(Guid fromNode, Guid toNode, UIArrow arrow)> listCopy = [with(mapNodeArrows)];
@@ -840,6 +856,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 }
             }
         }
+
         private async Task RebuildArrows(int loads = 0, CancellationToken ct = default)
         {
             foreach ((Guid _, Guid _, UIArrow? arrow) in mapNodeArrows)
@@ -937,8 +954,10 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             UpdateArrowClipping();
         }
+
         private Color GetPrereqColor(AccSaberCampaignPrereqInfo prereq) =>
             (CampaignProgress.CompletedItems.Contains(prereq.Id) ? prereq.Color : prereq.DimmedColor).Color();
+
         private void UpdateBarrierRotationsAndArrowClipping(Dictionary<Guid, PositionData> knownPositions)
         {
             Dictionary<Guid, CampaignMapBarrier> barrierNodeIds =
@@ -1033,6 +1052,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 }
             }
         }
+
         public async Task<CampaignProgress.CampaignProgressValue?> MarkNodeAsComplete(Guid id, CampaignProgress.CampaignTargetProgess[] progress)
         {
             if (CurrentCampaign is null || CurrentCampaign.Difficulties is null)
@@ -1051,6 +1071,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             return CampaignProgress.PlayerValues[id];
         }
+
         public void UpdateNodes(HashSet<Guid> mapsToUpdate)
         {
             foreach (CampaignMapBarrier node in campaignMapBarriers)
@@ -1061,6 +1082,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 if (mapsToUpdate.Contains(node.Map.Id))
                     node.UpdateProgress();
         }
+
         private async Task FetchProgress()
         {
             AccSaberCampaign? current = CurrentCampaign;
@@ -1088,6 +1110,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             rotation = RotationThatPointsUpAlong(barrierAxis);
             return true;
         }
+
         private static Vector2 GetPerpendicular(Vector2 direction) =>
             // Either perpendicular is fine for a rectangle/barrier axis.
             // This returns direction rotated 90 degrees counterclockwise.
@@ -1135,11 +1158,11 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             averageAxis = new Vector2(
                 Mathf.Cos(averageAngle),
-                Mathf.Sin(averageAngle)
-            );
+                Mathf.Sin(averageAngle));
 
             return true;
         }
+
         private static void UpdateExistingArrow(GameObject arrow, Vector2 from, Vector2 to)
         {
             RectTransform arrowRect = arrow.GetComponent<RectTransform>();
@@ -1161,7 +1184,6 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             arrowRect.localRotation = Quaternion.Euler(0f, 0f, angle);
             arrowRect.sizeDelta = new Vector2(length, arrowRect.sizeDelta.y);
 
-
             if (arrow.transform.Find("Head") is not RectTransform headRect || arrow.transform.Find("Shaft") is not RectTransform shaftRect)
                 return;
 
@@ -1178,8 +1200,10 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         public record struct PositionData(Vector2 Position, Vector2 Size, NodeShape Shape)
         {
             internal PositionData(CampaignMapNode node) : this(new(node.NodeXPos, node.NodeYPos), new(node.NodeWidth, node.NodeHeight), node.Shape) { }
+
             internal PositionData(CampaignMapBarrier node) : this(node.Position, node.SizeDelta, NodeShape.Square) { }
         }
+
         public record class IndependentPositionData
         {
             public Func<AccSaberCampaignOffsetData, Vector2> PositionFunc { get; init; }
@@ -1189,17 +1213,18 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             internal IndependentPositionData(CampaignMapNode node)
             {
-                //PositionFunc = offset => new(node.Map.PositionX * offset.OffsetSize + offset.Offset.x, -node.Map.PositionY * offset.OffsetSize - offset.Offset.y);
-                //SizeFunc = offset => new(node.Map.Scale * offset.ScaleFactor, node.Map.Scale * offset.ScaleFactor);
+                // PositionFunc = offset => new(node.Map.PositionX * offset.OffsetSize + offset.Offset.x, -node.Map.PositionY * offset.OffsetSize - offset.Offset.y);
+                // SizeFunc = offset => new(node.Map.Scale * offset.ScaleFactor, node.Map.Scale * offset.ScaleFactor);
                 PositionFunc = offset => new(node.NodeXPos, node.NodeYPos);
                 SizeFunc = offset => new(node.NodeWidth, node.NodeHeight);
                 Shape = node.Shape;
                 PositionOffset = node.OffsetData;
             }
+
             internal IndependentPositionData(CampaignMapBarrier node)
             {
-                //PositionFunc = offset => new(node.Barrier.PositionX * offset.OffsetSize + offset.Offset.x, -node.Barrier.PositionY * offset.OffsetSize - offset.Offset.y);
-                //SizeFunc = offset => new(CampaignMapBarrier.WIDTH * offset.ScaleFactor, node.Barrier.Scale * offset.ScaleFactor);
+                // PositionFunc = offset => new(node.Barrier.PositionX * offset.OffsetSize + offset.Offset.x, -node.Barrier.PositionY * offset.OffsetSize - offset.Offset.y);
+                // SizeFunc = offset => new(CampaignMapBarrier.WIDTH * offset.ScaleFactor, node.Barrier.Scale * offset.ScaleFactor);
                 PositionFunc = offset => node.Position;
                 SizeFunc = offset => node.SizeDelta;
                 Shape = NodeShape.Square;
@@ -1207,12 +1232,15 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             }
 
             public DependentPositionData ToDependentPositionData() => new(this);
+
             public PositionData ToPositionData() =>
                 new(PositionFunc(PositionOffset), SizeFunc(PositionOffset), Shape);
 
             public static implicit operator DependentPositionData(IndependentPositionData posData) => posData.ToDependentPositionData();
+
             public static implicit operator PositionData(IndependentPositionData posData) => posData.ToPositionData();
         }
+
         public class DependentPositionData
         {
             private readonly IndependentPositionData parent;
@@ -1224,6 +1252,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             public readonly NodeShape Shape;
 
             public event Action<PositionData>? OnPositionDataUpdate;
+
             public event Action OnParentUpdate
             {
                 add => parent.PositionOffset.OnScaleChanged += value;
@@ -1253,6 +1282,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             public static implicit operator PositionData(DependentPositionData d) => d.ToPositionData();
         }
+
         internal class CampaignMapBackground : IDisposable
         {
             private readonly Transform parent;
@@ -1320,14 +1350,14 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 le.preferredWidth = size.x;
                 le.preferredHeight = size.y;
             }
+
             private void OnOffsetDataUpdate()
             {
                 RectTransform rt = bg.GetComponent<RectTransform>();
 
                 rt.anchoredPosition = new(
                     sizeInfo.PositionX * OffsetData.OffsetSize + OffsetData.Offset.x,
-                    -sizeInfo.PositionY * OffsetData.OffsetSize - OffsetData.Offset.y
-                );
+                    -sizeInfo.PositionY * OffsetData.OffsetSize - OffsetData.Offset.y);
 
                 imageTiler.Rebuild();
             }
@@ -1346,6 +1376,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 UnityEngine.Object.Destroy(bg);
             }
         }
+
         internal class CampaignMapNode : Utils.Safety.SafeNotifyPropertyChanged, IDisposable
         {
             private static event Action? UpdateMapCovers;
@@ -1362,7 +1393,6 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             private readonly Utils.Safety.MainThreadDispatcher threadDispatcher;
             private readonly PluginConfig config;
 
-
             public readonly AccSaberCampaignMap Map;
             public readonly string Hash;
             public readonly AccSaberCampaignOffsetData OffsetData;
@@ -1370,7 +1400,6 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             private readonly bool requiresAllPrereqs;
 
             public CampaignProgress.CampaignProgressValue Progress => parent.CampaignProgress.PlayerValues[Map.Id];
-
 
             [UIObject("container")]
             public readonly GameObject Container = null!;
@@ -1396,7 +1425,6 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             [UIComponent("checkpointText")]
             private readonly TextMeshProUGUI CheckpointText = null!;
 
-
             [UIValue("NodeWidth")]
             public float NodeWidth => Map.Scale * OffsetData.ScaleFactor;
 
@@ -1408,7 +1436,6 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             [UIValue("NodeYPos")]
             public float NodeYPos => -Map.PositionY * OffsetData.OffsetSize - OffsetData.Offset.y;
-
 
             [UIValue("TerminalSrc")]
             private const string TerminalSrc = ResourcePaths.TERMINAL;
@@ -1469,8 +1496,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             LevelUtils levelUtils,
             SerializationHandler serialUtils,
             Utils.Safety.MainThreadDispatcher threadDispatcher,
-            PluginConfig config
-            )
+            PluginConfig config)
             {
                 Map = map;
                 this.parent = parent;
@@ -1503,7 +1529,6 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 UpdateMapCovers += UpdateCover;
                 config.PropertyChanged += OnPluginUpdate;
             }
-
 
             [UIAction("#post-parse")]
             private async void PostParse()
@@ -1652,6 +1677,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
                 UpdateCheckpointLabel();
             }
+
             private void UpdateCheckpointLabel()
             {
                 CheckpointText.fontSize = Math.Max(1, Map.CheckpointSize * OffsetData.ScaleFactor);
@@ -1705,8 +1731,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
                 rectTransform.sizeDelta = new Vector2(
                     Mathf.Max(CheckpointText.preferredWidth, CheckpointText.fontSize),
-                    Mathf.Max(CheckpointText.preferredHeight, CheckpointText.fontSize)
-                );
+                    Mathf.Max(CheckpointText.preferredHeight, CheckpointText.fontSize));
 
                 Map.Size = rectTransform.rect.size + nodeSize;
             }
@@ -1718,6 +1743,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 else if (args.PropertyName.Equals(nameof(PluginConfig.ShowPrereqIndicator)))
                     ShowPrereqIndicator = requiresAllPrereqs && config.ShowPrereqIndicator;
             }
+
             private void UpdateCover()
             {
                 if (!postParse)
@@ -1748,6 +1774,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 if (IsComplete)
                     ((RectTransform)CompletionImage.transform).sizeDelta = new(NodeWidth / 4f, NodeHeight / 4f);
             }
+
             private void OnOffsetDataChanged()
             {
                 ((RectTransform)CompletionImage.transform).sizeDelta = new(NodeWidth / 4f, NodeHeight / 4f);
@@ -1873,7 +1900,6 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 image.HighlightColor = (barrier.BorderColor ?? "#F00").BrightenColor(5).Color();
                 image.OnClickEvent += OnClick;
 
-
 #if V41
                 text = BeatSaberUI.CreateCurvedUIText(parent as RectTransform, "Hello");
                 text.alignment = TextAlignmentOptions.Center;
@@ -1930,8 +1956,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             {
                 SizeDelta = new(
                     WIDTH * OffsetData.ScaleFactor,
-                    Barrier.Scale * OffsetData.ScaleFactor
-                );
+                    Barrier.Scale * OffsetData.ScaleFactor);
 
                 text.fontSize = FONT_SIZE * OffsetData.ScaleFactor;
 
@@ -1956,8 +1981,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             {
                 barrierRt.anchoredPosition = new(
                     Barrier.PositionX * OffsetData.OffsetSize + OffsetData.Offset.x,
-                    -Barrier.PositionY * OffsetData.OffsetSize - OffsetData.Offset.y
-                );
+                    -Barrier.PositionY * OffsetData.OffsetSize - OffsetData.Offset.y);
 
                 // Text is a separate object under the same parent, so it must be moved
                 // after the barrier anchored position changes.
@@ -2137,8 +2161,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 // Axis-aligned half extents of a rotated rectangle.
                 return new Vector2(
                     Mathf.Abs(right.x) * halfWidth + Mathf.Abs(up.x) * halfHeight,
-                    Mathf.Abs(right.y) * halfWidth + Mathf.Abs(up.y) * halfHeight
-                );
+                    Mathf.Abs(right.y) * halfWidth + Mathf.Abs(up.y) * halfHeight);
             }
 
             private void ExpandHalfExtentsToIncludeTextEnd(ref Vector2 totalHalfExtents, bool oppositeEnd)
@@ -2161,8 +2184,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
                 Vector2 textHalfExtents = new(
                     textSize.x * 0.5f + collisionPadding,
-                    textSize.y * 0.5f + collisionPadding
-                );
+                    textSize.y * 0.5f + collisionPadding);
 
                 // Because Barrier.Size is only a Vector2, it cannot represent an offset center.
                 // So we calculate a symmetric bounding box around the barrier center.
@@ -2172,13 +2194,11 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 // required half extent Y = abs(text center Y) + text half height
                 totalHalfExtents.x = Mathf.Max(
                     totalHalfExtents.x,
-                    Mathf.Abs(textCenterRelativeToBarrier.x) + textHalfExtents.x
-                );
+                    Mathf.Abs(textCenterRelativeToBarrier.x) + textHalfExtents.x);
 
                 totalHalfExtents.y = Mathf.Max(
                     totalHalfExtents.y,
-                    Mathf.Abs(textCenterRelativeToBarrier.y) + textHalfExtents.y
-                );
+                    Mathf.Abs(textCenterRelativeToBarrier.y) + textHalfExtents.y);
             }
 
             private Vector2 GetTextEndDirection(bool oppositeEnd)
@@ -2224,8 +2244,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                     pos.x - size.x * 0.5f - padding,
                     pos.y - size.y * 0.5f - padding,
                     size.x + padding * 2f,
-                    size.y + padding * 2f
-                );
+                    size.y + padding * 2f);
             }
 
             private void UpdateText()
@@ -2297,6 +2316,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             public readonly TextMeshProUGUI TextObj;
 
             public Vector2 Position { get; private set; }
+
             public Vector2 RenderedSize
             {
                 get
@@ -2309,6 +2329,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                     return TextObj.GetRenderedValues(false);
                 }
             }
+
             public Vector2 Size
             {
                 get
@@ -2377,6 +2398,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
                 TextObj.rectTransform.anchoredPosition = Position;
             }
+
             private void UpdateTextSize()
             {
                 const float FONT_SCALE = 7.5f;
@@ -2459,7 +2481,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             private static string ParseGivenContent(string givenStr)
             {
-                givenStr = givenStr.Replace("\n", "");
+                givenStr = givenStr.Replace("\n", string.Empty);
 
                 MatchCollection mc = TagMatcher.Matches(givenStr);
                 Queue<(string oldStr, string newStr)> toReplace = [];
@@ -2545,7 +2567,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                                     if (set < 3)
                                         break;
 
-                                    toReplace.Enqueue((m.Value, $"<color={new Color32(rgbVals[0], rgbVals[1], rgbVals[2], 255).Color()}{(endTagInstant ? "/" : "")}>"));
+                                    toReplace.Enqueue((m.Value, $"<color={new Color32(rgbVals[0], rgbVals[1], rgbVals[2], 255).Color()}{(endTagInstant ? "/" : string.Empty)}>"));
 
                                     if (!endTagInstant)
                                         closingTagReplacement.Push(("</span>", "</color>"));
@@ -2555,7 +2577,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
                                 if (content[1..].StartsWith("font-size:"))
                                 {
-                                    toReplace.Enqueue((m.Value, $"<size={content[11..content.Length].Replace("\"", "")}{(endTagInstant ? "/" : "")}>"));
+                                    toReplace.Enqueue((m.Value, $"<size={content[11..content.Length].Replace("\"", string.Empty)}{(endTagInstant ? "/" : string.Empty)}>"));
 
                                     if (!endTagInstant)
                                         closingTagReplacement.Push(("</span>", "</size>"));
@@ -2571,7 +2593,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                         case "div" or "br":
                             failed = false;
 
-                            toReplace.Enqueue((m.Value, endTagInstant ? "\n" : ""));
+                            toReplace.Enqueue((m.Value, endTagInstant ? "\n" : string.Empty));
 
                             if (!endTagInstant)
                                 closingTagReplacement.Push(($"</{tag}>", "\n"));
@@ -2580,10 +2602,10 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
                     if (failed)
                     {
-                        toReplace.Enqueue((m.Value, ""));
+                        toReplace.Enqueue((m.Value, string.Empty));
 
                         if (!endTagInstant)
-                            closingTagReplacement.Push(($"</{tag}>", ""));
+                            closingTagReplacement.Push(($"</{tag}>", string.Empty));
                     }
                 }
 
@@ -2634,11 +2656,13 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 }
             }
         }
+
         public GameObject? Arrow => arrowObj;
 
-        public UIArrow(Transform parent, DependentPositionData from, DependentPositionData to, Color color) :
-            this(parent, from, to, color, 5f, 20f, 20f, "UI Arrow")
+        public UIArrow(Transform parent, DependentPositionData from, DependentPositionData to, Color color)
+            : this(parent, from, to, color, 5f, 20f, 20f, "UI Arrow")
         { }
+
         public UIArrow(Transform parent, DependentPositionData from, DependentPositionData to, Color color, float shaftThickness, float headLength, float headWidth, string name)
         {
             this.parent = parent;
@@ -2660,6 +2684,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             return arrowObj;
         }
+
         public GameObject? CreateArrow()
         {
             PositionData from = StartPoint;
@@ -2741,6 +2766,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             return arrowObj;
         }
+
         private void ModifyArrow()
         {
             if (arrowObj is null)
@@ -2807,6 +2833,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             return true;
         }
+
         public static bool TryGetClippedArrowPoints(
             PositionData from,
             Quaternion fromRotation,
@@ -2838,6 +2865,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
         private static Vector2 GetRotatedShapeEdgePoint(PositionData data, Quaternion rotation, Vector2 worldDirection, float padding = 0f) =>
             GetRotatedShapeEdgePoint(data.Position, data.Size, data.Shape, rotation, worldDirection, padding);
+
         private static Vector2 GetRotatedShapeEdgePoint(Vector2 center, Vector2 size, NodeShape shape, Quaternion rotation, Vector2 worldDirection, float padding = 0f)
         {
             if (worldDirection.sqrMagnitude < 0.0001f)
@@ -2847,8 +2875,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             Vector2 halfSize = new(
                 Mathf.Abs(size.x) * 0.5f,
-                Mathf.Abs(size.y) * 0.5f
-            );
+                Mathf.Abs(size.y) * 0.5f);
 
             if (halfSize.x <= 0.0001f || halfSize.y <= 0.0001f)
                 return center;
@@ -2869,6 +2896,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             return center + worldDirection * (distanceToEdge + padding);
         }
+
         private static float GetShapeDistanceToEdge(Vector2 halfSize, NodeShape shape, Vector2 localDirection)
         {
             return shape switch
@@ -2880,6 +2908,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 _ => GetRectangleDistanceToEdge(halfSize, localDirection)
             };
         }
+
         private static Vector2 GetShapeEdgePoint(Vector2 center, Vector2 size, NodeShape shape, Vector2 direction, float padding = 0f)
         {
             if (direction.sqrMagnitude < 0.0001f)
@@ -2889,8 +2918,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             Vector2 halfSize = new(
                 Mathf.Abs(size.x) * 0.5f,
-                Mathf.Abs(size.y) * 0.5f
-            );
+                Mathf.Abs(size.y) * 0.5f);
 
             if (halfSize.x <= 0.0001f || halfSize.y <= 0.0001f)
                 return center;
@@ -2906,6 +2934,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             return center + direction * (distance + padding);
         }
+
         private static float GetRectangleDistanceToEdge(Vector2 halfSize, Vector2 direction)
         {
             float distanceToVerticalEdge =
@@ -2949,7 +2978,6 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             return 1f / denominator;
         }
-
 
         private static float GetHexagonDistanceToEdge(Vector2 halfSize, Vector2 direction)
         {
@@ -3171,6 +3199,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             _fillSpriteCache[key] = sprite;
             return sprite;
         }
+
         private static async Task<Texture2D> CreateFillTexture(NodeShape shape, int size, int maxCoverageLoads)
         {
             Texture2D texture = new(size, size, TextureFormat.RGBA32, false)
@@ -3223,8 +3252,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 texture,
                 new Rect(0, 0, texture.width, texture.height),
                 new Vector2(0.5f, 0.5f),
-                texture.width
-            );
+                texture.width);
         }
 
         private static float GetCoverage(int pixelX, int pixelY, int size, NodeShape shape, float scale)

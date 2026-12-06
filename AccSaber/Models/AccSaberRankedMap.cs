@@ -16,7 +16,7 @@ namespace AccSaber.Models
         [JsonProperty("coverUrl")]
         public string CoverUrl { get; set; } = null!;
 
-        //createdAt
+        // createdAt
 
         [JsonProperty("id")]
         public Guid MapId { get; set; }

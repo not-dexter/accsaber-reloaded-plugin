@@ -20,19 +20,19 @@ namespace AccSaber.Consts
         public const string INFO_ICON = RESOURCE_PATH + ".InfoIcon.png";
         public const string PIXEL = RESOURCE_PATH + ".Pixel.png";
         public const string PLAYER_ICON = RESOURCE_PATH + ".PlayerIcon.png";
-        //public const string SWAP = RESOURCE_PATH + ".swap.png";
+        // public const string SWAP = RESOURCE_PATH + ".swap.png";
         public const string RIVALS = RESOURCE_PATH + ".rivals.png";
         public const string DUEL = RESOURCE_PATH + ".duel.png";
         public const string FOLLOWED = RESOURCE_PATH + ".followed.png";
         public const string RELATIONS = RESOURCE_PATH + ".relations.png";
         public const string TOP_ARROW = RESOURCE_PATH + ".topArrow.png";
         public const string YOU = RESOURCE_PATH + ".you.png";
-        //public const string RESOURCE_BLOCK = RESOURCE_PATH + ".block.png";
+        // public const string RESOURCE_BLOCK = RESOURCE_PATH + ".block.png";
         public const string GRADIENT = RESOURCE_PATH + ".gradient.png";
         public const string CELL_PIXEL = RESOURCE_PATH + ".rounded.png";
-        //public const string RESOURCE_GRADIENT_PANEL = RESOURCE_PATH + ".panelGradient.png";
+        // public const string RESOURCE_GRADIENT_PANEL = RESOURCE_PATH + ".panelGradient.png";
         public const string GRADIENT_CORNER = RESOURCE_PATH + ".cornerGradient.png";
-        //public const string RESOURCE_GRADIENT_HEADER = RESOURCE_PATH + ".headerBG.png";
+        // public const string RESOURCE_GRADIENT_HEADER = RESOURCE_PATH + ".headerBG.png";
         public const string DISCORD = RESOURCE_PATH + ".discord.png";
         public const string KOFI = RESOURCE_PATH + ".kofi.png";
         public const string GITHUB = RESOURCE_PATH + ".github.png";
@@ -77,7 +77,6 @@ namespace AccSaber.Consts
         public const string ACC_SABER_CAMPAIGN_COUNTER_SETTINGS_MODAL = CAMPAIGN_BSML_PATH + ".AccSaberCampaignCounterSettingsModal.bsml";
         public const string ACC_SABER_CAMPAIGN_ZOOM_MODAL = CAMPAIGN_BSML_PATH + ".AccSaberCampaignZoomModal.bsml";
 
-
         public const string CLAN_WARS_BSML_PATH = "AccSaber.UI.MenuButton.ClanWars.Views";
         public const string CLAN_WARS_WAR_CELL = CLAN_WARS_BSML_PATH + ".WarCell.bsml";
         public const string CLAN_WARS_PLAYER_HEALTH_CELL = CLAN_WARS_BSML_PATH + ".PlayerHealthCell.bsml";
@@ -93,7 +92,6 @@ namespace AccSaber.Consts
         public const string MAP_CACHE_NAME = "MapCache";
         public const string MISSION_CACHE_NAME = "MissionCache";
         public const string EVENTS_CACHE_NAME = "EventsCache";
-
 
         public static readonly string ACC_SABER_DATA_FOLDER = Path.Combine(Environment.CurrentDirectory, "UserData", FOLDER_NAME);
 

@@ -178,8 +178,7 @@ namespace AccSaber.UI.BSML_Addons.Components
                             tileX,
                             tileY,
                             tileWidth,
-                            tileHeight
-                        );
+                            tileHeight);
 
                         _createdSprites.Add(tileSprite);
                     }
@@ -191,8 +190,7 @@ namespace AccSaber.UI.BSML_Addons.Components
                         tileY,
                         tileWidth,
                         tileHeight,
-                        tileSprite
-                    );
+                        tileSprite);
 
                     _tiles.Add(tile);
 

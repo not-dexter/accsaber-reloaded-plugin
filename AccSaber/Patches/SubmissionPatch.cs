@@ -18,6 +18,7 @@ namespace AccSaber.Patches
                 harmony.Patch(mOriginal, new HarmonyMethod(method));
             }
         }
+
         public static void ApplyPatch(Harmony harmony, SubmissionPatchInfo info, MethodInfo method) =>
             ApplyPatch(harmony, info.PluginId, info.ClassPath, info.MethodName, method);
 
@@ -33,15 +34,17 @@ namespace AccSaber.Patches
             new("SiraUtil", "SiraUtil.Submissions.SubmissionDataContainer", "SSS"),
             new("BS Utils", "BS_Utils.Gameplay.ScoreSubmission", "DisableScoreSaberScoreSubmission")
         ];
+
         private static bool siraSubmit, bsUtilsSubmit, practiceSubmit;
+
         public static bool Submit => siraSubmit && bsUtilsSubmit && practiceSubmit;
 
         internal static string GetSubmitReason()
         {
             if (Submit)
-                return "";
+                return string.Empty;
 
-            string outp = "";
+            string outp = string.Empty;
 
             if (!siraSubmit)
                 outp += "\nSira said no.";
@@ -52,6 +55,7 @@ namespace AccSaber.Patches
 
             return outp.Length > 0 ? outp[1..] : outp;
         }
+
         internal static void ApplyKnownPatches(Harmony harmony)
         {
             ApplyPatch(harmony, submissionPatches[0], SymbolExtensions.GetMethodInfo<bool>(val => SetSiraSubmission(val)));
@@ -59,7 +63,9 @@ namespace AccSaber.Patches
         }
 
         private static void SetSiraSubmission(bool value) => siraSubmit = value;
+
         private static void SetBSUtilsSubmission() => bsUtilsSubmit = false;
+
         internal static void SetPracticeSubmission() => practiceSubmit = false;
 
         internal static void EnableSubmissions()

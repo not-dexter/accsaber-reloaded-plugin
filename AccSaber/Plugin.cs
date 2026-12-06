@@ -23,6 +23,7 @@ namespace AccSaber
     public class Plugin
     {
         private static Type _generatedConfigModelType = null!;
+
         internal static Assembly CounterAssembly { get; private set; } = null!;
 
         internal static DiContainer Container = null!, CounterGameContainer = null!;
@@ -57,7 +58,6 @@ namespace AccSaber
             SubmissionPatch.ApplyKnownPatches(harmony);
             MiscPatch.ApplyPatches(harmony);
         }
-
 
         private void InstallCounters()
         {
@@ -114,31 +114,26 @@ namespace AccSaber
                 BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
                 binder: null,
                 types: Type.EmptyTypes,
-                modifiers: null
-            ) ?? throw new InvalidOperationException("ConfigModel does not have a parameterless constructor.");
+                modifiers: null) ?? throw new InvalidOperationException("ConfigModel does not have a parameterless constructor.");
 
             AssemblyName assemblyName = new("AccSaberConfigModelAssembly");
 
             AssemblyBuilder assemblyBuilder = AppDomain.CurrentDomain.DefineDynamicAssembly(
                 assemblyName,
-                AssemblyBuilderAccess.Run
-            );
+                AssemblyBuilderAccess.Run);
 
             ModuleBuilder moduleBuilder = assemblyBuilder.DefineDynamicModule(
-                "AccSaberConfigModelModule"
-            );
+                "AccSaberConfigModelModule");
 
             TypeBuilder typeBuilder = moduleBuilder.DefineType(
                 "AccSaberConfigModel",
                 TypeAttributes.Public | TypeAttributes.Class,
-                parent: configModelType
-            );
+                parent: configModelType);
 
             ConstructorBuilder ctorBuilder = typeBuilder.DefineConstructor(
                 MethodAttributes.Public,
                 CallingConventions.Standard,
-                Type.EmptyTypes
-            );
+                Type.EmptyTypes);
 
             ILGenerator il = ctorBuilder.GetILGenerator();
 

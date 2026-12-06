@@ -16,7 +16,6 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         [UIComponent("colorModal")]
         private readonly ModalView ColorModal = null!;
 
-
         [UIValue("FontSize")]
         private float FontSize
         {

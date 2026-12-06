@@ -15,8 +15,11 @@ namespace AccSaber.Utils
         [Inject] private readonly SerializationHandler handler = null!;
 
         private readonly List<AccSaberSerializedCache> caches = [];
+
         public IReadOnlyList<AccSaberSerializedCache> Caches => caches;
+
         public void Initialize() => Task.Run(Load);
+
         public void Dispose()
         {
             try
@@ -71,6 +74,7 @@ namespace AccSaber.Utils
                 handler.SetCacheData(this);
             }
         }
+
         private AccSaberSerializedCache? Load(string file, JsonSerializer serializer, Type serializedType)
         {
             try
@@ -90,6 +94,7 @@ namespace AccSaber.Utils
 
             return null;
         }
+
         private void Save()
         {
             if (!Directory.Exists(ResourcePaths.ACC_SABER_DATA_FOLDER))
@@ -103,6 +108,7 @@ namespace AccSaber.Utils
                 Save(filepath, cache, serializer);
             }
         }
+
         private void Save(string path, object data, JsonSerializer? serializer = null)
         {
             serializer ??= new();

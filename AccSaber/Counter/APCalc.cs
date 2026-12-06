@@ -20,6 +20,7 @@ namespace AccSaber.Counter
         {
             Task.Run(Load);
         }
+
         /// <summary>Fetches and parses the scoring and leaderboard weighting curves.</summary>
         private async Task Load()
         {
@@ -83,6 +84,7 @@ namespace AccSaber.Counter
                 Plugin.Log.Error(e);
             }
         }
+
         /// <summary>Calculates performance points for an accuracy and map complexity.</summary>
         public float GetAp(float acc, float complexity) => GetCurve(acc) * (complexity - shift) * scale;
         /// <summary>Converts deflated performance points back to accuracy, optionally rounded as a percentage.</summary>
@@ -112,6 +114,7 @@ namespace AccSaber.Counter
             double middle_dis = (acc - curve[i - 1].x) / (curve[i].x - curve[i - 1].x);
             return (float)(curve[i - 1].y + middle_dis * (curve[i].y - curve[i - 1].y));
         }
+
         /// <summary>Linearly interpolates the inverse of a scoring curve at the requested output.</summary>
         public static float GetInvertCurve(double curveOutput, List<Vector2> curve)
         {

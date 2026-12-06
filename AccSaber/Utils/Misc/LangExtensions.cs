@@ -1,4 +1,4 @@
-//This file is to add attributes/small classes from later .NET into this project.
+// This file is to add attributes/small classes from later .NET into this project.
 #pragma warning disable IDE0130, IDE0290
 using System;
 
@@ -8,9 +8,11 @@ namespace AccSaber.Utils.Misc
     public sealed class NotNullIfNotNullAttribute : Attribute
     {
         public string ParameterName { get; }
+
         public NotNullIfNotNullAttribute(string parameterName) => ParameterName = parameterName;
     }
 }
+
 #if !NEW_VERSION
 namespace System 
 {
@@ -123,9 +125,11 @@ namespace System.Numerics
             if (n > 0x1) { bits |= 0x1; }
             return bits;
         }
+
         public static int Pow2(int n) => 1 << n;
     }
 }
+
 namespace System.Runtime.CompilerServices
 {
     public class IsExternalInit;

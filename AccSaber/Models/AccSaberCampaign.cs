@@ -1,4 +1,4 @@
-//#define PRINT_DEBUG
+// #define PRINT_DEBUG
 
 using System;
 using System.Collections.Generic;
@@ -74,7 +74,6 @@ namespace AccSaber.Models
 
         // From: https://github.com/accsaber/accsaber-reloaded-backend/blob/main/src/main/java/com/accsaber/backend/model/entity/campaign/CampaignRequirementType.java#L15
         public static bool IsLowerBetter(CampaignRequirementType requirement) => requirement is CampaignRequirementType.RANK;
-
 
         // From: https://github.com/accsaber/accsaber-reloaded-backend/blob/main/src/main/java/com/accsaber/backend/model/entity/campaign/CampaignPrerequisiteMode.java
         public enum CampaignPrerequisiteMode
@@ -231,6 +230,7 @@ namespace AccSaber.Models
         [JsonIgnore]
         public AccSaberCampaignOffsetData? OffsetData { get; set; }
     }
+
     [UsedImplicitly]
     internal class AccSaberCampaign : AccSaberCampaign<AccSaberCampaignMap>;
 
@@ -262,6 +262,7 @@ namespace AccSaber.Models
         public event Action? OnScaleChanging, OnScaleChanged;
 
         private readonly IAccSaberCampaignScalable[] nodes;
+
         public bool IgnorePadding { get; set; }
 
         public Vector2 ContainerSize { get; private set; }
@@ -559,7 +560,6 @@ namespace AccSaber.Models
         [JsonProperty("modifiers")]
         public List<AccSaberCampaignModifier> Modifiers { get; set; } = [];
 
-
         [OnDeserialized]
         private void OnDeserialized(StreamingContext context)
         {
@@ -599,6 +599,7 @@ namespace AccSaber.Models
         }
 
         public int CompareTo(Guid other) => Id.CompareTo(other);
+
         public int CompareTo(AccSaberCampaignTarget? other) => other is not null ? Id.CompareTo(other.Id) : 1;
 
         public override int GetHashCode() => MiscUtils.GetHashCode(Id, RequirementType, RequirementValue, RequirementValueMax);
@@ -659,7 +660,6 @@ namespace AccSaber.Models
         [JsonIgnore]
         public IReadOnlyCollection<Guid> AffectedByIds { get; private set; } = null!;
 
-
         [OnDeserialized]
         private void OnDeserialized(StreamingContext context)
         {
@@ -701,6 +701,7 @@ namespace AccSaber.Models
         [JsonProperty("progressStatus")]
         public string? ProgressStatus { get; set; }
     }
+
     [UsedImplicitly]
     internal class AccSaberCampaignPaged : CampaignModel
     {
@@ -797,12 +798,12 @@ namespace AccSaber.Models
 
         public static implicit operator Managers.CampaignProgress.CampaignTargetProgess(AccSaberCampaignProgressBarrier barrierProgress) =>
             new(barrierProgress.Barrier.Id, barrierProgress.CurrentValue);
+
         public static implicit operator Managers.CampaignProgress.CampaignProgressValue(AccSaberCampaignProgressBarrier barrierProgress) =>
             new([barrierProgress], Managers.CampaignProgress.GetCompletionStatus(barrierProgress.Unlocked, barrierProgress.Satisfied));
 
         public static explicit operator KeyValuePair<Guid, Managers.CampaignProgress.CampaignProgressValue>(AccSaberCampaignProgressBarrier barrierProgress) =>
             new(barrierProgress.Barrier.Id, barrierProgress);
     }
-
 
 }

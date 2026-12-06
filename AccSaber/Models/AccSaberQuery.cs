@@ -25,7 +25,6 @@ namespace AccSaber.Models
         [JsonProperty("having")]
         public AccSaberQueryHaving? Having { get; set; }
 
-
         public IEnumerable<Guid>? GetUnfulfilledMaps(IEnumerable<AccSaberLeaderboardEntry> scores, float targetValue = default)
         {
             if (!From.Equals("scores"))
@@ -65,7 +64,6 @@ namespace AccSaber.Models
 
         [JsonProperty("operator")]
         public string? Operator { get; set; }
-
 
         public IEnumerable<IComparable> Select<T>(IEnumerable<T> items, float targetValue = default) where T : notnull => Function.Execute(Column, items, targetValue);
 
@@ -108,12 +106,15 @@ namespace AccSaber.Models
         }
 
         public IEnumerable<T> Filter<T>(IEnumerable<T> collection) where T : IComparable => collection.Where(obj => Predicate(obj));
+
         public IEnumerable<T> FilterAll<T>(IEnumerable<T> collection) where T : notnull => collection.Where(item => Predicate((JObject.FromObject(item)[Column] as IComparable)!));
+
         public IEnumerable<T> FilterInvert<T>(IEnumerable<T> collection) where T : IComparable
         {
             SpecifiedComparer invertComparer = OperatorType.Invert().ToComparison();
             return collection.Where(obj => invertComparer(obj, Value));
         }
+
         public IEnumerable<T> FilterInvertAll<T>(IEnumerable<T> collection) where T : notnull
         {
             SpecifiedComparer invertComparer = OperatorType.Invert().ToComparison();

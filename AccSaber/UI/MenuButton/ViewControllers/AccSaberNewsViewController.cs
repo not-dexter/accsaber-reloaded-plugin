@@ -59,6 +59,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             {
                 _parsed = true;
             }
+
             _currentTab = AccSaberStore.NewsType.All;
             IsLoading = true;
             _ = SetNews(_currentTab);
@@ -102,6 +103,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                     _newsList.TableView().ReloadData();
                     IsLoading = false;
                 }
+
                 StartCoroutine(WaitThenUpdate());
             }
             catch (Exception e)
@@ -109,6 +111,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                 Plugin.Log.Error(e);
             }
         }
+
         internal class NewsCell(AccSaberNewsEntry post)
         {
             #region BSML Values
@@ -120,7 +123,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
             [UIValue("news-published")]
             private readonly string _newsPublished = post.PublishedAt.Date.ToString("dd/MM/yyyy");
-
 
             public AccSaberNewsEntry _post { get; private set; } = post;
 

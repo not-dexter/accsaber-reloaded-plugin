@@ -10,6 +10,7 @@ namespace AccSaber.Utils.Misc
 
         public static readonly FieldAccessor<ImageView, bool>.Accessor GradientAccessor =
             FieldAccessor<ImageView, bool>.GetAccessor("_gradient");
+
         public static readonly FieldAccessor<ImageView, float>.Accessor SkewAccessor =
             FieldAccessor<ImageView, float>.GetAccessor("_skew");
     }

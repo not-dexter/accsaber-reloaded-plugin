@@ -62,7 +62,6 @@ namespace AccSaber.UI.MenuButton
 
         // Called immediately when the flow coordinator is activated
 
-
         [Inject]
         protected void Construct(MainFlowCoordinator mainFlowCoordinator, AccSaberMenuViewController accSaberMenuViewController, AccSaberMilestoneViewController accSaberMilestoneViewController, AccSaberNewsViewController accSaberRelationsViewController)
         {
@@ -100,7 +99,6 @@ namespace AccSaber.UI.MenuButton
                 base.BackButtonWasPressed(topViewController);
             }
         }
-
 
         private void OnDismiss()
         {

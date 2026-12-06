@@ -31,7 +31,7 @@ namespace AccSaber.Models.PlayerModels
         [JsonProperty("countryRanking")]
         public int CountryRank { get; set; }
 
-        //createdAt
+        // createdAt
 
         [JsonProperty("id")]
         public Guid StatId { get; set; }
@@ -45,7 +45,7 @@ namespace AccSaber.Models.PlayerModels
         [JsonProperty("scoreXp")]
         public float ScoreXp { get; set; }
 
-        //topPlayId, updatedAt
+        // topPlayId, updatedAt
 
         [JsonProperty("userId")]
         public string PlayerId { get; set; } = null!;

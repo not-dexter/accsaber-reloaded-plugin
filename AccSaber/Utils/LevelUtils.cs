@@ -20,9 +20,6 @@ using AccSaber.Utils.Misc;
 using AccSaber.Utils.Safety;
 using AccSaber.Configuration;
 
-
-
-
 #if NEW_VERSION
 using System.Reflection;
 #else
@@ -54,6 +51,7 @@ namespace AccSaber.Utils
         public event Action<string?>? StatusTextChanged;
 
         public async void Initialize() => SongCore.Loader.SongsLoadedEvent += LoadWaiter;
+
         public void Dispose() => SongCore.Loader.SongsLoadedEvent -= LoadWaiter;
 
 #if NEW_VERSION
@@ -89,6 +87,7 @@ namespace AccSaber.Utils
 
             return GetMapsUnplayed_Internal(type, diffs.Where(diff => playerScoreDiffIds.Contains(diff.DifficultyId)));
         }
+
         private IEnumerable<PlaylistUtils.PlaylistMapInfo> GetMapsUnplayed_Internal(APCategory type, IEnumerable<AccSaberBasicDifficulty> playerDiffs)
         {
             HashSet<AccSaberBasicDifficulty> playerDiffSet = [.. playerDiffs];
@@ -101,6 +100,7 @@ namespace AccSaber.Utils
 
             return _playlistUtils.GetPlaylistData(diffs.Select(diff => diff.DifficultyId));
         }
+
         internal async Task<IEnumerable<PlaylistUtils.PlaylistMapInfo>?> GetMapsAp(APCategory type, string playerId, float apThreshold, ComparisonType comp)
         {
             if (comp == ComparisonType.NONE)
@@ -130,6 +130,7 @@ namespace AccSaber.Utils
 
             return outp;
         }
+
         internal IEnumerable<PlaylistUtils.PlaylistMapInfo> GetMapsAp(APCategory type, float apThreshold, ComparisonType comp)
         {
             if (comp == ComparisonType.NONE)
@@ -148,6 +149,7 @@ namespace AccSaber.Utils
 
             return outp;
         }
+
         internal async Task<IEnumerable<PlaylistUtils.PlaylistMapInfo>?> GetMapsAcc(APCategory type, string playerId, float accThreshold, ComparisonType comp)
         {
             if (comp == ComparisonType.NONE)
@@ -176,6 +178,7 @@ namespace AccSaber.Utils
 
             return outp;
         }
+
         internal IEnumerable<PlaylistUtils.PlaylistMapInfo> GetMapsAcc(APCategory type, float accThreshold, ComparisonType comp)
         {
             if (comp == ComparisonType.NONE)
@@ -209,6 +212,7 @@ namespace AccSaber.Utils
 
             StatusTextChanged -= statEvent;
         }
+
         public async Task LoadPlaylistAp(APCategory type, string playerId, float apThreshold, ComparisonType comp, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             try
@@ -255,6 +259,7 @@ namespace AccSaber.Utils
                 StatusTextChanged -= statEvent;
             }
         }
+
         public async Task LoadPlaylistAcc(APCategory type, string playerId, float accThreshold, ComparisonType comp, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             try
@@ -301,6 +306,7 @@ namespace AccSaber.Utils
                 StatusTextChanged -= statEvent;
             }
         }
+
         public async Task LoadPlaylist(APCategory type, string playerId, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             try
@@ -345,6 +351,7 @@ namespace AccSaber.Utils
                 }
             }
         }
+
         public async Task LoadPlaylist(APCategory type, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             try
@@ -355,7 +362,7 @@ namespace AccSaber.Utils
 
                 string filename = $"accsaber-reloaded-{categoryName.Replace('_', '-')}.bplist";
 
-                //Plugin.Log.Info($"{Directory.GetFiles(ResourcePaths.CUSTOM_PLAYLISTS).Print()}");
+                // Plugin.Log.Info($"{Directory.GetFiles(ResourcePaths.CUSTOM_PLAYLISTS).Print()}");
 
                 if (!CheckForCustomPlaylist(filename))
                 {
@@ -391,6 +398,7 @@ namespace AccSaber.Utils
                 }
             }
         }
+
         public async Task LoadPlaylist(string sniperId, string targetId, APCategory category, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             try
@@ -452,7 +460,7 @@ namespace AccSaber.Utils
 
                     levelPack = _playlistUtils.GetPlaylistLevelpack(filename);
 
-                    //Plugin.Log.Info("levelPack null? " + (levelPack is null));
+                    // Plugin.Log.Info("levelPack null? " + (levelPack is null));
                     if (levelPack is null)
                         yield break;
 
@@ -565,7 +573,12 @@ namespace AccSaber.Utils
 #if NEW_VERSION
                         if (sldv is not null && sldv.beatmapKey != key)
                         {
-                            sldv.SetContent(level, BeatmapDifficultyMask.All, [], key.difficulty, key.beatmapCharacteristic,
+                            sldv.SetContent(
+                                level,
+                                BeatmapDifficultyMask.All,
+                                [],
+                                key.difficulty,
+                                key.beatmapCharacteristic,
                                 sldv.GetField<PlayerData, StandardLevelDetailView>("_playerData"));
                             typeof(StandardLevelDetailView).GetMethod("TriggerEvent", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance).Invoke(sldv, []);
                         }

@@ -64,6 +64,7 @@ namespace AccSaber.ScoreTracking
             disposing = false;
             initTask = InitializeInternalSafe();
         }
+
         private async Task InitializeInternalSafe()
         {
             try
@@ -75,6 +76,7 @@ namespace AccSaber.ScoreTracking
                 Plugin.Log.Error("ScoreCounter initialization failed:\n" + e);
             }
         }
+
         internal async Task InitializeInternal()
         {
             SubmissionPatch.EnableSubmissions();
@@ -123,7 +125,7 @@ namespace AccSaber.ScoreTracking
                 Plugin.Log.Debug($"Practice mode: start time = {transition.practiceSettings.startSongTime}, speed mult = {transition.practiceSettings.songSpeedMul}");
             }
 
-            //Plugin.Log.Info($"current map null? {store.CurrentRankedMap is null}");
+            // Plugin.Log.Info($"current map null? {store.CurrentRankedMap is null}");
             SubscribeToGameplayEvents();
             subscribed = true;
 
@@ -245,6 +247,7 @@ namespace AccSaber.ScoreTracking
             currentMap = null;
             return;
         }
+
         public async void Dispose()
         {
             disposing = true;
@@ -282,6 +285,7 @@ namespace AccSaber.ScoreTracking
             if (shouldSubmit)
                 _ = SubmitScore();
         }
+
         private void Unsubscribe()
         {
             transition?.didFinishEvent -= OnTransitionSetupOnDidFinishEvent;
@@ -345,6 +349,7 @@ namespace AccSaber.ScoreTracking
             else
                 current115Streak++;
         }
+
         private void OnBombHit(NoteController nc, in NoteCutInfo nci)
         {
             if (disposing || nc.noteData.gameplayType != NoteData.GameplayType.Bomb || AtEndsOfMap)
@@ -355,6 +360,7 @@ namespace AccSaber.ScoreTracking
 
             OnMistake?.Invoke();
         }
+
         private void OnWallHit(ObstacleController oc)
         {
             if (disposing || AtEndsOfMap)
@@ -365,6 +371,7 @@ namespace AccSaber.ScoreTracking
 
             OnMistake?.Invoke();
         }
+
         private void OnUnpause()
         {
             if (disposing || AtEndsOfMap)
@@ -372,7 +379,9 @@ namespace AccSaber.ScoreTracking
 
             score.Pauses++;
         }
+
         private void OnFail() => failed = true;
+
         private void OnTransitionSetupOnDidFinishEvent(StandardLevelScenesTransitionSetupDataSO data, LevelCompletionResults results)
         {
             score.UncompletedMap = results.levelEndAction != LevelCompletionResults.LevelEndAction.None || results.levelEndStateType != LevelCompletionResults.LevelEndStateType.Cleared;
@@ -398,6 +407,7 @@ namespace AccSaber.ScoreTracking
 
             ResetStreak();
         }
+
         private void ResetStreak()
         {
             if (current115Streak > 0)
@@ -425,11 +435,13 @@ namespace AccSaber.ScoreTracking
             pause.didResumeEvent += OnUnpause;
             energy?.gameEnergyDidReach0Event += OnFail;
         }
+
         protected virtual int GetTotalNoteCount()
         {
             int noteCount = beatmapData.cuttableNotesCount;
             return noteCount != 0 ? noteCount : beatmapData.GetBeatmapDataItems<NoteData>(0).Count(noteData => noteData.gameplayType != NoteData.GameplayType.Bomb);
         }
+
         protected virtual bool IsCurrentLevelInvalid(AccSaberBasicDifficulty map)
         {
 #if NEW_VERSION
@@ -452,7 +464,9 @@ namespace AccSaber.ScoreTracking
         internal interface IScoreCounterStore
         {
             AccSaberBasicDifficulty? CurrentRankedMap { get; }
+
             Task<AccSaberBasicDifficulty?> GetCurrentMap();
+
             Task<AccSaberPlayer> GetCurrentUserAsync();
         }
 
@@ -472,6 +486,7 @@ namespace AccSaber.ScoreTracking
 
             return false;
         }
+
         private async Task SubmitScore()
         {
             try

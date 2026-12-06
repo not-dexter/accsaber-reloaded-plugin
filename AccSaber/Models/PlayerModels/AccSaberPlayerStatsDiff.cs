@@ -8,8 +8,8 @@ namespace AccSaber.Models.PlayerModels
     [UsedImplicitly]
     internal class AccSaberPlayerStatsDiff : IModel
     {
-        //[JsonProperty("categoryId")]
-        //public string CategoryId { get; set; } = null!;
+        // [JsonProperty("categoryId")]
+        // public string CategoryId { get; set; } = null!;
 
         [JsonProperty("apDiff")]
         public float ApDiff { get; set; }

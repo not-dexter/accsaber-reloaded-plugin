@@ -34,6 +34,7 @@ namespace AccSaber.Models
                 Walls == other.Walls &&
                 DurationInSeconds == other.DurationInSeconds;
         }
+
         public bool Equals(IReadonlyBeatmapData other) // Note: This is not complete is checking for equality, as beatmapData doesn't give bpm or duration.
         {
             if (other.cuttableNotesCount == 0)
@@ -51,6 +52,7 @@ namespace AccSaber.Models
 
         public override bool Equals(object obj) =>
             obj is AccSaberMetadata other && Equals(other);
+
         public override int GetHashCode() =>
             MiscUtils.GetHashCode(MiscUtils.GetHashCode(Bpm, DurationInSeconds), Notes, Bombs, Walls);
     }

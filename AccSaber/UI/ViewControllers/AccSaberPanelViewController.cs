@@ -35,7 +35,7 @@ namespace AccSaber.UI.ViewControllers
         private bool _parsed;
         private bool _firstMap = true;
         private bool _loadingActive;
-        private string _promptText = "";
+        private string _promptText = string.Empty;
 
         public bool LogoDoesTransition { get; set; } = true;
 
@@ -46,6 +46,7 @@ namespace AccSaber.UI.ViewControllers
         private AccSaberMainFlowCoordinator _mainFlowCoordinator = null!;
         private AccSaberCampaignFlow _campaignFlowCoordinator = null!;
         private AccsaberAPI _api = null!;
+
         public event Action? OnSettingsClicked, OnLogoClicked;
 
         [Inject]
@@ -65,7 +66,7 @@ namespace AccSaber.UI.ViewControllers
             void Update()
             {
                 if (_api.CurrentLoginState == AccsaberAPI.LoginState.Success && !_firstMap)
-                    PromptText = "";
+                    PromptText = string.Empty;
 
                 _firstMap = false;
 
@@ -83,7 +84,7 @@ namespace AccSaber.UI.ViewControllers
                     return;
                 }
 
-                string category = mapInfo is AccSaberDifficulty diff && diff.Status != MapStatus.Ranked ? diff.RankedStatus : mapInfo.Category?.ToString() ?? "";
+                string category = mapInfo is AccSaberDifficulty diff && diff.Status != MapStatus.Ranked ? diff.RankedStatus : mapInfo.Category?.ToString() ?? string.Empty;
 
                 if (!_container.gameObject.activeInHierarchy)
                 {
@@ -115,6 +116,7 @@ namespace AccSaber.UI.ViewControllers
 
             _mainThreadDispatcher.EnqueueAction(Update);
         }
+
         private void AccSaberAPIOnOnLoginUpdated(AccsaberAPI.LoginState loginState, string content)
         {
             void Update()
@@ -126,7 +128,7 @@ namespace AccSaber.UI.ViewControllers
                     AccsaberAPI.LoginState.InProgress => ColorUtils.GREY,
                     AccsaberAPI.LoginState.Success => "#00FF00",
                     AccsaberAPI.LoginState.Failed => ColorUtils.TECH,
-                    _ => ""
+                    _ => string.Empty
                 };
 
                 PromptText = $"<color={_color}>{content}</color>";
@@ -134,6 +136,7 @@ namespace AccSaber.UI.ViewControllers
 
             _mainThreadDispatcher.EnqueueAction(Update);
         }
+
         public void Initialize()
         {
             _accSaberStore.OnAccSaberRankedMapUpdated += AccSaberStoreOnOnAccSaberRankedMapUpdated;
@@ -227,6 +230,7 @@ namespace AccSaber.UI.ViewControllers
                 {
                     return;
                 }
+
                 _timeTweeningManager.AddTween(tween2, this);
             }
             else
@@ -235,7 +239,7 @@ namespace AccSaber.UI.ViewControllers
                 if (_accSaberStore.CurrentRankedMap?.Category is not null)
                 {
                     AccSaberBasicDifficulty mapInfo = _accSaberStore.CurrentRankedMap;
-                    SetBannerColor(mapInfo is AccSaberDifficulty diff && diff.Status != MapStatus.Ranked ? diff.RankedStatus : mapInfo.Category?.ToString() ?? "");
+                    SetBannerColor(mapInfo is AccSaberDifficulty diff && diff.Status != MapStatus.Ranked ? diff.RankedStatus : mapInfo.Category?.ToString() ?? string.Empty);
                 }
             }
         }
@@ -284,10 +288,9 @@ namespace AccSaber.UI.ViewControllers
                 }
 
                 AccSaberBasicDifficulty mapInfo = _accSaberStore.CurrentRankedMap;
-                SetBannerColor(mapInfo is AccSaberDifficulty diff && diff.Status != MapStatus.Ranked ? diff.RankedStatus : mapInfo.Category?.ToString() ?? "");
+                SetBannerColor(mapInfo is AccSaberDifficulty diff && diff.Status != MapStatus.Ranked ? diff.RankedStatus : mapInfo.Category?.ToString() ?? string.Empty);
             }
         }
-
 
         [UIAction("logo-clicked")]
         public void LogoClicked()

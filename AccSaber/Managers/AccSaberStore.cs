@@ -41,14 +41,19 @@ namespace AccSaber.Managers
         private readonly AccSaberLeaderboardViewController _leaderboardVC;
 
         public event Action<AccSaberBasicDifficulty?>? OnAccSaberRankedMapUpdated;
+
 #if NEW_VERSION
         public event Action<BeatmapKey, BeatmapLevel?>? OnLeaderboardUpdated;
+
 #else
         public event Action<IDifficultyBeatmap>? OnLeaderboardUpdated;
 #endif
         public static event Action<AccSaberLeaderboardEntry>? OnScoreUpdated;
+
         public static event Action<AccSaberLeaderboardEntry>? OnPlayerScoreUpdated;
+
         public event Action? OnUpdatingFromAccSaberAPI;
+
         public event Action<bool>? OnUpdatedFromAccSaberAPI;
 
 #if NEW_VERSION
@@ -64,6 +69,7 @@ namespace AccSaber.Managers
 
         public DateTime LastLocalUpdateTime { get; private set; } = DateTime.MinValue;
         internal static CancellationTokenSource WebsocketCanceller { get; private set; } = new();
+
         internal const int ReceiveBufferSize = 5120;
         internal const int SendBufferSize = 16;
         private static readonly TimeSpan WebsocketIdleTimeout = TimeSpan.FromMinutes(10);
@@ -109,6 +115,7 @@ namespace AccSaber.Managers
                 OnAccSaberRankedMapUpdated?.Invoke(_currentRankedMap);
             }
         }
+
         public AccSaberPlayer? CurrentUser => _currentUser;
 
         public async Task<AccSaberBasicDifficulty?> GetCurrentMap()
@@ -182,15 +189,17 @@ namespace AccSaber.Managers
                     return completed ? newMilestones : [.. newMilestones.OrderByDescending(x => x.CalculatedProgress)];
                 }
             }
+
             return [];
         }
+
         public async Task<List<AccSaberMission>> GetMissions(MissionPool pool = MissionPool.Daily, bool allPools = true, bool overrideCache = false)
         {
             await _serialHandler.RevalidateMissions(overrideCache);
 
             if (_serialHandler.Missions is null)
             {
-                //Plugin.Log.Warn("Missions are null, waiting for init task...");
+                // Plugin.Log.Warn("Missions are null, waiting for init task...");
                 await _serialHandler.InitTask;
                 if (_serialHandler.Missions is null)
                 {
@@ -229,7 +238,7 @@ namespace AccSaber.Managers
                 NewsType.Milestones => "MILESTONE_SET",
                 NewsType.Items => "ITEMS",
                 NewsType.Plugin => "PLUGIN",
-                _ => ""
+                _ => string.Empty
             };
 
             string call = string.Format(type == NewsType.All ? HelpfulPaths.APAPI_NEWS : HelpfulPaths.APAPI_NEWS_TYPE, typeString);
@@ -255,12 +264,14 @@ namespace AccSaber.Managers
 
             return HandlePagedCampaign(content);
         }
+
         public async Task<List<AccSaberCampaign>> GetCampaigns(AccSaberCampaign.CampaignStatus status)
         {
             AccSaberPagedContent<AccSaberCampaign>? content = await APIHandler.CallAPI_Json<AccSaberPagedContent<AccSaberCampaign>>(string.Format(HelpfulPaths.APAPI_CAMPAIGNS, status), AccsaberAPI.Throttler);
 
             return HandlePagedCampaign(content);
         }
+
         public async Task<List<AccSaberCampaign>> GetCampaignsPaged(string status, int page = 0, int size = 10)
         {
             string call = string.Format(HelpfulPaths.APAPI_CAMPAIGNS_STATUS, status, page, size);
@@ -269,6 +280,7 @@ namespace AccSaber.Managers
 
             return HandlePagedCampaign(content);
         }
+
         private List<AccSaberCampaign> HandlePagedCampaign(AccSaberPagedContent<AccSaberCampaign>? content)
         {
             if (content is null)
@@ -283,9 +295,10 @@ namespace AccSaber.Managers
 
             return newCampaignEntries;
         }
+
         public async Task<CampaignProgress> GetCampaignProgress(AccSaberCampaign campaign)
         {
-            //Plugin.Log.Info(await APIHandler.CallAPI_String(string.Format(HelpfulPaths.APAPI_CAMPAIGN_PROGRESS, campaign.Id), AccsaberAPI.Throttler) ?? "null");
+            // Plugin.Log.Info(await APIHandler.CallAPI_String(string.Format(HelpfulPaths.APAPI_CAMPAIGN_PROGRESS, campaign.Id), AccsaberAPI.Throttler) ?? "null");
 
             JObject? campaignObj = await APIHandler.CallAPI_Json<JObject>(
                     string.Format(HelpfulPaths.APAPI_CAMPAIGN_PROGRESS, campaign.Id), AccsaberAPI.Throttler);
@@ -317,7 +330,6 @@ namespace AccSaber.Managers
 
             List<AccSaberCampaign> newCampaignEntries = [];
 
-
             foreach (AccSaberCampaignPaged newCampaign in content.Content!)
             {
                 newCampaign.Campaign.ProgressStatus = newCampaign.ProgressStatus;
@@ -345,6 +357,7 @@ namespace AccSaber.Managers
 
             return content;
         }
+
         public async Task<bool> StartCampaign(Guid id)
         {
             string call = string.Format(HelpfulPaths.APAPI_START_CAMPAIGN, id);
@@ -355,6 +368,7 @@ namespace AccSaber.Managers
 
             return Success;
         }
+
         public async Task<List<CampaignTag>> GetCampaignTags()
         {
 
@@ -368,13 +382,14 @@ namespace AccSaber.Managers
 
             return content;
         }
+
         public async Task<List<AccSaberEventMe>> GetEventMissions(int week, bool allWeeks = true, bool overrideCache = false)
         {
             await _serialHandler.RevalidateEvents(overrideCache);
 
             if (_serialHandler.EventMissions is null)
             {
-                //Plugin.Log.Warn("Missions are null, waiting for init task...");
+                // Plugin.Log.Warn("Missions are null, waiting for init task...");
                 await _serialHandler.InitTask;
                 if (_serialHandler.EventMissions is null)
                 {
@@ -393,7 +408,6 @@ namespace AccSaber.Managers
         public async Task<AccSaberEventBegun> GetEventBegun(Guid id)
         {
             string call = string.Format(HelpfulPaths.APAPI_EVENT_ME, id);
-
 
             AccSaberEventBegun? content = await APIHandler.CallAPI_Json<AccSaberEventBegun>(call, AccsaberAPI.Throttler);
 
@@ -426,14 +440,12 @@ namespace AccSaber.Managers
             else if (scope == RankingsScope.Followed)
                 call += $"&relation=follower";
 
-
             AccSaberPagedContent<AccSaberLeaderboardPlayer>? content = await APIHandler.CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardPlayer>>(call, AccsaberAPI.Throttler);
 
             if (content is null)
                 return [];
 
             List<AccSaberLeaderboardPlayer> newLeaderboard = [];
-
 
             foreach (AccSaberLeaderboardPlayer player in content.Content!)
             {
@@ -470,6 +482,7 @@ namespace AccSaber.Managers
 
             OnUpdatedFromAccSaberAPI?.Invoke(true);
         }
+
         public async Task<AccSaberPlayer> GetCurrentUserAsync()
         {
             if (_currentUser is not null)
@@ -479,11 +492,13 @@ namespace AccSaber.Managers
 
             return _currentUser!;
         }
+
         public void SetMapFromBasicInfo(string hash, BeatmapDifficulty difficulty)
         {
             CurrentHash = hash;
             CurrentRankedMap = _api.GetLeaderboard(hash)?.Difficulties.FirstOrDefault(diff => diff.Difficulty == difficulty);
         }
+
 #if NEW_VERSION
         public void SetCurrentMap(BeatmapKey key, BeatmapLevel? level)
         {
@@ -548,6 +563,7 @@ namespace AccSaber.Managers
                     Plugin.Log.Info("The websocket has closed.");
             }
         }
+
         private async Task WaitForAPIHealth(CancellationToken ct)
         {
             while (true)
@@ -581,6 +597,7 @@ namespace AccSaber.Managers
                 }
             }
         }
+
         internal async Task ListenForScores(CancellationToken ct)
         {
             IScoreWebSocket? webSocket = null;
@@ -629,7 +646,7 @@ namespace AccSaber.Managers
 
                             try
                             {
-                                await webSocket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "", closeCts.Token);
+                                await webSocket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, string.Empty, closeCts.Token);
                             }
                             catch (OperationCanceledException) when (closeCts.IsCancellationRequested && !ct.IsCancellationRequested)
                             {
@@ -707,21 +724,30 @@ namespace AccSaber.Managers
         {
             TimeSpan KeepAliveInterval { get; set; }
             WebSocketState State { get; }
+
             Task ConnectAsync(Uri uri, CancellationToken cancellationToken);
+
             Task<WebSocketReceiveResult> ReceiveAsync(ArraySegment<byte> buffer, CancellationToken cancellationToken);
+
             Task CloseOutputAsync(WebSocketCloseStatus closeStatus, string? statusDescription, CancellationToken cancellationToken);
         }
 
         private sealed class ClientScoreWebSocket : IScoreWebSocket
         {
             private readonly ClientWebSocket _client = new();
+
             public TimeSpan KeepAliveInterval { get => _client.Options.KeepAliveInterval; set => _client.Options.KeepAliveInterval = value; }
             public WebSocketState State => _client.State;
+
             public Task ConnectAsync(Uri uri, CancellationToken cancellationToken) => _client.ConnectAsync(uri, cancellationToken);
+
             public Task<WebSocketReceiveResult> ReceiveAsync(ArraySegment<byte> buffer, CancellationToken cancellationToken) => _client.ReceiveAsync(buffer, cancellationToken);
+
             public Task CloseOutputAsync(WebSocketCloseStatus closeStatus, string? statusDescription, CancellationToken cancellationToken) => _client.CloseOutputAsync(closeStatus, statusDescription, cancellationToken);
+
             public void Dispose() => _client.Dispose();
         }
+
         private void UpdatePlayerScore(AccSaberLeaderboardEntry score)
         {
             Plugin.Log.Debug($"score name = {score.PlayerName}, score id = {score.PlayerId}, player id = {_playerInfo.PlayerID}");
@@ -751,6 +777,7 @@ namespace AccSaber.Managers
             if (CurrentRankedMap is not null)
                 _api.InvalidateCache(CurrentRankedMap.DifficultyId);
         }
+
         private void UpdateLeaderboardOnRelationChanged()
         {
             if ((_leaderboardVC.DisplayType & LeaderboardDisplayType.Relations) > 0)
@@ -775,10 +802,11 @@ namespace AccSaber.Managers
             OnPlayerScoreUpdated += _serialHandler.OnPlayerScoreUpdated;
             _playerInfo.OnRelationChanged += UpdateLeaderboardOnRelationChanged;
 
-            //These are all independent tasks, so start each of them on their own thread
+            // These are all independent tasks, so start each of them on their own thread
             Task.Run(UpdateAccSaberInfo);
             Task.Run(() => StartWebsocket(WebsocketCanceller.Token));
         }
+
         public void Dispose()
         {
             OnScoreUpdated -= UpdatePlayerScore;
@@ -817,14 +845,14 @@ namespace AccSaber.Managers
                         continue;
                 }
 
-            //Plugin.Log.Info(nodes.ToString());
+            // Plugin.Log.Info(nodes.ToString());
         }
-        internal CampaignProgress(Dictionary<Guid, CampaignProgressValue> playerValues, AccSaberCampaign campaign) :
-            this(
+
+        internal CampaignProgress(Dictionary<Guid, CampaignProgressValue> playerValues, AccSaberCampaign campaign)
+            : this(
                 playerValues,
                 new(campaign.Difficulties.Cast<INode<Guid>>().Concat(campaign.Barriers)),
-                campaign.Difficulties.Where(map => map.PrerequisiteMode == CampaignModel.CampaignPrerequisiteMode.AND).Select(map => map.Id)
-                )
+                campaign.Difficulties.Where(map => map.PrerequisiteMode == CampaignModel.CampaignPrerequisiteMode.AND).Select(map => map.Id))
         { }
 
         public HashSet<Guid> MarkStatusAndUpdateNode(Guid id, IEnumerable<CampaignTargetProgess> progress, CompletionStatus status)
@@ -856,6 +884,7 @@ namespace AccSaber.Managers
 
             return UpdateNodeInternal(node, becameComplete);
         }
+
         public HashSet<Guid> UpdateNode(Guid id, IEnumerable<CampaignTargetProgess> progress)
         {
             if (!PlayerValues.TryGetValue(id, out CampaignProgressValue value))
@@ -931,6 +960,7 @@ namespace AccSaber.Managers
                 throw new ArgumentException("The given node id does not exist! This should not be possible.");
             return UpdateNode(n);
         }
+
         private bool UpdateNode(AcyclicGraph<Guid>.Node node)
         {
             Guid id = node.Current.Id;
@@ -966,6 +996,7 @@ namespace AccSaber.Managers
 
             return success || node.Current is AccSaberCampaignBarrier;
         }
+
         public IEnumerable<Guid> MostProgressedNodes(CompletionStatus status)
         {
             int maxDistance = int.MinValue;
@@ -998,6 +1029,7 @@ namespace AccSaber.Managers
 
             return nodes;
         }
+
         public IEnumerable<Guid> NodesSortedByProgression(CompletionStatus status)
         {
             if (PlayerValues is null)
@@ -1082,6 +1114,7 @@ namespace AccSaber.Managers
         public record struct CampaignTargetProgess(Guid TargetId, float CurrentValue) : IComparable<Guid>, IComparable<CampaignTargetProgess>
         {
             public readonly int CompareTo(Guid other) => TargetId.CompareTo(other);
+
             public readonly int CompareTo(CampaignTargetProgess other) => TargetId.CompareTo(other.TargetId);
 
             public static implicit operator CampaignTargetProgess((Guid targetId, float currentValue) tuple)

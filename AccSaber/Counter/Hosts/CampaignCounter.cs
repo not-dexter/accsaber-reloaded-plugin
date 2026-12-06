@@ -69,7 +69,6 @@ namespace AccSaber.Counter.Hosts
             GetCanvasFromId = CanvasUtilityType.GetMethod("GetCanvasFromID");
         }
 
-
         public void Initialize()
         {
             if (CanvasUtilityType is null || SettingsType is null)
@@ -247,6 +246,7 @@ namespace AccSaber.Counter.Hosts
             if (cleanupActions.Count > 0)
                 sc.scoringForNoteFinishedEvent += UpdateDisplay;
         }
+
         public void Dispose()
         {
             if (cleanupActions.Count == 0)
@@ -258,7 +258,6 @@ namespace AccSaber.Counter.Hosts
             sc.scoringForNoteFinishedEvent -= UpdateDisplay;
         }
 
-
         private void AccCounter(ScoringElement scoringElement, int index)
         {
             float acc = sc.multipliedScore / (float)sc.immediateMaxPossibleMultipliedScore;
@@ -269,6 +268,7 @@ namespace AccSaber.Counter.Hosts
 
             UpdateInfo(index, success: DoComp(ComparisonType.GTE, acc, goalAccMin - 0.00005f, goalAccMax - 0.00005f));
         }
+
         private void ApCounter(ScoringElement scoringElement, int index)
         {
             float acc = sc.multipliedScore / (float)sc.immediateMaxPossibleMultipliedScore;
@@ -278,12 +278,14 @@ namespace AccSaber.Counter.Hosts
 
             UpdateInfo(index, success: DoNormalComp(index, ap));
         }
+
         private void ScoreCounter(int multipliedScore, int modifiedScore, int index)
         {
             lineData[index].CurrentValue = multipliedScore;
 
             UpdateInfo(index, success: DoNormalComp(index, multipliedScore));
         }
+
         private void StreakCounter(ScoringElement scoringElement, int index)
         {
             bool is115 = scoringElement.cutScore == 115;
@@ -306,13 +308,16 @@ namespace AccSaber.Counter.Hosts
 
             UpdateInfo(index, success: DoNormalComp(index, streak));
         }
+
         private void FCCounter(int index) => UpdateInfo(index, success: false);
+
         private void ComboCounter(int currentCombo, int index)
         {
             lineData[index].CurrentValue = cc.maxCombo;
 
             UpdateInfo(index, success: DoNormalComp(index, cc.maxCombo));
         }
+
         private void BombHitCounter(ScoringElement scoringElement, int index)
         {
             if (scoringElement.noteData.gameplayType != NoteData.GameplayType.Bomb)
@@ -322,12 +327,14 @@ namespace AccSaber.Counter.Hosts
 
             UpdateInfo(index, success: DoNormalComp(index, bombHits));
         }
+
         private void MistakeCounter(int index)
         {
             lineData[index].CurrentValue = ++mistakes;
 
             UpdateInfo(index, success: DoNormalComp(index, mistakes));
         }
+
         private void PauseCounter(int index)
         {
             lineData[index].CurrentValue = ++pauses;
@@ -335,16 +342,16 @@ namespace AccSaber.Counter.Hosts
             UpdateInfo(index, success: DoNormalComp(index, pauses));
         }
 
-
         private string SelectContent(int index, string format, string label)
         {
-            return SelectContent(index,
+            return SelectContent(
+                index,
                 $"{{0:{format}}} / {{1:{format}}} {label}",
                 $"{{0:{format}}} <= {{2:{format}}} {label}",
                 $"{{1:{format}}} <= {{0:{format}}} <= {{2:{format}}} {label}",
-                $"{{0:{format}}} = {{1:{format}}} {label}"
-                );
+                $"{{0:{format}}} = {{1:{format}}} {label}");
         }
+
         private string SelectContent(int index, string minOnly, string maxOnly, string minMax, string minMaxEqual)
         {
             if (targets[index].RequirementValueMax is null)
@@ -363,6 +370,7 @@ namespace AccSaber.Counter.Hosts
         // input >= ReqVal
         private bool DoNormalComp(int index, float current) =>
             DoComp(ComparisonType.GTE, current, targets[index].RequirementValue, targets[index].RequirementValueMax);
+
         private bool DoComp(ComparisonType comp, float current, float minTarget, float? maxTarget = null)
         {
             return comp switch
@@ -385,8 +393,11 @@ namespace AccSaber.Counter.Hosts
             if (success && index < highestSuccessIndex)
                 highestSuccessIndex = index; // note highestSuccessIndex is the lowest index.
         }
+
         private void UpdateColor(int index) => lineData[index].Color = lineData[index].Success ? goodColor : badColor;
+
         private void UpdateDisplay(ScoringElement _) => UpdateDisplay();
+
         private void UpdateDisplay()
         {
             bool success = Map.TargetMode switch
@@ -409,6 +420,7 @@ namespace AccSaber.Counter.Hosts
                 LineInfo line = lineData[i];
                 outpString.AppendLine(line.UpdateContent ? line.ToString(targets[i]) : line.ToString());
             }
+
             string outp = outpString.ToString();
 
             DisplayText.SetText(outp);
@@ -417,6 +429,7 @@ namespace AccSaber.Counter.Hosts
         private struct LineInfo(string content, bool success = false, string? color = null, float? shift = null, float? mult = null)
         {
             public string Content { get; set; } = content;
+
             public bool Success
             {
                 get;
@@ -429,6 +442,7 @@ namespace AccSaber.Counter.Hosts
                     UpdateContent = true;
                 }
             } = success;
+
             public string Color
             {
                 get;
@@ -456,6 +470,7 @@ namespace AccSaber.Counter.Hosts
                     UpdateContent = true;
                 }
             } = 0f;
+
             public bool UpdateContent { get; set; } = true;
 
             private string LastOutput { get; set; } = $"<color={color ?? "#FFF"}>{content}</color>";
@@ -489,6 +504,7 @@ namespace AccSaber.Counter.Hosts
                     LastOutput = $"<color={Color}>{Content}</color>";
                     UpdateContent = false;
                 }
+
                 return LastOutput;
             }
         }

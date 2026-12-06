@@ -10,7 +10,7 @@ using static AccSaber.API.AccsaberAPI;
 
 namespace AccSaber.Utils.Misc
 {
-    public sealed class PlayerSocialLife : IInitializable//, IDisposable
+    public sealed class PlayerSocialLife : IInitializable// , IDisposable
     {
         [Inject] private readonly AccsaberAPI api = null!;
 
@@ -20,7 +20,9 @@ namespace AccSaber.Utils.Misc
         private readonly object loadLockObj = new();
         private readonly AsyncLock changeRelationLock = new();
         private Task? loadTask = null;
+
         public Task LoadTask => LoadInfo();
+
         private bool allowLoad = true;
 
         private HashSet<string>? PlayerFollowed = null;
@@ -32,6 +34,7 @@ namespace AccSaber.Utils.Misc
         private Dictionary<RelationType, Dictionary<string, Guid>> UserIdToRelationId = [];
 
         private bool exposeFollowed = false, exposeRivals = false;
+
         internal AuthInfo? AuthInfo { get; private set; }
 
         public string? PlayerID { get; private set; } = null;
@@ -48,7 +51,9 @@ namespace AccSaber.Utils.Misc
             LeaderboardDisplayType.Relations => PlayerRelationIDs,
             _ => null
         };
+
         public IReadOnlyCollection<string>? GetIds(RelationType relationType) => GetIds(relationType.Convert());
+
         internal HashSet<string>? GetIds_Internal(LeaderboardDisplayType displayType) => displayType switch
         {
             LeaderboardDisplayType.Rivals => PlayerRivals,
@@ -57,6 +62,7 @@ namespace AccSaber.Utils.Misc
             LeaderboardDisplayType.Blocked => PlayerBlocked,
             _ => null
         };
+
         internal async Task<bool> AddId(string id, LeaderboardDisplayType displayType)
         {
             AsyncLock.Releaser locker = await changeRelationLock.LockAsync();
@@ -84,6 +90,7 @@ namespace AccSaber.Utils.Misc
                 return success;
             }
         }
+
         internal async Task<bool> RemoveId(string id, LeaderboardDisplayType displayType)
         {
             AsyncLock.Releaser locker = await changeRelationLock.LockAsync();
@@ -114,6 +121,7 @@ namespace AccSaber.Utils.Misc
                 return success;
             }
         }
+
         public async Task LoadInfo()
         {
             if (loadTask is null)
@@ -125,6 +133,7 @@ namespace AccSaber.Utils.Misc
             using (locker)
                 await loadTask!;
         }
+
         private async Task LoadInfoTask(int retries = 3)
         {
             try
@@ -143,7 +152,7 @@ namespace AccSaber.Utils.Misc
             }
             catch (Exception e)
             {
-                Plugin.Log.Error("There was an error loading player info!" + (retries > 0 ? " Retrying in 1 second." : ""));
+                Plugin.Log.Error("There was an error loading player info!" + (retries > 0 ? " Retrying in 1 second." : string.Empty));
                 Plugin.Log.Debug(e);
 
                 if (retries == 0)
@@ -162,6 +171,7 @@ namespace AccSaber.Utils.Misc
                 await LoadInfoTask(retries - 1);
             }
         }
+
         private async Task SetRelations(string mainUserId)
         {
             Dictionary<RelationType, (HashSet<string> userIds, Dictionary<string, Guid> relations)> relations = await api.GetPlayerRelations();
@@ -188,6 +198,7 @@ namespace AccSaber.Utils.Misc
         }
 
         public void Initialize() => _ = SetLoadInfoTask();
+
         public async Task SetLoadInfoTask()
         {
             AsyncLock.Releaser locker = await loadLock.LockAsync();
@@ -200,6 +211,7 @@ namespace AccSaber.Utils.Misc
                     Monitor.PulseAll(loadLockObj);
             }
         }
+
         /*public void Dispose() // This is currently unused, as it just returns a 500.
         {
             if (AuthInfo is null)

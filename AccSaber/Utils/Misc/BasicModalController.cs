@@ -12,6 +12,7 @@ namespace AccSaber.Utils.Misc
         protected readonly ModalView Modal = null!;
 
         protected abstract void FirstParse(Transform parent);
+
         protected virtual void Parse(Transform parent)
         {
             if (!parsed)
@@ -26,6 +27,7 @@ namespace AccSaber.Utils.Misc
 
             Modal.transform.SetParent(parent);
         }
+
         public virtual void ShowModal(Transform parent, bool animated = true)
         {
             Parse(parent);

@@ -17,15 +17,15 @@ namespace AccsaberLeaderboard.UI.BSML_Addons.TypeHandlers
     {
         public override Dictionary<string, string[]> Props => new()
         {
-            { "id", [ "id" ] },
-            { "selectCell", [ "select-cell" ] },
-            { "highlightCell", [ "highlight-cell" ] },
-            { "data", [ "contents", "data" ] },
-            { "cellClickable", [ "clickable-cells" ] },
-            { "cellNumber", [ "pref-number-cells", "cells", "number-of-cells", "visible-cells" ] },
-            { "cellSize", [ "main-cell-size", "cell-size" ] },
-            { "pager", [ "pager", "page-data", "page-data-provider" ]  },
-            { "page", [ "page" ] }
+            { "id", ["id"] },
+            { "selectCell", ["select-cell"] },
+            { "highlightCell", ["highlight-cell"] },
+            { "data", ["contents", "data"] },
+            { "cellClickable", ["clickable-cells"] },
+            { "cellNumber", ["pref-number-cells", "cells", "number-of-cells", "visible-cells"] },
+            { "cellSize", ["main-cell-size", "cell-size"] },
+            { "pager", ["pager", "page-data", "page-data-provider"] },
+            { "page", ["page"] }
         };
 
         public override void HandleType(BSMLParser.ComponentTypeWithData componentType, BSMLParserParams parserParams)
@@ -170,6 +170,7 @@ namespace AccsaberLeaderboard.UI.BSML_Addons.TypeHandlers
                     else
                         throw new Exception($"Value '{arr}' contains an element of type {item?.GetType().Name ?? "null"} which does not implement {typeof(T2)}.");
                 }
+
                 return list;
             }
         }

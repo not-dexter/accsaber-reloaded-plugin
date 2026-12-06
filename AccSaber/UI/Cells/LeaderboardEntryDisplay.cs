@@ -82,9 +82,8 @@ namespace AccSaber.UI.Cells
         [UIValue(nameof(Streak))] public string Streak => $"<color={GREY}>{ScoreData.Streak115 ?? -1:N0}x</color> <color={GREY_DIM}>115</color>";
         [UIValue(nameof(ShowStreak))] public bool ShowStreak => Parent.ShowStreak;
 
-
-
         [UIValue(nameof(Pixelimg))] private const string Pixelimg = ResourcePaths.PIXEL;
+
         [UIValue(nameof(FontSize))] public float FontSize => Parent.OnPlayerPage ? BIG_FONT_SIZE : SMALL_FONT_SIZE;
         [UIValue(nameof(TimeSize))] public float TimeSize => FontSize - 0.5f;
         [UIValue(nameof(ContainerHeight))] public float ContainerHeight => (Parent.OnPlayerPage ? BIG_CELL_SIZE : SMALL_CELL_SIZE) - 0.1f;
@@ -118,6 +117,7 @@ namespace AccSaber.UI.Cells
                     ++spacingNum;
                     subtractNum -= comboWidth;
                 }
+
                 if (hasStreak)
                 {
                     ++subtractNum;
@@ -135,6 +135,7 @@ namespace AccSaber.UI.Cells
             get => Container.Underline!.color;
             set => Container.Underline!.color = value;
         }
+
         public Color BackgroundColor
         {
             get => Container.Background!.color;

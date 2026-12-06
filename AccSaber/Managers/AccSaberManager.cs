@@ -32,6 +32,7 @@ namespace AccSaber.Managers
         }
 
         public string? GetHash(BeatmapKey beatmapKey) => GetHash(beatmapKey, out _);
+
         public string? GetHash(BeatmapKey beatmapKey, out BeatmapLevel? level)
         {
             try

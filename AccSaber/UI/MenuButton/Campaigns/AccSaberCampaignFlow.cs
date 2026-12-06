@@ -23,9 +23,14 @@ namespace AccSaber.UI.MenuButton.Campaigns
         private PluginConfig _pluginConfig = null!;
 
         [Inject]
-        protected void Construct(AccSaberCampaignViewController campaignController, AccSaberMainFlowCoordinator parentCoordinator,
-            GameplaySetupViewController gameplaySetupViewController, PlatformLeaderboardViewController platformLeaderboardViewController,
-            AccSaberPanelViewController panelViewController, SongPreviewPlayer songPreviewPlayer, PluginConfig pluginConfig)
+        protected void Construct(
+            AccSaberCampaignViewController campaignController,
+            AccSaberMainFlowCoordinator parentCoordinator,
+            GameplaySetupViewController gameplaySetupViewController,
+            PlatformLeaderboardViewController platformLeaderboardViewController,
+            AccSaberPanelViewController panelViewController,
+            SongPreviewPlayer songPreviewPlayer,
+            PluginConfig pluginConfig)
         {
             _campaignController = campaignController;
             _parentFlow = parentCoordinator;
@@ -35,6 +40,7 @@ namespace AccSaber.UI.MenuButton.Campaigns
             _songPreviewPlayer = songPreviewPlayer;
             _pluginConfig = pluginConfig;
         }
+
         protected override void DidActivate(bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling)
         {
             if (firstActivation)
@@ -50,6 +56,7 @@ namespace AccSaber.UI.MenuButton.Campaigns
 
                 ProvideInitialViewControllers(_campaignController, _gameplaySetupViewController, null);
             }
+
             if (_panelViewController.LogoDoesTransition)
             {
                 _panelViewController.LogoDoesTransition = false;
@@ -63,6 +70,7 @@ namespace AccSaber.UI.MenuButton.Campaigns
             _leaderboardController.SetData(beatmapkey);
             SetRightScreenViewController(_leaderboardController, ViewController.AnimationType.In);
         }
+
 #else
         public void ShowLeaderboard(IDifficultyBeatmap beatmapkey)
         {
@@ -71,7 +79,9 @@ namespace AccSaber.UI.MenuButton.Campaigns
         }
 #endif
         public void HideLeaderboard(bool instant = false) => SetRightScreenViewController(null, instant ? ViewController.AnimationType.None : ViewController.AnimationType.Out);
+
         internal void PresentFlowCoordinator(Action? callback = null, bool instant = false) => _parentFlow.PresentFlowCoordinator(this, finishedCallback: callback, immediately: instant);
+
         protected override void BackButtonWasPressed(ViewController topViewController)
         {
             if (_campaignController.InCampaign)
@@ -83,6 +93,7 @@ namespace AccSaber.UI.MenuButton.Campaigns
                 ExitToMenu();
             }
         }
+
         internal async void ExitToMenu()
         {
             if (_campaignController.InCampaign)
@@ -112,13 +123,15 @@ namespace AccSaber.UI.MenuButton.Campaigns
                         System.Threading.Tasks.Task task = _campaignController.OpenCampaign(campaign);
 
                         if (mapId is not null)
-                            task.ContinueWith(task2 =>
-                            {
-                                if (task2.IsCompletedSuccessfully)
+                            task.ContinueWith(
+                                task2 =>
                                 {
-                                    _campaignController._campaignMapViewController.ClickNode(mapId.Value);
-                                }
-                            }, IPA.Utilities.Async.UnityMainThreadTaskScheduler.Default);
+                                    if (task2.IsCompletedSuccessfully)
+                                    {
+                                        _campaignController._campaignMapViewController.ClickNode(mapId.Value);
+                                    }
+                                },
+                                IPA.Utilities.Async.UnityMainThreadTaskScheduler.Default);
                     }
 
                     if (campaign is not null)

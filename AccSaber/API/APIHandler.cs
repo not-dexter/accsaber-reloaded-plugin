@@ -19,10 +19,12 @@ namespace AccSaber.API
         private static readonly AsyncLock serverHealthLock = new();
         private static readonly HashSet<string> blockedEndpoints401 = [];
         private static bool hasAuth = false;
+
         internal static TimeSpan ClientTimeout
         {
             get => client.Timeout; set => client.Timeout = value;
         }
+
         private static HttpClient client = new()
         {
             Timeout = TimeSpan.FromSeconds(5)
@@ -54,6 +56,7 @@ namespace AccSaber.API
             client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", authInfo.AccessToken);
             hasAuth = true;
         }
+
         /// <summary>
         /// Sends the given <see cref="HttpRequestMessage"/> using the shared HTTP client with built-in
         /// throttling, retry and timeout handling.
@@ -132,7 +135,6 @@ namespace AccSaber.API
 
                     Plugin.Log?.Debug("API Call: " + request.RequestUri);
 
-
                     if (closeRequest)
                     {
                         HttpRequestMessage requestClone = Clone();
@@ -194,6 +196,7 @@ namespace AccSaber.API
                         }
                         else break;
                     }
+
                     response.EnsureSuccessStatusCode();
 
                     return (true, response);
@@ -207,6 +210,7 @@ namespace AccSaber.API
                             Plugin.Log?.Warn("API call has been canceled through cancel token.");
                             break;
                         }
+
                         if (!quiet)
                         {
                             Plugin.Log?.Error($"API request failed with a TaskCanceledException, meaning the request almost certainly timed out. Clearing pool and retrying one more time.");
@@ -220,6 +224,7 @@ namespace AccSaber.API
                         closeRequest = true;
                         continue;
                     }
+
                     if (!quiet)
                     {
                         Plugin.Log?.Error($"API request failed (attempt {attempt}/{maxRetries})\nPath: {request.RequestUri}\nError: {e.Message}");
@@ -241,8 +246,10 @@ namespace AccSaber.API
                     }
                 }
             }
+
             return (false, response);
         }
+
         /// <summary>
         /// Sends the given <see cref="HttpRequestMessage"/> using the shared HTTP client with built-in
         /// throttling, retry and timeout handling.
@@ -281,23 +288,27 @@ namespace AccSaber.API
             (bool success, HttpResponseMessage? response) = await CallAPI_Internal(request, throttler, quiet, maxRetries, ct);
             return (success, success ? response!.Content : null);
         }
+
         public static async Task<(bool Success, HttpContent? Content)> CallAPI(string path, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
         {
             HttpRequestMessage request = new(HttpMethod.Get, new Uri(path));
             return await CallAPI(request, throttler, quiet, maxRetries, ct);
         }
+
         public static async Task<string?> CallAPI_String(string path, Throttler? t, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
         {
             (bool Success, HttpContent? Content) = await CallAPI(path, t, quiet, maxRetries, ct).ConfigureAwait(false);
             if (!Success) return null;
             return await Content!.ReadAsStringAsync().ConfigureAwait(false);
         }
+
         public static async Task<(byte[]? data, HttpContentHeaders? headers)> CallAPI_Bytes(string path, Throttler? t, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
         {
             (bool Success, HttpContent? Content) = await CallAPI(path, t, quiet, maxRetries, ct).ConfigureAwait(false);
             if (!Success) return (null, null);
             return (await Content!.ReadAsByteArrayAsync().ConfigureAwait(false), Content.Headers);
         }
+
         public static async Task<T?> CallAPI_Json<T>(string path, Throttler? t, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
         {
             string? dataStr = await CallAPI_String(path, t, quiet, maxRetries, ct).ConfigureAwait(false);
@@ -349,6 +360,7 @@ namespace AccSaber.API
                 return false;
             }
         }
+
         public static async Task<bool> CheckDomain(string domain, CancellationToken ct = default)
         {
             bool cached = serverHealthCache.TryGetValue(domain, out (DateTime lastFailedCheck, bool isHealthy) healthInfo);

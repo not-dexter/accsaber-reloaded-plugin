@@ -87,7 +87,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [UIAction("ClickedNo")]
         public void ClickedNo() => HideModal();
 
-
         public void HideModal()
         {
             if (!_parsed)

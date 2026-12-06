@@ -252,11 +252,10 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <!-- TODO: Eventually apply this, once you have figured out what rules you want to apply. -->
-    <!--PackageReference Include="StyleCop.Analyzers" Version="1.3.180">
+    <PackageReference Include="StyleCop.Analyzers" Version="1.3.180">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference-->
+    </PackageReference>
   </ItemGroup>
 
   <!-- User-side files, these will not be commited -->

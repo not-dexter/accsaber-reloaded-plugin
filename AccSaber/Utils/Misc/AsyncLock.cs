@@ -12,7 +12,7 @@ namespace AccSaber.Utils.Misc
     /// by awaiting <see cref="LockAsync(CancellationToken)"/> and disposing the returned
     /// <see cref="Releaser"/> (for example via a using statement). The implementation is intentionally
     /// simple and exposes a non-blocking try-acquire method as well as small diagnostics.
-    /// 
+    ///
     /// Example:
     /// <code language="csharp">
     /// var releaser = await asyncLock.LockAsync(); // or: using (await asyncLock.LockAsync()) { ... }
@@ -50,6 +50,7 @@ namespace AccSaber.Utils.Misc
             {
                 --_lineLength;
             }
+
             return new Releaser(_semaphore);
         }
 
@@ -100,6 +101,7 @@ namespace AccSaber.Utils.Misc
         public readonly struct Releaser : IDisposable
         {
             private readonly SemaphoreSlim _semaphore;
+
             internal Releaser(SemaphoreSlim semaphore) => _semaphore = semaphore;
 
             /// <summary>

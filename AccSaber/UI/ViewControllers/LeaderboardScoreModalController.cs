@@ -82,6 +82,7 @@ namespace AccSaber.UI.ViewControllers
             _separator.color = GREY.Color();
             playerNameText.enableVertexGradient = true;
         }
+
         [UIAction("ShowProfile")]
         private void ShowProfile()
         {
@@ -102,6 +103,7 @@ namespace AccSaber.UI.ViewControllers
 
             return playerInfo is null ? Task.Run(() => ShowTextsAsync(scoreInfo)) : Task.Run(() => ShowTextsAsync(scoreInfo, playerInfo));
         }
+
         private async Task ShowTextsAsync(AccSaberLeaderboardEntry scoreInfo)
         {
             try
@@ -121,8 +123,10 @@ namespace AccSaber.UI.ViewControllers
                 Plugin.Log.Error(e);
             }
         }
+
         private void ShowTextsAsync(AccSaberLeaderboardEntry scoreInfo, AccSaberPlayer playerInfo) =>
             mainThreadDispatcher.EnqueueAction(() => ShowTexts(scoreInfo, playerInfo));
+
         private void ShowStart()
         {
             MainThreadDispatcher.AssertOnMainThread();
@@ -133,6 +137,7 @@ namespace AccSaber.UI.ViewControllers
             loader.SetActive(true);
             container.SetActive(false);
         }
+
         private void ShowTexts(AccSaberLeaderboardEntry scoreInfo, AccSaberPlayer playerInfo)
         {
             try

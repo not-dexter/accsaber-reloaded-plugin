@@ -27,7 +27,9 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [Inject] private readonly SerializationHandler _serialHandler = null!;
 
         private readonly AsyncLock _eventLock = new();
+
         private AccSaberEventResponse? CurrentEvent => _serialHandler.CurrentEvent;
+
         private bool _parsed = false;
         private DateTime _lastUpdate = DateTime.UtcNow;
 
@@ -71,7 +73,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
         [UIComponent("event-next")]
         private readonly PageButton _eventNext = null!;
-
 
         [UIValue("is-event-loading")]
         private bool IsEventLoading
@@ -216,7 +217,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                 if (WeekPage > 1)
                     WeekPage--;
 
-
                 if (WeekPage - 1 == 1)
                     _eventPrev.enabled = false;
 
@@ -237,7 +237,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
                 if (WeekPage == CurrentEvent.Event.TotalWeeks)
                     _eventNext.enabled = false;
-
 
                 WeekPagnation = $"{WeekPage}/{CurrentEvent.Event.TotalWeeks}";
                 ShowLock = WeekPage > CurrentEvent.Event.CurrentWeek;
@@ -285,6 +284,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         }
 
         public void HideMissions() => Active = false;
+
         public void ShowMissions()
         {
             Active = true;

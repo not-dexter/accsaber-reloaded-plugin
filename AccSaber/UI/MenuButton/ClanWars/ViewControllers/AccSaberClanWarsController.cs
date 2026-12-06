@@ -39,6 +39,7 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
                 NotifyPropertyChanged(nameof(InWarList));
             }
         } = true;
+
         [UIValue(nameof(InWarDetails))]
         public bool InWarDetails
         {
@@ -49,7 +50,6 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
                 NotifyPropertyChanged(nameof(InWarDetails));
             }
         } = false;
-
 
         [UIAction("#post-parse")]
         private void PostParse()
@@ -108,8 +108,7 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
                     pool.Difficulty.SongName,
                     pool.Difficulty.Complexity,
                     pool.Difficulty.Category,
-                    pool.ViewerScore is not null ? $"{pool.ViewerScore.Accuracy * 100:F2}%" : "No Score"
-                ))];
+                    pool.ViewerScore is not null ? $"{pool.ViewerScore.Accuracy * 100:F2}%" : "No Score"))];
                 NotifyPropertyChanged(nameof(MapCells));
             });
             dispatcher.EnqueueAction(() => _ = _fightersController.SetWarData(warDetails));
@@ -167,6 +166,7 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
                 NotifyPropertyChanged(nameof(WarCells));
             });
         }
+
         public void Initialize() => _ = LoadWars();
     }
 }

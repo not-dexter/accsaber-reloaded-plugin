@@ -50,7 +50,6 @@ namespace AccSaber.Models
         [JsonProperty("totalWeeks")]
         public int TotalWeeks { get; set; }
 
-
         public int CompareTo(AccSaberEvent other) => StartsAt.CompareTo(other.StartsAt);
     }
 
@@ -126,7 +125,6 @@ namespace AccSaber.Models
         [JsonProperty("streak")]
         public int? Streak { get; set; }
     }
-
 
     [UsedImplicitly]
     internal class AccSaberEventResponse : IModel

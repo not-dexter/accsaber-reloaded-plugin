@@ -48,6 +48,7 @@ namespace AccSaber.Models.CacheModels
         public APCategory? Category { get; set; } = null;
 
         public AccSaberPlayerScore() { }
+
         internal AccSaberPlayerScore(AccSaberLeaderboardEntry score)
         {
             Rank = score.Rank;
@@ -62,6 +63,7 @@ namespace AccSaber.Models.CacheModels
             Difficulty = EnumUtils.ReloadedDiffToDiff((ReloadedDifficulty?)MiscUtils.ParseEnumGeneric<ReloadedDifficulty>(score.Difficulty));
             Category = EnumUtils.ReloadedCategoryIdToCategory(score.CategoryId);
         }
+
         internal AccSaberPlayerScore(AccSaberBasicPlayerScore score)
         {
             Rank = score.Rank;
@@ -75,6 +77,7 @@ namespace AccSaber.Models.CacheModels
         }
 
         internal void SetWeight(APCalc calc) => WeightedAp = AP * calc.GetWeight(PersonalRank);
+
         internal void SetValues(AccSaberBasicDifficulty diff, APCalc calc)
         {
             if (PersonalRank < 0)
@@ -85,6 +88,7 @@ namespace AccSaber.Models.CacheModels
 
             SetWeight(calc);
         }
+
         internal void SetValues(SerializationHandler handler, APCalc calc) =>
             SetValues(handler.GetDiffById(DifficultyId)!, calc);
 

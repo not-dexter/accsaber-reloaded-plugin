@@ -24,6 +24,7 @@ namespace AccSaber.Models.PlayerModels
                     loadStatDiffs = LoadStatDiffsFunc();
                     return loadStatDiffs;
                 }
+
                 return loadStatDiffs;
             }
         }
@@ -41,6 +42,7 @@ namespace AccSaber.Models.PlayerModels
                     loadItems = LoadPlayerItems();
                     return loadItems;
                 }
+
                 return loadItems;
             }
         }
@@ -81,12 +83,12 @@ namespace AccSaber.Models.PlayerModels
         [JsonProperty("playerInactive")]
         public bool PlayerInactive { get; set; }
 
-        //relations
+        // relations
 
         [JsonProperty("statistics")]
         public List<AccSaberPlayerStats>? Statistics { get; set; }
 
-        //xpCountryRanking, xpRanking
+        // xpCountryRanking, xpRanking
 
         [JsonIgnore]
         public AccSaberEquippedItems? Items;
@@ -112,9 +114,9 @@ namespace AccSaber.Models.PlayerModels
                     stat.StatDiffs = diff;
             }
         }
+
         private async Task LoadPlayerItems() =>
             Items = await APIHandler.CallAPI_Json<AccSaberEquippedItems>(string.Format(HelpfulPaths.APAPI_PLAYERID_ITEMS_EQUIPPED, PlayerId), AccsaberAPI.Throttler);
-
 
         public bool Equals(AccSaberPlayer? other) =>
             other is not null && PlayerId == other.PlayerId;

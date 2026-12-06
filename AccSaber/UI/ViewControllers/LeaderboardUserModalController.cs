@@ -34,7 +34,7 @@ namespace AccSaber.UI.ViewControllers
         private bool _isLoading;
         private bool _relationLoading;
         private APCategory _categoryValue = APCategory.Overall;
-        private string _username = "";
+        private string _username = string.Empty;
         private string _rank = null!;
         private string _country = null!;
         private Coroutine? titleRoutine, borderRoutine;
@@ -44,7 +44,7 @@ namespace AccSaber.UI.ViewControllers
         private string _plays = null!;
         private string _headset = null!;
 
-        //private bool friendColorSwapped = false, rivalColorSwapped = false;
+        // private bool friendColorSwapped = false, rivalColorSwapped = false;
         private CancellationTokenSource? tokenSource = null;
 
         [UIValue("pixelImg")]
@@ -87,7 +87,6 @@ namespace AccSaber.UI.ViewControllers
 
         [UIComponent("playerImageBackground")] private readonly ImageView _playerImageBackground = null!;
         [UIComponent("playerImageBorder")] private readonly ImageView _playerImageBorder = null!;
-
 
         [UIValue("playerImageSize")] public const float playerImageSize = 15f;
         public const float borderSize = 1.5f;
@@ -190,6 +189,7 @@ namespace AccSaber.UI.ViewControllers
                 NotifyPropertyChanged(nameof(Ap));
             }
         }
+
         [UIValue("xp")]
         private string Xp
         {
@@ -200,7 +200,6 @@ namespace AccSaber.UI.ViewControllers
                 NotifyPropertyChanged(nameof(Xp));
             }
         }
-
 
         [UIValue("plays")]
         private string Plays
@@ -230,10 +229,10 @@ namespace AccSaber.UI.ViewControllers
         private readonly Button _friendButton = null!;
         [UIComponent("add-rival")]
         private readonly Button _rivalButton = null!;
-        //[UIComponent("add-friend-bg")]
-        //private readonly CustomBackground _friendButtonBG = null!;
-        //[UIComponent("add-rival-bg")]
-        //private readonly CustomBackground _rivalButtonBG = null!;
+        // [UIComponent("add-friend-bg")]
+        // private readonly CustomBackground _friendButtonBG = null!;
+        // [UIComponent("add-rival-bg")]
+        // private readonly CustomBackground _rivalButtonBG = null!;
 
         [UIComponent("generate-playlist")]
         private readonly Button _generatePlaylist = null!;
@@ -299,6 +298,7 @@ namespace AccSaber.UI.ViewControllers
                 _rivalButton.GetComponentInChildren<TextMeshProUGUI>().SetText("Remove Rival");
             }
         }
+
         [UIAction("generate-playlist-clicked")]
         private async void GeneratePlaylistClicked()
         {
@@ -321,6 +321,7 @@ namespace AccSaber.UI.ViewControllers
 
             await _levelUtils.LoadPlaylist(_playerData.PlayerID!, _userId, _categoryValue, ExitMenu, UpdateButtonText);
         }
+
         private void Parse(Transform parentTransform)
         {
             if (!_parsed)
@@ -338,14 +339,15 @@ namespace AccSaber.UI.ViewControllers
                 _profileImage.material = ResourcePaths.BORDER_MATERIAL;
                 _playerImageBackground.material = ResourcePaths.BORDER_MATERIAL;
                 _playerImageBorder.material = ResourcePaths.BORDER_MATERIAL;
-                //_friendButtonBG.background!.material = ResourcePaths.BORDER_MATERIAL;
-                //_rivalButtonBG.background!.material = ResourcePaths.BORDER_MATERIAL;
+                // _friendButtonBG.background!.material = ResourcePaths.BORDER_MATERIAL;
+                // _rivalButtonBG.background!.material = ResourcePaths.BORDER_MATERIAL;
 
-                //_friendButton.HighlightColor = ColorUtils.RELOADED.Color();
-                //_rivalButton.HighlightColor = ColorUtils.TARGETED.Color();
+                // _friendButton.HighlightColor = ColorUtils.RELOADED.Color();
+                // _rivalButton.HighlightColor = ColorUtils.TARGETED.Color();
 
                 _parsed = true;
             }
+
             _playerName.enableAutoSizing = true;
             _playerName.fontSizeMin = 1f;
             _playerName.fontSizeMax = 5f;
@@ -460,20 +462,20 @@ namespace AccSaber.UI.ViewControllers
                 _ => "#f472b6",
             };
 
-
             string StatDiff(float stat)
             {
                 if (stat != 0)
                     return (stat < 0) ? $"<color=#ef4444><size=65%>▼{Math.Abs(stat):F2}</size></color>" : $"<color=#22c55e><size=65%>▲{Math.Abs(stat):F2}</size></color>";
                 else
-                    return "";
+                    return string.Empty;
             }
+
             string StatDiffInt(int stat)
             {
                 if (stat != 0)
                     return (stat < 0) ? $"<color=#ef4444><size=65%>▼{Math.Abs(stat)}</size></color>" : $"<color=#22c55e><size=65%>▲{Math.Abs(stat)}</size></color>";
                 else
-                    return "";
+                    return string.Empty;
             }
 
             try
@@ -492,7 +494,7 @@ namespace AccSaber.UI.ViewControllers
                 Level = $"LVL {userInfo.LevelData.PlayerLevel}";
                 Xp = $"{userInfo.LevelData.XPForCurrentLevel:N0} / {userInfo.LevelData.XPForNextLevel:N0} XP";
                 Plays = $"{stats.Plays} ranked plays";
-                Headset = userInfo.Headset ?? "";
+                Headset = userInfo.Headset ?? string.Empty;
 
                 if (titleRoutine is not null)
                     _mainThreadDispatcher.StopCoroutine(titleRoutine);
@@ -517,7 +519,6 @@ namespace AccSaber.UI.ViewControllers
 
                 _progressBar.transform.GetComponent<RectTransform>().SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, barLen * userInfo.LevelData.ProgressPercent / 100f);
                 _progressBarInverse.transform.GetComponent<RectTransform>().SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, barLen * (1 - userInfo.LevelData.ProgressPercent / 100f));
-
 
                 if (_firstLoad)
                 {
@@ -559,6 +560,7 @@ namespace AccSaber.UI.ViewControllers
                 _mainThreadDispatcher.EnqueueStopRoutine(titleRoutine);
                 titleRoutine = null;
             }
+
             if (borderRoutine is not null)
             {
                 _mainThreadDispatcher.EnqueueStopRoutine(borderRoutine);

@@ -1,4 +1,4 @@
-//#define TEST_SUBMIT
+// #define TEST_SUBMIT
 
 using AccSaber.API;
 using AccSaber.Configuration;
@@ -36,7 +36,6 @@ using BeatSaberMarkupLanguage;
 using static AccSaber.Managers.CampaignProgress;
 using static AccSaber.Models.CampaignModel;
 
-
 namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 {
     [ViewDefinition("AccSaber.UI.MenuButton.Campaigns.Views.AccSaberCampaignView.bsml")]
@@ -66,18 +65,19 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 #if NEW_VERSION
         public BeatmapKey CurrentBeatMapKey { get; set; }
         public BeatmapLevel? CurrentBeatMapLevel { get; set; }
+
 #else
         public IDifficultyBeatmap? CurrentBeatMapLevel { get; set; }
 #endif
         public AccSaberCampaignMap? CurrentMap;
         public int CurrentMaxNoteCount;
+
         public bool MapStarted { get; private set; } = false;
         public bool CampaignSubmission { get; set; } = false;
         public AccSaberCampaign? CurrentCampaign => _currentCampaign;
 
         [UIObject("CampaignMapContainer")]
         private readonly GameObject _campaignMapContainer = null!;
-
 
         [UIComponent("CampaignImage")]
         private readonly ImageView _campaignImage = null!;
@@ -109,7 +109,8 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         [UIComponent(nameof(PercentBarBottom))] private readonly ImageView PercentBarBottom_image = null!;
 
         internal InputFieldView? CampaignSearchInput { get; private set; }
-        CurvedTextMeshPro? songSearchPlaceholder = null;
+
+        private CurvedTextMeshPro? songSearchPlaceholder = null;
 
         private enum CategoryTab
         {
@@ -143,7 +144,6 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
         [UIValue("count-img")]
         private const string CountImg = ResourcePaths.COUNT;
-
 
         private CategoryTab CurrentTab
         {
@@ -188,6 +188,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 NotifyPropertyChanged();
             }
         } = false;
+
         [UIValue("in-campaign")]
         public bool InCampaign
         {
@@ -272,7 +273,6 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             }
         } = null!;
 
-
         [UIValue("CampaignCompletionCount")]
         private string CampaignCompletionCount
         {
@@ -305,6 +305,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 NotifyPropertyChanged();
             }
         }
+
         [UIValue("MissionMapName")]
         private string MissionMapName
         {
@@ -528,13 +529,14 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         [UIComponent("theme-filter")]
         private readonly GridLayoutGroup _themeFilter = null!;
 
-        //[UIComponent("genre-scrollable")]
-        //private readonly ScrollView _genreContainer = null!;
+        // [UIComponent("genre-scrollable")]
+        // private readonly ScrollView _genreContainer = null!;
 
         [UIComponent("genre-filter")]
         private readonly GridLayoutGroup _genreFilter = null!;
 
         private ClickableText _textTemplate = null!;
+
         private async Task GetFilters()
         {
             try
@@ -586,9 +588,9 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 text.color = ColorUtils.Color(ColorUtils.TRUE);
                 text.DefaultColor = ColorUtils.Color(ColorUtils.TRUE);
             }
+
             _ = UpdateTabs();
         }
-
 
         [UIAction("#post-parse")]
         private void Parsed()
@@ -606,6 +608,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                     _textTemplate = new ClickableTextTag().CreateObject(_categoryFilter.transform).GetComponent<ClickableText>();
                     _textTemplate.gameObject.SetActive(false);
                 }
+
                 _campaignImage.material = ResourcePaths.BORDER_MATERIAL;
                 _ = GetFilters();
             }
@@ -623,6 +626,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 CampaignSearchInput.onValueChanged.AddListener(__ => _ = UpdateTabs());
                 NoCampaignSelected = true;
             }
+
             _campaignDescription.enableAutoSizing = true;
             _campaignDescription.fontSizeMax = 3.5f;
             _campaignDescription.fontSizeMin = 1f;
@@ -788,8 +792,6 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             RecordPlayMethod?.Invoke(null, null);
 
-
-
 #if V42
             _menuTransitionsHelper.StartStandardLevel(
                 gameMode: "Solo",
@@ -847,8 +849,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 beforeSceneSwitchToGameplayCallback: null,
                 afterSceneSwitchToGameplayCallback: null,
                 levelFinishedCallback: LevelFinished,
-                levelRestartedCallback: null
-            );
+                levelRestartedCallback: null);
 #elif NEW_VERSION
             _menuTransitionsHelper.StartStandardLevel(
                 gameMode: "Solo",
@@ -931,6 +932,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             await OpenCampaign(_currentCampaign);
         }
+
         public async Task OpenCampaign(AccSaberCampaign campaign)
         {
             if (!_activeCampaigns.Any(x => x.Id == campaign.Id) && campaign.ProgressStatus != UserCampaignProgress.IN_PROGRESS)
@@ -980,7 +982,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                         (CurrentTab == CategoryTab.Official && !campaign.Official))
                         continue;
 
-                    if (CampaignSearchInput!.text != "" && !campaign.Name.ToLower().Contains(CampaignSearchInput!.text.ToLower()))
+                    if (CampaignSearchInput!.text != string.Empty && !campaign.Name.ToLower().Contains(CampaignSearchInput!.text.ToLower()))
                         continue;
 
                     bool match = false;
@@ -1012,6 +1014,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                     _campaignList.TableView().ReloadData();
                     IsLoading = false;
                 }
+
                 StartCoroutine(WaitThenUpdate());
             }
             catch (Exception ex)
@@ -1024,18 +1027,18 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         {
             Utils.Safety.MainThreadDispatcher.AssertOnMainThread();
 
-            CampaignCategory = "";
+            CampaignCategory = string.Empty;
             CampaignTitle = campaign.Name;
             CampaignCreator = campaign.CreatorAlias ?? campaign.CreatorName;
             CampaignDescription = campaign.Description;
-            CampaignRewards = "";
+            CampaignRewards = string.Empty;
             CampaignCurated = false;
 
             CampaignCompletion = campaign.CompletionMode switch
             {
                 CampaignCompletionMode.TERMINAL => $"Reach a <color={ColorUtils.RANK}>terminal node</color>.",
                 CampaignCompletionMode.ALL => $"Complete <color={ColorUtils.RANK}>all nodes</color>.",
-                _ => ""
+                _ => string.Empty
             };
 
             if (campaign.Status == CampaignStatus.CURATED)
@@ -1047,7 +1050,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                     foreach (AccSaberCampaignItem item in campaign.Items)
                     {
 
-                        string quantity = item.Quantity == 1 ? "" : $"{item.Quantity}x ";
+                        string quantity = item.Quantity == 1 ? string.Empty : $"{item.Quantity}x ";
 
                         items += $"<color={ColorUtils.RANK}>{quantity}{item.ItemName}</color>\n";
 
@@ -1062,7 +1065,6 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 if ((campaign.Items is not null && campaign.Items.Count > 0) || campaign.CompletionXp != 0)
                     CampaignCurated = true;
             }
-
 
             if (campaign.Tags is not null)
             {
@@ -1115,8 +1117,6 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 PercentBarTop_image?.color = ColorUtils.Color(ColorUtils.STANDARD);
                 PercentBarBottom_image?.color = ColorUtils.GREY.Color().ColorWithAlpha(0.15f);
             }
-
-
 
         }
 
@@ -1193,7 +1193,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
                 foreach (AccSaberCampaignItem item in map.Items)
                 {
-                    string quantity = item.Quantity == 1 ? "" : $"{item.Quantity}x ";
+                    string quantity = item.Quantity == 1 ? string.Empty : $"{item.Quantity}x ";
                     str.AppendLine($"<color={ColorUtils.RANK}>{quantity}{item.ItemName}</color>");
                 }
 
@@ -1218,8 +1218,8 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 float progress = val.Progress.CurrentValue;
                 string progressStr, objectiveStr;
 
-                string minValS = Mathf.Approximately(target.RequirementValue, 1f) ? "s" : "";
-                string maxValS = target.RequirementValueMax is not null && Mathf.Approximately(target.RequirementValueMax.Value, 1f) ? "s" : "";
+                string minValS = Mathf.Approximately(target.RequirementValue, 1f) ? "s" : string.Empty;
+                string maxValS = target.RequirementValueMax is not null && Mathf.Approximately(target.RequirementValueMax.Value, 1f) ? "s" : string.Empty;
 
                 if (target.RequirementValueMax is null)
                 {
@@ -1388,7 +1388,6 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             TimeSpan Duration = TimeSpan.FromSeconds(beatmapLevel.level.songDuration);
 #endif
 
-
             MissionMapDuration = string.Format("{0:D1}:{1:D2}", Duration.Minutes, Duration.Seconds);
 
             AccSaberBasicDifficulty? mapDiff = await _serialHandler.GetDiffByIdAsync(map.MapDifficultyId);
@@ -1422,6 +1421,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             _objectivesContainer.Get<BSMLScrollView>().ScrollTo(0f, false);
         }
+
         public async void SetBarrierInfo(AccSaberCampaignMapViewController.CampaignMapBarrier barrier, CampaignProgressValue progress)
         {
             CurrentBeatMapLevel = null;
@@ -1479,8 +1479,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                    .Where(map =>
                        map.MapDifficultyId == diffId &&
                        _campaignMapViewController.CampaignProgress.PlayerValues.TryGetValue(map.Id, out CampaignProgressValue progress) &&
-                       progress.Completion != CompletionStatus.Incomplete
-                   );
+                       progress.Completion != CompletionStatus.Incomplete);
         }
 
         private void OnPlayerScore(AccSaberLeaderboardEntry score)
@@ -1494,6 +1493,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                     UpdateCampaign();
             }
         }
+
         private async void OnPlayerScoreSubmit(AccSaberScore score, bool scoreBeaten, bool scoreSubmitted)
         {
             if (CurrentMap is not null && _currentCampaign is not null && _currentCampaign.Difficulties is not null)
@@ -1510,6 +1510,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                     _ = OnPlayerScoreSubmit(score, scoreBeaten, otherMaps[i], setMap: false, doUpdates: i == otherMaps.Count - 1);
             }
         }
+
         private async Task OnPlayerScoreSubmit(AccSaberScore score, bool scoreBeaten, AccSaberCampaignMap currentMap, bool setMap = true, bool doUpdates = true)
         {
             DateTime now = DateTime.UtcNow;
@@ -1572,6 +1573,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 _ = SetMission(currentMap, CurrentBeatMapLevel, CampaignProgressVal, false);
 #endif
         }
+
         private bool CheckMapSuccess(AccSaberScore score, AccSaberCampaignMap map, AccSaberBasicDifficulty diff, ref CampaignProgressValue progress)
         {
             float acc = (float)score.Score / MiscUtils.MaxScoreForNotes(CurrentMaxNoteCount);
@@ -1633,6 +1635,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             return success;
         }
+
         public async Task WaitForServerUpdate(TimeSpan timeout = default)
         {
             if (timeout == default)
@@ -1653,12 +1656,13 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             }
             catch (TaskCanceledException) when (source.IsCancellationRequested) { }
         }
+
         private void UpdateCampaign()
         {
             if (_currentCampaign is not null)
                 _mainThreadDispatcher.EnqueueAction(async () =>
                 {
-                    //_currentCampaign = await _accSaberStore.GetCampaign(_currentCampaign.Id, true);
+                    // _currentCampaign = await _accSaberStore.GetCampaign(_currentCampaign.Id, true);
 
                     _lastUpdate = DateTime.UtcNow;
 
@@ -1678,6 +1682,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 #endif
                 });
         }
+
         private void OnPluginConfigChanged(object sender, PropertyChangedEventArgs args)
         {
             switch (args.PropertyName)
@@ -1725,6 +1730,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             else
                 Plugin.Log.Warn("Beatleader assembly not found.");
         }
+
         public void Dispose()
         {
             AccSaberStore.OnPlayerScoreUpdated -= OnPlayerScore;
@@ -1739,7 +1745,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             private string GetTags()
             {
-                string temp = "";
+                string temp = string.Empty;
 
                 if (Data.Status == CampaignStatus.CURATED)
                     temp = $"<color={ColorUtils.TRUE}>CURATED</color>";

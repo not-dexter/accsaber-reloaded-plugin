@@ -28,18 +28,17 @@ namespace AccSaber.API
         /// <summary>
         /// Health check endpoint (no parameters).
         /// </summary>
-        public const string APAPI_TEST = APAPI + "health/ping"; //no params
+        public const string APAPI_TEST = APAPI + "health/ping"; // no params
 
         /// <summary>
         /// Retrieves all map difficulties (no parameters).
         /// </summary>
-        public const string APAPI_DIFFS = APAPI + "maps/difficulties/all"; //no params
+        public const string APAPI_DIFFS = APAPI + "maps/difficulties/all"; // no params
 
         /// <summary>
         /// Retrieves all valid modifiers.
         /// </summary>
-        public const string APAPI_MODS = APAPI + "modifiers"; //no params
-
+        public const string APAPI_MODS = APAPI + "modifiers"; // no params
 
         public const string APAPI_PLAYLIST = APAPI + "playlists/{0}"; // category (true_acc, standard_acc, tech_acc, overall)
 
@@ -48,7 +47,6 @@ namespace AccSaber.API
         public const string APAPI_PLAYLIST_THRESHOLD = APAPI + "users/{0}/maps-above-ap?apMin={1}"; // user_id, ap threshold
 
         public const string APAPI_PLAYLIST_SNIPE = APAPI + "playlists/snipe/{0}/{1}/{2}/{3}"; // sniper_user_id, target_user_id, size (0 = unlimited), category (true_acc, standard_acc, tech_acc, overall)
-
 
         public const string APAPI_BATCHES = APAPI + "batches?page={0}&size={1}"; // page (zero indexed), count
 
@@ -59,12 +57,11 @@ namespace AccSaber.API
         /// Format parameters: page (zero-indexed), size (count).
         /// Example: <c>string.Format(APAPI_MAPS, page, size)</c>
         /// </remarks>
-        public const string APAPI_MAPS = APAPI + "maps?page={0}&size={1}"; //page (zero indexed), count
+        public const string APAPI_MAPS = APAPI + "maps?page={0}&size={1}"; // page (zero indexed), count
 
-        public const string APAPI_DIFF = APAPI + "maps/difficulties?status={0}&page={1}&size={2}"; // status (QUEUE, QUALIFIED, RANK), page (zero indexed), size 
+        public const string APAPI_DIFF = APAPI + "maps/difficulties?status={0}&page={1}&size={2}"; // status (QUEUE, QUALIFIED, RANK), page (zero indexed), size
 
         public const string APAPI_DIFF_ID = APAPI + "maps/difficulties/{0}"; // diffId
-
 
         /// <summary>
         /// Retrieves a user's profile by ID.
@@ -73,7 +70,7 @@ namespace AccSaber.API
         /// Format parameters: user_id, includeStatistics (true/false).
         /// Example: <c>string.Format(APAPI_PLAYERID, userId, true)</c>
         /// </remarks>
-        public const string APAPI_PLAYERID = APAPI + "users/{0}?statistics={1}"; //user_id, true or false for whether to include statistics in the response
+        public const string APAPI_PLAYERID = APAPI + "users/{0}?statistics={1}"; // user_id, true or false for whether to include statistics in the response
 
         /// <summary>
         /// Retrieves a user's statistics filtered by category.
@@ -81,7 +78,7 @@ namespace AccSaber.API
         /// <remarks>
         /// Format parameters: user_id, category (overall, true_acc, standard_acc, tech_acc).
         /// </remarks>
-        public const string APAPI_PLAYERID_CATEGORY = APAPI + "users/{0}/statistics?category={1}"; //user_id, category (overall, true_acc, standard_acc, tech_acc)
+        public const string APAPI_PLAYERID_CATEGORY = APAPI + "users/{0}/statistics?category={1}"; // user_id, category (overall, true_acc, standard_acc, tech_acc)
 
         /// <summary>
         /// Retrieves statistics differences for a user in a given category.
@@ -89,7 +86,7 @@ namespace AccSaber.API
         /// <remarks>
         /// Format parameters: user_id, category (overall, true_acc, standard_acc, tech_acc).
         /// </remarks>
-        public const string APAPI_PLAYER_STATDIFF = APAPI + "users/{0}/stats-diff?category={1}"; //user_id, category (overall, true_acc, standard_acc, tech_acc)
+        public const string APAPI_PLAYER_STATDIFF = APAPI + "users/{0}/stats-diff?category={1}"; // user_id, category (overall, true_acc, standard_acc, tech_acc)
 
         /// <summary>
         /// Retrieves all statistics differences for a user across all categories.
@@ -98,7 +95,7 @@ namespace AccSaber.API
         /// Format parameters: user_id.
         /// Example: <c>string.Format(APAPI_PLAYER_STATDIFF_ALL, userId)</c>
         /// </remarks>
-        public const string APAPI_PLAYER_STATDIFF_ALL = APAPI + "users/{0}/stats-diff/all"; //user_id
+        public const string APAPI_PLAYER_STATDIFF_ALL = APAPI + "users/{0}/stats-diff/all"; // user_id
 
         /// <summary>
         /// Retrieves a specific score by map hash for a user.
@@ -106,7 +103,7 @@ namespace AccSaber.API
         /// <remarks>
         /// Format parameters: user_id, hash, difficulty (IN CAPS). Characteristic is set to Standard.
         /// </remarks>
-        public const string APAPI_SCORE = APAPI + "users/{0}/scores/by-hash/{1}?difficulty={2}&characteristic=Standard"; //user_id, hash, difficulty IN CAPS
+        public const string APAPI_SCORE = APAPI + "users/{0}/scores/by-hash/{1}?difficulty={2}&characteristic=Standard"; // user_id, hash, difficulty IN CAPS
 
         /// <summary>
         /// Retrieves paged scores for a user.
@@ -114,7 +111,7 @@ namespace AccSaber.API
         /// <remarks>
         /// Format parameters: user_id, page (zero-indexed), count.
         /// </remarks>
-        public const string APAPI_SCORES = APAPI + "users/{0}/scores?page={1}&size={2}"; //user_id, page (zero indexed), count
+        public const string APAPI_SCORES = APAPI + "users/{0}/scores?page={1}&size={2}"; // user_id, page (zero indexed), count
 
         /// <summary>
         /// Retrieves a user's scores filtered by categoryId.
@@ -126,16 +123,15 @@ namespace AccSaber.API
 
         public const string APAPI_SCORES_ALL = APAPI + "users/{0}/scores/all"; // user_id
 
-
         /// <summary>
         /// Retrieves map data by full hash.
         /// </summary>
         /// <remarks>
         /// Format parameters: hash.
         /// </remarks>
-        public const string APAPI_HASH = APAPI + "maps/hash/{0}"; //hash
+        public const string APAPI_HASH = APAPI + "maps/hash/{0}"; // hash
 
-        public const string APAPI_MAP_ID = APAPI + "maps/{0}"; //map_id
+        public const string APAPI_MAP_ID = APAPI + "maps/{0}"; // map_id
 
         /// <summary>
         /// Retrieves map data by hash filtered to a specific difficulty.
@@ -143,7 +139,7 @@ namespace AccSaber.API
         /// <remarks>
         /// Format parameters: hash, difficulty (IN CAPS).
         /// </remarks>
-        public const string APAPI_HASH_DIFF = APAPI + "maps/hash/{0}?difficulty={1}"; //hash, difficulty IN CAPS
+        public const string APAPI_HASH_DIFF = APAPI + "maps/hash/{0}?difficulty={1}"; // hash, difficulty IN CAPS
 
         /// <summary>
         /// Retrieves leaderboard scores for a difficulty (paged).
@@ -151,7 +147,7 @@ namespace AccSaber.API
         /// <remarks>
         /// Format parameters: diff_id, page (zero-indexed), count.
         /// </remarks>
-        public const string APAPI_LEADERBOARD_DIFF = APAPI + "maps/difficulties/{0}/scores?page={1}&size={2}"; //diff_id, page (zero indexed), count
+        public const string APAPI_LEADERBOARD_DIFF = APAPI + "maps/difficulties/{0}/scores?page={1}&size={2}"; // diff_id, page (zero indexed), count
 
         /// <summary>
         /// Retrieves leaderboard scores for a difficulty with a relation filter. Requires authentication.
@@ -160,7 +156,7 @@ namespace AccSaber.API
         /// Format parameters: diff_id, relationType, page (zero-indexed), count.
         /// RelationType examples: "outgoing", "incoming".
         /// </remarks>
-        public const string APAPI_LEADERBOARD_DIFF_RELATION = APAPI + "maps/difficulties/{0}/scores?relation={1}&page={2}&size={3}"; //[REQUIRES AUTH] diff_id, RelationType, page (zero indexed), count
+        public const string APAPI_LEADERBOARD_DIFF_RELATION = APAPI + "maps/difficulties/{0}/scores?relation={1}&page={2}&size={3}"; // [REQUIRES AUTH] diff_id, RelationType, page (zero indexed), count
 
         /// <summary>
         /// Retrieves leaderboard scores for a difficulty filtered by country.
@@ -168,8 +164,7 @@ namespace AccSaber.API
         /// <remarks>
         /// Format parameters: diff_id, country, page (zero-indexed), count.
         /// </remarks>
-        public const string APAPI_LEADERBOARD_DIFF_COUNTRY = APAPI + "maps/difficulties/{0}/scores?country={1}&page={2}&size={3}"; //diff_id, country, page (zero indexed), count
-
+        public const string APAPI_LEADERBOARD_DIFF_COUNTRY = APAPI + "maps/difficulties/{0}/scores?country={1}&page={2}&size={3}"; // diff_id, country, page (zero indexed), count
 
         /// <summary>
         /// Retrieves leaderboard of a category (paged).
@@ -177,7 +172,7 @@ namespace AccSaber.API
         /// <remarks>
         /// Format parameters: category_id, page (zero-indexed).
         /// </remarks>
-        public const string APAPI_LEADERBOARD_CATEGORY = APAPI + "leaderboards/{0}?page={1}&size=5"; //category_id, page
+        public const string APAPI_LEADERBOARD_CATEGORY = APAPI + "leaderboards/{0}?page={1}&size=5"; // category_id, page
 
         /// <summary>
         /// Retrieves a user's milestones (paged).
@@ -185,10 +180,9 @@ namespace AccSaber.API
         /// <remarks>
         /// Format parameters: user_id, page, size.
         /// </remarks>
-        public const string APAPI_MILESTONE = APAPI + "users/{0}/milestones?page={1}&size={2}"; //user_id, page, size
+        public const string APAPI_MILESTONE = APAPI + "users/{0}/milestones?page={1}&size={2}"; // user_id, page, size
 
         public const string APAPI_MILESTONE_ID = APAPI + "milestones/{0}"; // milestone_id
-
 
         /// <summary>
         /// Retrieves milestones a user has completed.
@@ -196,7 +190,7 @@ namespace AccSaber.API
         /// <remarks>
         /// Format parameters: user_id.
         /// </remarks>
-        public const string APAPI_MILESTONE_COMPLETE = APAPI + "users/{0}/milestones/completed"; //user_id
+        public const string APAPI_MILESTONE_COMPLETE = APAPI + "users/{0}/milestones/completed"; // user_id
 
         /// <summary>
         /// Retrieves milestones a user has not completed.
@@ -204,7 +198,7 @@ namespace AccSaber.API
         /// <remarks>
         /// Format parameters: user_id.
         /// </remarks>
-        public const string APAPI_MILESTONE_INCOMPLETE = APAPI + "users/{0}/milestones/uncompleted"; //user_id
+        public const string APAPI_MILESTONE_INCOMPLETE = APAPI + "users/{0}/milestones/uncompleted"; // user_id
 
         /// <summary>
         /// Represents the API endpoint URL for retrieving open clan wars with a specified clan ID.
@@ -229,7 +223,7 @@ namespace AccSaber.API
         /// Gets the scores for a specific clan war and difficulty.
         /// </summary>
         /// <remarks>
-        /// params: diff_id, war_id, page, size 
+        /// params: diff_id, war_id, page, size
         /// example url: https://api.accsaber.com/v1/maps/difficulties/6f5caa7e-d799-4fea-82f1-7a60ac8732d3/scores?warId=eb5fc0d5-d0c4-4b1d-a545-f91e2bb6b38c&page=0&size=10
         /// </remarks>
         public const string APAPI_CLAN_WAR_SCORES = APAPI + "maps/difficulties/{0}/scores?warId={1}&page={2}&size={3}"; // diff_id, war_id, page, size
@@ -252,14 +246,14 @@ namespace AccSaber.API
         /// <remarks>
         /// Format parameters: pool.
         /// </remarks>
-        public const string APAPI_MISSIONS_POOL = APAPI + "users/me/missions?pool={1}"; //pool
+        public const string APAPI_MISSIONS_POOL = APAPI + "users/me/missions?pool={1}"; // pool
 
         public const string APAPI_CLAN_MISSIONS = APAPI + "clans/{0}/missions"; // clan_id
 
         /// <summary>
         /// Retrieves all news entries.
         /// </summary>
-        public const string APAPI_NEWS = APAPI + "news"; //no params
+        public const string APAPI_NEWS = APAPI + "news"; // no params
 
         /// <summary>
         /// Retrieves specified news entries.
@@ -267,12 +261,12 @@ namespace AccSaber.API
         /// <remarks>
         /// Format parameters: type.
         /// </remarks>
-        public const string APAPI_NEWS_TYPE = APAPI + "news?type={0}"; //type
+        public const string APAPI_NEWS_TYPE = APAPI + "news?type={0}"; // type
 
         /// <summary>
         /// Retrieves all campaign entries.
         /// </summary>
-        public const string APAPI_CAMPAIGNS_ALL = APAPI + "campaigns?size=1000"; //no params
+        public const string APAPI_CAMPAIGNS_ALL = APAPI + "campaigns?size=1000"; // no params
 
         /// <summary>
         /// Retrieves specified campaign entries.
@@ -287,7 +281,6 @@ namespace AccSaber.API
         /// Format parameters: status, page, size.
         /// </remarks>
         public const string APAPI_CAMPAIGNS_STATUS = APAPI + "campaigns?status={0}&page={1}&size={2}";
-
 
         /// <summary>
         /// Retrieves players active entries.
@@ -312,15 +305,14 @@ namespace AccSaber.API
         /// <remarks>
         /// Format parameters: campaign_id.
         /// </remarks>
-        public const string APAPI_CAMPAIGN = APAPI + "campaigns/{0}"; //campaign_id
+        public const string APAPI_CAMPAIGN = APAPI + "campaigns/{0}"; // campaign_id
 
-        public const string APAPI_CAMPAIGN_PROGRESS = APAPI + "campaigns/{0}/me/progress"; //campaign_id
-
+        public const string APAPI_CAMPAIGN_PROGRESS = APAPI + "campaigns/{0}/me/progress"; // campaign_id
 
         /// <summary>
         /// Retrieves all live event entries.
         /// </summary>
-        public const string APAPI_EVENTS_LIVE = APAPI + "events?state=live"; //no params
+        public const string APAPI_EVENTS_LIVE = APAPI + "events?state=live"; // no params
 
         /// <summary>
         /// Retrieves specified event.
@@ -328,11 +320,11 @@ namespace AccSaber.API
         /// <remarks>
         /// Format parameters: event_id.
         /// </remarks>
-        public const string APAPI_EVENT = APAPI + "events/{0}"; //event_id
+        public const string APAPI_EVENT = APAPI + "events/{0}"; // event_id
 
-        public const string APAPI_EVENT_MISSIONS_ME = APAPI + "events/{0}/missions/me"; //event_id
+        public const string APAPI_EVENT_MISSIONS_ME = APAPI + "events/{0}/missions/me"; // event_id
 
-        public const string APAPI_EVENT_ME = APAPI + "events/{0}/me"; //event_id
+        public const string APAPI_EVENT_ME = APAPI + "events/{0}/me"; // event_id
 
         /// <summary>
         /// Activates specified event.

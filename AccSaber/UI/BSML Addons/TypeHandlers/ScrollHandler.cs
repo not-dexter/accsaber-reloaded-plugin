@@ -16,6 +16,7 @@ namespace AccSaber.UI.BSML_Addons.TypeHandlers
             { "contentWidth", ["content-width"] },
             { "contentHeight", ["content-height"] },
         };
+
         public override void HandleType(BSMLParser.ComponentTypeWithData componentType, BSMLParserParams parserParams)
         {
             Dictionary<string, string> componentData = componentType.Data();
@@ -24,14 +25,17 @@ namespace AccSaber.UI.BSML_Addons.TypeHandlers
             {
                 SetViewportWidth(scrollComponent, vw);
             }
+
             if (componentData.TryGetValue("viewportHeight", out string viewportHeight) && float.TryParse(viewportHeight, out float vh))
             {
                 SetViewportHeight(scrollComponent, vh);
             }
+
             if (componentData.TryGetValue("contentWidth", out string contentWidth) && float.TryParse(contentWidth, out float cw))
             {
                 SetContentWidth(scrollComponent, cw);
             }
+
             if (componentData.TryGetValue("contentHeight", out string contentHeight) && float.TryParse(contentHeight, out float ch))
             {
                 SetContentHeight(scrollComponent, ch);
@@ -39,8 +43,11 @@ namespace AccSaber.UI.BSML_Addons.TypeHandlers
         }
 
         protected abstract void SetViewportWidth(T scrollComponent, float width);
+
         protected abstract void SetViewportHeight(T scrollComponent, float height);
+
         protected abstract void SetContentWidth(T scrollComponent, float width);
+
         protected abstract void SetContentHeight(T scrollComponent, float height);
     }
 }

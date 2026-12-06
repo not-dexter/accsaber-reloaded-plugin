@@ -100,6 +100,7 @@ namespace AccSaber.Utils.Misc
             }
         }
     }
+
     public sealed class Requester<T>(Func<T, bool> fulfiller, MonoBehaviour host)
     {
         private readonly Func<T, bool> fulfiller = fulfiller;

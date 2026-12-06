@@ -33,7 +33,9 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
         private IEnumerator? _updateTimeRoutine;
         private CancellationTokenSource? TimeUpdaterCanceller = null;
+
         public event Action? OnTimerUpdate;
+
         public event Action? OnDailyRefresh;
 
         private bool _parsed;
@@ -62,7 +64,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
             if (firstActivation)
             {
-                //fix some elements being out of bounds and impossible to interact with
+                // fix some elements being out of bounds and impossible to interact with
                 RectTransform rectTransform = GetComponent<RectTransform>();
                 rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
                 rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
@@ -89,6 +91,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [Inject] private readonly SerializationHandler _serialHandler = null!;
 
         private List<AccSaberMilestone> _milestones = null!;
+
         private AccSaberEventResponse? CurrentEvent => _serialHandler.CurrentEvent;
 
         [UIObject("container")]
@@ -136,18 +139,17 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [UIValue("container-width")]
         private float ContainerWidth => CurrentTab == CategoryTab.Missions ? 135f : 120f;
 
-
         private enum CategoryTab
         {
             Missions,
             Milestones
         }
+
         private enum MilestoneTab
         {
             Progress,
             Completed
         }
-
 
         [UIAction("#post-parse")]
         private void Parsed()
@@ -231,6 +233,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         }
 
         private static readonly Regex ApRegex = new(@"(?<=\W|^)[Aa][Pp](?=\W|$)");
+
         public void PopupSuccess(object cellObj)
         {
             if (cellObj is not MilestoneCell cell)
@@ -266,7 +269,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                 _ = levelUtils.LoadPlaylist(cell.data.Category, CloseMenu, cell.UpdateStatus);
         }
 
-
         public void UpdateTabs()
         {
             switch (CurrentTab)
@@ -296,6 +298,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             TimeUpdaterCanceller.Dispose();
             TimeUpdaterCanceller = null;
         }
+
         public void UpdateTimer()
         {
             if (TimeUpdaterCanceller is not null)
@@ -303,6 +306,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                 TimeUpdaterCanceller.Cancel();
                 TimeUpdaterCanceller.Dispose();
             }
+
             TimeUpdaterCanceller = new();
 
             CancellationToken ct = TimeUpdaterCanceller.Token;
@@ -378,6 +382,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                 IsLoading = false;
             }
         }
+
         internal class MilestoneCell : Utils.Safety.SafeNotifyPropertyChanged
         {
             public readonly AccSaberMilestone data;
@@ -386,7 +391,9 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             private readonly float progressPercent;
 
             private readonly Color bgColor, rankColor;
+
             private float DisplayableProgress => progressPercent * 100f;
+
             private readonly float Prog, Targ;
             private bool _showStatus;
 
@@ -418,13 +425,16 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                     c.g -= curve;
                     c.b -= curve;
                 }
+
                 bgColor = c;
 
             }
 
             [UIValue(nameof(completed))] private readonly bool completed;
             [UIValue(nameof(notCompleted))] private readonly bool notCompleted;
+
             [UIValue(nameof(Progress))] public string Progress => $"<color={ColorUtils.GetMilestoneRankColor(data.Tier).DimColor(2)}>" + (DisplayableProgress >= 99.99f ? "99.99" : DisplayableProgress.ToString("N2")) + "%</color>";
+
             [UIValue(nameof(ExactProgress))]
             public string ExactProgress
             {
@@ -441,6 +451,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                     return $"<color={ColorUtils.GetMilestoneRankColor(data.Tier).DimColor(6)}>({middle})</color>";
                 }
             }
+
             [UIValue(nameof(Tier))] public string Tier => $"<color={ColorUtils.GetMilestoneRankColor(data.Tier)}>{data.Tier.Capitialize()}</color>";
             [UIValue(nameof(Title))] public string Title => $"{data.Title}";
             [UIValue(nameof(Description))] public string Description => $"<color={ColorUtils.GREY}>{data.Description}</color>";
@@ -459,8 +470,8 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                     NotifyPropertyChanged(nameof(NotShowStatus));
                 }
             }
-            [UIValue(nameof(NotShowStatus))] public bool NotShowStatus => !ShowStatus;
 
+            [UIValue(nameof(NotShowStatus))] public bool NotShowStatus => !ShowStatus;
 
             [UIComponent(nameof(PercentBarTop))] private readonly LayoutElement PercentBarTop = null!;
             [UIComponent(nameof(PercentBarTop))] private readonly ImageView PercentBarTop_image = null!;
@@ -470,7 +481,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             [UIComponent(nameof(cellContainer))] private readonly CustomBackground cellContainer = null!;
 
             [UIComponent(nameof(StatusText))] private readonly TextMeshProUGUI StatusText = null!;
-
 
             [UIValue(nameof(oneXonePic))] public const string oneXonePic = ResourcePaths.PIXEL;
             [UIValue(nameof(bgPath))] public const string bgPath = ResourcePaths.CELL_PIXEL;

@@ -389,7 +389,6 @@ namespace AccSaber.API
             }
         }
 
-
         /// <summary>
         /// Retrieves leaderboard scores for a difficulty, applies the specified filter, and returns
         /// enough matching entries to satisfy the requested count when possible.
@@ -1308,8 +1307,6 @@ namespace AccSaber.API
                 UserInfo.Platform platform = userInfo.platform;
 #endif
 
-
-
                 string token = string.Empty;
                 string provider = string.Empty;
                 switch (platform)
@@ -1392,7 +1389,6 @@ namespace AccSaber.API
             return await tcs.Task;
         }
 #endif
-
 
         private struct ScoreCache
         {

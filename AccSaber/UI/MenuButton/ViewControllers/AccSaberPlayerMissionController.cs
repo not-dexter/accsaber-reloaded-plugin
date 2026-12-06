@@ -110,6 +110,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                 NotifyPropertyChanged();
             }
         } = null!;
+
         [UIValue("weekly-time")]
         private string WeeklyTime
         {
@@ -237,31 +238,39 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
                         await _levelUtils.LoadPlaylist(filename, playlistName, _playlistUtils.GetPlaylistData(batch.Difficulties.Select(diff => diff.DifficultyId)), null, CloseMenu, cell.UpdateStatus);
                     }
+
                     _ = LoadBatch();
                     break;
                 case MissionType.PB_RANKED_BEFORE_N:
                     DateTime before = cell.Data.TargetRankedBefore!.Value;
                     string beforeStr = $"{before.Day}-{before.Month}-{before.Year}";
 
-                    _ = _levelUtils.LoadPlaylist($"accsaber-reloaded-{beforeStr}", $"Maps Ranked Before {beforeStr}",
-                        _playlistUtils.GetPlaylistData(_serialHandler.CachedDifficulties.Where(diff => diff.RankedAt < before && diff.RankedAt != default).Select(diff => diff.DifficultyId)), null,
-                        CloseMenu, cell.UpdateStatus);
+                    _ = _levelUtils.LoadPlaylist(
+                        $"accsaber-reloaded-{beforeStr}",
+                        $"Maps Ranked Before {beforeStr}",
+                        _playlistUtils.GetPlaylistData(_serialHandler.CachedDifficulties.Where(diff => diff.RankedAt < before && diff.RankedAt != default).Select(diff => diff.DifficultyId)),
+                        null,
+                        CloseMenu,
+                        cell.UpdateStatus);
                     break;
-                    //CAMPAIGN_COMPLETE_N (cannot generate a playlist for a campaign)
+                    // CAMPAIGN_COMPLETE_N (cannot generate a playlist for a campaign)
             }
         }
 
         public void HideMissions() => Active = false;
+
         public void ShowMissions()
         {
             Active = true;
             _ = SetMissions(false);
         }
+
         private void ForceShowMissions()
         {
             Active = true;
             _ = SetMissions(true);
         }
+
         private async Task SetMissions(bool forceNewContent)
         {
             AsyncLock.Releaser? locker = await _missionLock.TryLockAsync();
@@ -316,6 +325,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                             _dailyRefreshDate = post.ExpiresAt;
                             setDailyTime = true;
                         }
+
                         if (!setWeeklyTime && post.MissionPool == MissionPool.Weekly)
                         {
                             _weeklyRefreshDate = post.ExpiresAt;
@@ -426,7 +436,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             private readonly string Band = data.Pool switch
             {
                 "community" => $"<color={ColorUtils.TRUE}>Community</color>",
-                _ => ""
+                _ => string.Empty
             };
 
             [UIValue("missionBand")] public string MissionBand => (Data.MissionPool is MissionPool.Community or MissionPool.Event) ? Band : $"<color={color}>{Data.Band.ToString().ToUpper()}</color>";
@@ -445,15 +455,15 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             public string ExtraText = data.Type switch
             {
                 MissionType.SNIPE_PLAYER_ON_MAP => $"<color={ColorUtils.GREY}>(Get <color={ColorUtils.AP}>{data.TargetAp:N2}ap</color> or <color={ColorUtils.GetColor(data.Category)}>{data.TargetAcc:N2}%</color>)</color>",
-                _ => "",
+                _ => string.Empty,
             };
 
             [UIValue("showExtraText")] public bool ShowExtraText => ExtraText.Length > 0;
 
-            [UIValue("missionXP")] public string MissionXP = $"<color={ColorUtils.AP}>+{data.XpReward} XP</color>" + (data.ItemReward is null ? "" : $" <color=#888>|</color> <size=75%><color={ColorUtils.RANK}>1x {data.ItemReward.Name}</color>");
+            [UIValue("missionXP")] public string MissionXP = $"<color={ColorUtils.AP}>+{data.XpReward} XP</color>" + (data.ItemReward is null ? string.Empty : $" <color=#888>|</color> <size=75%><color={ColorUtils.RANK}>1x {data.ItemReward.Name}</color>");
 
             [UIValue("exactProgress")]
-            public string ExactProgress => ShowProgress ? $"<color={ColorUtils.GREY}>({Data.ProgressCount} / {Data.TargetCount ?? Data.TargetXp}{(Data.TargetXp is null ? "" : " XP")})</color>" : "";
+            public string ExactProgress => ShowProgress ? $"<color={ColorUtils.GREY}>({Data.ProgressCount} / {Data.TargetCount ?? Data.TargetXp}{(Data.TargetXp is null ? string.Empty : " XP")})</color>" : string.Empty;
 
             [UIValue(nameof(completed))] private readonly bool completed = data.Completed;
 
@@ -509,8 +519,10 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                     else
                         return 0.01f / target;
                 }
+
                 return 0f;
             }
+
             internal void UpdateStatus(string? text)
             {
                 bool update = text is not null;

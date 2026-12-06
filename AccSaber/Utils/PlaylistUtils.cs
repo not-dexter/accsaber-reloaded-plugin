@@ -101,6 +101,7 @@ namespace AccSaber.Utils
                 Plugin.Log.Error("There was an issue with binding OnPlaylistSelected!\n" + e);
             }
         }
+
         public void Dispose()
         {
             try
@@ -117,9 +118,10 @@ namespace AccSaber.Utils
         }
 
         private static void SetPdvbc(object __instance) => pdvbcInstance = __instance;
+
         private void OnPlaylistSelected(object playlist, object playlistManager)
         {
-            //Plugin.Log.Info("This worked: " + playlist.ToString());
+            // Plugin.Log.Info("This worked: " + playlist.ToString());
             currentPlaylist = playlist;
             currentManagerInstance = playlistManager;
             try
@@ -320,7 +322,7 @@ namespace AccSaber.Utils
                 object managerInstance = playlistLibManagerProperty.GetValue(null);
 
                 object playlist = playlistLibManagerType.GetMethod("CreatePlaylist", BindingFlags.Public | BindingFlags.Instance, null, [typeof(string), typeof(string), typeof(string), typeof(string), typeof(string)], null)
-                    .Invoke(managerInstance, [filename, playlistName, PlaylistAuthor, "", null]);
+                    .Invoke(managerInstance, [filename, playlistName, PlaylistAuthor, string.Empty, null]);
 
                 statusUpdater?.Invoke("Adding...");
 
@@ -353,6 +355,7 @@ namespace AccSaber.Utils
                     statusUpdater?.Invoke(null);
             }
         }
+
         public void RefreshPlaylist(string filename, bool overrideSettings = false)
         {
             if (playlistLib is null)
@@ -388,6 +391,7 @@ namespace AccSaber.Utils
                 Plugin.Log.Error("Issue refreshing the playlists.\n" + e);
             }
         }
+
 #if NEW_VERSION
         public BeatmapLevelPack? GetPlaylistLevelpack(string filename)
 #else
@@ -414,8 +418,8 @@ namespace AccSaber.Utils
 
                 object? playlistWrapper = playlists.FirstOrDefault(list => filename.Equals((string)filenameProperty.GetValue(list)));
 
-                //Plugin.Log.Info("filename = " + filename);
-                //Plugin.Log.Info("playlists = " + string.Join(", ", playlists.Select(list => (string)filenameProperty.GetValue(list))));
+                // Plugin.Log.Info("filename = " + filename);
+                // Plugin.Log.Info("playlists = " + string.Join(", ", playlists.Select(list => (string)filenameProperty.GetValue(list))));
 
                 if (playlistWrapper is null)
                     return null;
@@ -472,6 +476,7 @@ namespace AccSaber.Utils
         }
 
         public readonly record struct PlaylistMapInfo(string Hash, IEnumerable<PlaylistDiffInfo> DiffInfo);
+
         public readonly record struct PlaylistDiffInfo(string Characteristic, BeatmapDifficulty Difficulty);
     }
 }

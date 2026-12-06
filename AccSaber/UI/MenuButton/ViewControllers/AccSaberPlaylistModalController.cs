@@ -50,7 +50,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [UIComponent("batchList")]
         private readonly MyCustomCellListTableData batchList = null!;
 
-
         [UIValue("cellsLoading")]
         private bool CellsLoading
         {
@@ -73,7 +72,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         private bool GoToPlaylist { get; set; }
 
         private Action? CloseMenu => GoToPlaylist ? mainFlowCoordinator.CloseToMainMenu : null;
-
 
         [UIAction("getBatchCells")]
         private async Task<CellPageSource> GetBatchCells(int page, int size)
@@ -154,7 +152,9 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         }
 
         public void Initialize() => mainFlowCoordinator.OnHubDeactivated += Hide;
+
         public void Dispose() => mainFlowCoordinator.OnHubDeactivated -= Hide;
+
         public void Show()
         {
             modal.Show(true);
@@ -162,7 +162,9 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             foreach (BatchCell cell in batchList.Data.Cast<BatchCell>())
                 cell.ShowStatus = false;
         }
+
         private void ShowCategoryModal() => categoryModal.Show(true);
+
         public void Hide(bool animated)
         {
             if (categoryModal.IsShown())
@@ -170,8 +172,8 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             else if (modal.IsShown())
                 modal.Hide(animated);
         }
-        public void Hide() => Hide(false);
 
+        public void Hide() => Hide(false);
 
         private void SetLoading(bool loading)
         {
@@ -181,8 +183,10 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
                 CellsLoading = loading;
             }
+
             mainFlowCoordinator.StartCoroutine(Update());
         }
+
         private Action<string?> GetTextSetter(TextMeshProUGUI text)
         {
             string original = text.text;
@@ -194,6 +198,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                     text.SetText(str);
             };
         }
+
         private void MakePlaylist(APCategory category, TextMeshProUGUI text)
         {
             Action<string?> setter = GetTextSetter(text);
@@ -208,6 +213,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                     break;
             }
         }
+
         private void FinishLoadPlaylist(Task loadPlaylist, Action<string?> textSetter)
         {
             if (GoToPlaylist)
@@ -231,6 +237,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         {
             Categorical, Missing
         }
+
         private sealed class BatchCell(AccSaberBatch data) : Utils.Safety.SafeNotifyPropertyChanged, ICellDataSource
         {
             public string TemplatePath => ResourcePaths.ACC_SABER_PLAYLIST_CELL;
@@ -273,17 +280,14 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             [UIValue("notShowStatus")]
             public bool NotShowStatus => !ShowStatus;
 
-
             [UIValue("grey")]
             private const string Grey = ColorUtils.GREY;
 
             [UIValue("darkGrey")]
             private const string DarkGrey = ColorUtils.GREY_DIM;
 
-
             [UIComponent("statusText")]
             public readonly TextMeshProUGUI StatusText = null!;
-
 
             internal void UpdateStatus(string? str)
             {

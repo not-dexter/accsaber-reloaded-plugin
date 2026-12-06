@@ -18,7 +18,6 @@ namespace AccSaber.Models.CacheModels
         [JsonProperty("difficulties")]
         public virtual List<AccSaberBasicDifficulty> Difficulties { get; set; } = [];
 
-
         [OnDeserialized]
         private void OnDeserialized(StreamingContext context)
         {

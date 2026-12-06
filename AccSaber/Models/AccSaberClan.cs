@@ -103,7 +103,6 @@ namespace AccSaber.Models
                     _warMembers.CacheItemPermanently(warId, players.Content);
             }
 
-
             return warMembers;
         }
     }

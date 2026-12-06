@@ -184,12 +184,14 @@ namespace AccSaber.Utils.Misc
                         expirationDateByDate.Remove(value);
                         expirationDateByKey.Remove(key);
                     }
+
                     return true;
                 }
 
                 return false;
             }
         }
+
         /// <summary>
         /// Remove an item from the cache without returning it.
         /// </summary>
@@ -263,6 +265,7 @@ namespace AccSaber.Utils.Misc
                 return outp.GetEnumerator();
             }
         }
+
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
         bool IDictionary<K, V>.ContainsKey(K key) => ContainsKey(key);

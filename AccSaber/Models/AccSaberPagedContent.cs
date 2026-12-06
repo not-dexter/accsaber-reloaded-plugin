@@ -11,6 +11,7 @@ namespace AccSaber.Models
         [JsonProperty("content")]
         public List<T>? Content { get; set; }
     }
+
     [UsedImplicitly]
     internal class AccSaberPagedContent : IModel
     {

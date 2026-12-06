@@ -60,7 +60,6 @@ namespace AccSaber.Models
         [JsonIgnore]
         public APCategory Category { get; set; }
 
-
         [OnDeserialized]
         private void OnDeserialized(StreamingContext context) => Category = EnumUtils.ReloadedCategoryIdToCategory(CategoryId);
 

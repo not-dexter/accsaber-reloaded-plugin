@@ -23,12 +23,14 @@ namespace AccSaber.Utils.Misc
         private readonly SelectComparer<AccSaberPlayerScore, float> PlayerScoreSorter, APScoreSorter;
 
         private readonly Dictionary<string, CacheInfo> cacheInfos;
+
         public IReadOnlyDictionary<string, CacheInfo> CacheInfos => cacheInfos;
 
         public readonly Task InitTask;
         private readonly object initLock = new();
 
         public int TotalMaps { get; private set; } = -1;
+
         private Dictionary<string, AccSaberBasicMap> cachedMaps = null!;
         private Dictionary<Guid, AccSaberBasicDifficulty> cachedDifficulties = null!;
 
@@ -37,15 +39,17 @@ namespace AccSaber.Utils.Misc
 
         private AccSaberSerializedCache<AccSaberPlayerScore> _playerCache = null!;
         private readonly List<AccSaberPlayerScore>[] playerCategoryScores;
+
         public List<AccSaberPlayerScore> PlayerScores => _playerCache.Content;
+
         public int PlayerScoreLength
         {
             get => _playerCache.MaxLength;
             set => _playerCache.MaxLength = value;
         }
+
         public List<AccSaberPlayerScore>[] CategoryPlayerScores => playerCategoryScores;
         public static DateTime LastScoreTime { get; internal set; } = DateTime.MinValue;
-
 
         private AccSaberSerializedCache<AccSaberMission>? _missions = null;
         private AccSaberSerializedCache<AccSaberEventMe>? _eventMissions = null;
@@ -69,6 +73,7 @@ namespace AccSaber.Utils.Misc
             _missions.MaxLength = newCache.MaxLength;
             _missions.Content = newCache.Content;
         }
+
         public void InvalidateMissionCache() => _missions?.LastUpdated = DateTime.MinValue;
 
         public async Task RevalidateEvents(bool forceRefresh = false)
@@ -86,6 +91,7 @@ namespace AccSaber.Utils.Misc
             _eventMissions.MaxLength = newCache.MaxLength;
             _eventMissions.Content = newCache.Content;
         }
+
         public void InvalidatEventsCache() => _eventMissions?.LastUpdated = DateTime.MinValue;
 
         public SerializationHandler()
@@ -110,6 +116,7 @@ namespace AccSaber.Utils.Misc
 
             playerCategoryScores = new List<AccSaberPlayerScore>[(int)APCategory.Overall];
         }
+
         internal async void SetCacheData(SerializerUtils serializerUtils)
         {
             try
@@ -260,6 +267,7 @@ namespace AccSaber.Utils.Misc
             (AccSaberBasicDifficulty? outp, int _) = await GetDiffByIdAsync(id, 0, printWarning);
             return outp;
         }
+
         public async Task<(AccSaberBasicDifficulty? Diff, int Loads)> GetDiffByIdAsync(Guid id, int loads, bool printWarning = false)
         {
             if (cachedDifficulties.TryGetValue(id, out AccSaberBasicDifficulty diff))
@@ -278,6 +286,7 @@ namespace AccSaber.Utils.Misc
 
             return (cachedDifficulties[fullDiff.DifficultyId], -1);
         }
+
         public AccSaberBasicDifficulty? GetDiffById(Guid id) => cachedDifficulties[id];
 
         public void SetDiffWithId(Guid id, AccSaberBasicDifficulty diff) => cachedDifficulties[id] = diff;
@@ -299,6 +308,7 @@ namespace AccSaber.Utils.Misc
 
             return fullMap;
         }
+
         public async Task<AccSaberBasicMap?> GetMapByMapIdOrSongNameAsync(Guid id, string songName)
         {
             AccSaberBasicMap? map = CachedMaps.FirstOrDefault(map => songName.Equals(map.SongName));
@@ -318,6 +328,7 @@ namespace AccSaber.Utils.Misc
 
             return fullMap;
         }
+
         public async Task<AccSaberBasicMap?> GetMapByDiffIdAsync(Guid id)
         {
             AccSaberBasicDifficulty? diff = await GetDiffByIdAsync(id);
@@ -329,6 +340,7 @@ namespace AccSaber.Utils.Misc
         }
 
         public AccSaberBasicMap? GetMapByHash(string hash) => cachedMaps[hash];
+
         public bool TryGetMapByHash(string hash, out AccSaberBasicMap map) => cachedMaps.TryGetValue(hash, out map);
 
         public AccSaberBasicMap? GetMapByDiffId(Guid id)
@@ -407,6 +419,7 @@ namespace AccSaber.Utils.Misc
             PlayerScores.Clear();
             PlayerScores.AddRange(MiscUtils.MergeSortedLists(PlayerScoreSorter, playerCategoryScores)); // Since all the weights below the score have changed, resort the scores.
         }
+
         public async Task<(AccSaberBasicMap map, AccSaberBasicDifficulty diff)?> GetMapWithDifficulty(Guid difficultyId)
         {
             AccSaberBasicDifficulty? diff = await GetDiffByIdAsync(difficultyId);
@@ -436,6 +449,7 @@ namespace AccSaber.Utils.Misc
 
             return TotalMaps == mapCount;
         }
+
         private async Task<AccSaberSerializedCache> LoadMapCache()
         {
             List<AccSaberBasicMap> maps = await api.LoadAllBasicDiffs();
@@ -473,6 +487,7 @@ namespace AccSaber.Utils.Misc
                         valid = false;
                         break;
                     }
+
                     currentWeightAP = score.WeightedAp;
                 }
             }
@@ -482,6 +497,7 @@ namespace AccSaber.Utils.Misc
 
             return valid;
         }
+
         private async Task<AccSaberSerializedCache> LoadPlayerScoreCache()
         {
             List<AccSaberPlayerScore> scores = [.. (await api.LoadAllPlayerScores()).Select(score => new AccSaberPlayerScore(score))];
@@ -490,12 +506,13 @@ namespace AccSaber.Utils.Misc
             {
                 LastUpdated = DateTime.UtcNow,
                 MaxLength = scores.Count,
-                ExtraData = [new int[3] { 0, 0, 0 }], //Note: The length is based off of the number of categories currently used.
+                ExtraData = [new int[3] { 0, 0, 0 }], // Note: The length is based off of the number of categories currently used.
                 Content = scores
             };
         }
 
         private async Task<bool> ValidateMissionCache(AccSaberSerializedCache cache) => cache.LastUpdated > DateTime.UtcNow;
+
         private async Task<AccSaberSerializedCache> LoadMissionCache()
         {
             await playerInfo.LoadTask;
@@ -525,6 +542,7 @@ namespace AccSaber.Utils.Misc
         }
 
         private async Task<bool> ValidateEventsCache(AccSaberSerializedCache cache) => cache.LastUpdated > DateTime.UtcNow;
+
         private async Task<AccSaberSerializedCache> LoadEventsCache()
         {
             AccSaberEventResponse? currentEvent = await LoadCurrentEvent();
@@ -563,6 +581,7 @@ namespace AccSaber.Utils.Misc
                 LastUpdated = DateTime.MinValue
             };
         }
+
         private async Task<AccSaberEventResponse?> LoadCurrentEvent()
         {
             List<AccSaberEvent>? liveEvents = await APIHandler.CallAPI_Json<List<AccSaberEvent>>(HelpfulPaths.APAPI_EVENTS_LIVE, AccsaberAPI.Throttler);
@@ -583,7 +602,8 @@ namespace AccSaber.Utils.Misc
             return CurrentEvent;
         }
 
-        public record struct CacheInfo(Type CacheType,
+        public record struct CacheInfo(
+            Type CacheType,
             Func<AccSaberSerializedCache, Task<bool>> Validate,
             Func<Task<AccSaberSerializedCache>>? Load);
     }

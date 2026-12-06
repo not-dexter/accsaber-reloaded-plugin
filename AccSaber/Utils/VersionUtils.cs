@@ -10,7 +10,6 @@ using HMUI;
 using UnityEngine;
 using UnityEngine.UI;
 
-
 #if V41
 using OculusStudios.Platform.Core;
 using System;
@@ -41,28 +40,44 @@ namespace AccSaber.Utils
         }
 #else
         public static async Task<UserInfo> GetUserInfo(this IPlatformUserModel model) => await model.GetUserInfo(default);
+
 #endif
         public static Color ColorWithAlpha(this Color c, float alpha) => new(c.r, c.g, c.b, alpha);
+
         #endregion
 #if V41
         public static Task<Sprite> LoadSpriteAsync(string path) => Utilities.LoadSpriteAsync(Utilities.GetResourceAsync(Assembly.GetExecutingAssembly(), path).GetAwaiter().GetResult());
 #else
         public static Task<Sprite> LoadSpriteAsync(string path) => Utilities.LoadSpriteAsync(Utilities.GetResource(Assembly.GetExecutingAssembly(), path));
+
 #endif
         public static Task<Sprite> LoadSpriteAsync(byte[] data, float PixelsPerUnit = 100) => Utilities.LoadSpriteAsync(data, PixelsPerUnit);
+
         public static Task<Texture2D> LoadImageAsync(byte[] data) => Utilities.LoadImageAsync(data, makeNoLongerReadable: false);
+
         public static IList Data(this CustomCellListTableData ccltd) => ccltd.Data;
+
         public static TableView TableView(this CustomCellListTableData ccltd) => ccltd.TableView;
+
         public static ScrollView ScrollView(this ScrollViewContent svc) => svc.ScrollView;
+
         public static Image Background(this Backgroundable bg) => bg.Background;
+
         public static Image Image(this ButtonIconImage bii) => bii.Image;
+
         public static GameObject Handle(this FloatingScreen screen) => screen.Handle;
+
         public static Component Component(this BSMLParser.ComponentTypeWithData ctwd) => ctwd.Component;
+
         public static Dictionary<string, string> Data(this BSMLParser.ComponentTypeWithData ctwd) => ctwd.Data;
+
         public static Dictionary<string, BSMLValue> Values(this BSMLParserParams _params) => _params.Values;
+
         public static Dictionary<string, BSMLAction> Actions(this BSMLParserParams _params) => _params.Actions;
+
         public static BSMLParser BSMLParser_Instance => BSMLParser.Instance;
         public static MenuButtons MenuButtons_Instance => MenuButtons.Instance;
+
 #else
         #region Lower Version Only
 #pragma warning disable IDE0060
@@ -113,6 +128,7 @@ namespace AccSaber.Utils
 #endif
 
         public static BSMLParserParams Parse(string resourcePath, Component parent, object controller) => Parse(resourcePath, parent.gameObject, controller);
+
         public static BSMLParserParams Parse(string resourcePath, GameObject parent, object controller) =>
             BSMLParser_Instance.Parse(Utilities.GetResourceContent(Assembly.GetExecutingAssembly(), resourcePath), parent, controller);
     }

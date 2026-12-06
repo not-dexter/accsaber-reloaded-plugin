@@ -18,7 +18,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [UIComponent(nameof(modal))]
         private readonly ModalView modal = null!;
 
-
         [UIValue(nameof(OverridePlaylists))]
         private bool OverridePlaylists
         {
@@ -47,7 +46,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             }
         }
 
-
         [UIAction("#post-parse")]
         private void PostParse()
         {
@@ -67,9 +65,11 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
             modal.Show(true, true);
         }
+
         public void Hide() => modal?.Hide(false);
 
         public void Initialize() => mainFlowCoordinator.OnHubDeactivated += Hide;
+
         public void Dispose() => mainFlowCoordinator.OnHubDeactivated -= Hide;
     }
 }

@@ -51,7 +51,6 @@ namespace AccSaber.Utils
         public const string RELATIONS_ACC = "#674F354F";
         public const string RELATIONS_TARGETED = TARGETED + "4F";
 
-
         public const string DEFAULT_COLOR = "#000f";
 
         public static string GetTitleColor(string title) => title switch

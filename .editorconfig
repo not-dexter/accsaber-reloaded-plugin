@@ -13,38 +13,59 @@ trim_trailing_whitespace = true
 
 # StyleCop Settings
 
-# SA1101: Prefix local calls with 'this.'
-dotnet_diagnostic.SA1101.severity = none
+# Disable all StyleCop rule categories by default
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.SpecialRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.SpacingRules.severity = warning
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.ReadabilityRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.OrderingRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.NamingRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.MaintainabilityRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.LayoutRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.DocumentationRules.severity = none
 
-# SA1200: Using directives should be placed correctly
-dotnet_diagnostic.SA1200.severity = none
+# Readability Rules
 
-# SA1309: Field names should not begin/contain with underscore
-dotnet_diagnostic.SA1309.severity = none
-dotnet_diagnostic.SA1310.severity = none
-
-# SA1600 - SA1633: Mandatory XML documentation & file copyright headers
-dotnet_diagnostic.SA1600.severity = none
-dotnet_diagnostic.SA1601.severity = none
-dotnet_diagnostic.SA1602.severity = none
-dotnet_diagnostic.SA1633.severity = none
+# SA1108 /  SA1109: Block statements should not contain embedded comments or regions
+dotnet_diagnostic.SA1108.severity = warning
+dotnet_diagnostic.SA1109.severity = warning
 
 # SA1116 / SA1117: Clean multi-line parameter formatting
 dotnet_diagnostic.SA1116.severity = warning
 dotnet_diagnostic.SA1117.severity = warning
 
-# SA1201 / SA1202: Elements ordered by access (public before private) and kind
-dotnet_diagnostic.SA1201.severity = warning
-dotnet_diagnostic.SA1202.severity = none
+# SA1122: Use string.Empty for empty strings
+dotnet_diagnostic.SA1122.severity = warning
+
+# SA1125: Use shorthand for nullable types
+dotnet_diagnostic.SA1125.severity = warning
+
+# SA1130: Use lambda syntax
+dotnet_diagnostic.SA1130.severity = warning
+
+# SA1131: Use readable conditions
+dotnet_diagnostic.SA1131.severity = warning
+
+# SA1139: Use literal suffix notation instead of casting
+dotnet_diagnostic.SA1139.severity = warning
+
+# SA1141: Use tuple syntax
+dotnet_diagnostic.SA1141.severity = warning
+
+# SA1144: Zero-width characters in literals must be escaped
+dotnet_diagnostic.SA1144.severity = warning
+
+# SA1145: Do not use assignment as condition
+dotnet_diagnostic.SA1145.severity = warning
+
+# Maintainability Rules
 
 # SA1400: Access modifier should be declared explicitly
 dotnet_diagnostic.SA1400.severity = warning
 
-# SA1507: Code should not contain multiple blank lines in a row
-dotnet_diagnostic.SA1507.severity = none
+# Layout Rules
 
-# SA1314: Type parameter names should begin with T
-dotnet_diagnostic.SA1314.severity = none
+# SA1507: Code should not contain multiple blank lines in a row
+dotnet_diagnostic.SA1507.severity = warning
 
 # Enforce blank line after if statements
 dotnet_diagnostic.SA1513.severity = warning

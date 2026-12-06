@@ -24,9 +24,11 @@ namespace AccSaber.UI.ViewControllers
         private readonly BSMLParserParams _parserParams = null!;
 
         public event PropertyChangedEventHandler? PropertyChanged;
+
         public event Action? OnCombineRelations;
 
         [Inject] private readonly PluginConfig PC = null!;
+
         private void Parse(Transform parentTransform)
         {
             if (!_parsed)
@@ -46,6 +48,7 @@ namespace AccSaber.UI.ViewControllers
         {
             get => PC.ShowCombo; set => PC.ShowCombo = value;
         }
+
         [UIValue("ShowStreak")]
         public bool ShowStreak
         {
@@ -68,12 +71,12 @@ namespace AccSaber.UI.ViewControllers
         {
             get => PC.AccDecimals; set => PC.AccDecimals = value;
         }
+
         [UIValue("TimePlaces")]
         public int TimePlaces
         {
             get => PC.TimePlaces; set => PC.TimePlaces = value;
         }
-
 
         [UIValue("DisablePopups")]
         public bool DisablePopups
@@ -111,6 +114,7 @@ namespace AccSaber.UI.ViewControllers
         }
 
         public void Initialize() => PC.PropertyChanged += PluginConfigUpdated;
+
         public void Dispose() => PC.PropertyChanged -= PluginConfigUpdated;
 
         private void PluginConfigUpdated(object sender, PropertyChangedEventArgs args)

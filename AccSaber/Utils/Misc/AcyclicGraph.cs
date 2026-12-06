@@ -47,6 +47,7 @@ namespace AccSaber.Utils.Misc
             nodeIdToNode = [with(nodeIdToNodeInfo.Count)];
             Tails = PopulateGraph(lastNodes, nodeIdToNodeInfo);
         }
+
         public AcyclicGraph(IEnumerable<INode<T>> nodes) : this([.. nodes]) { }
 
         private IReadOnlyCollection<Node> PopulateGraph(List<T> tailIds, Dictionary<T, INode<T>> nodeIdToNodeInfo)
@@ -99,6 +100,7 @@ namespace AccSaber.Utils.Misc
 
             return [.. tailIds.Select(id => nodeIdToNode.TryGetValue(id, out Node n) ? n : throw new Exception("Not all tail nodes were processed!"))];
         }
+
         private Node CreateNode(T id, Dictionary<T, List<T>> nodeNextNodes, Dictionary<T, List<T>> nodeAffectedNodes, Dictionary<T, INode<T>> nodeIdToNodeInfo, int depth)
         {
             if (nodeIdToNode.TryGetValue(id, out Node outp))
@@ -120,6 +122,7 @@ namespace AccSaber.Utils.Misc
             nodeIdToNode.Add(id, outp);
             return outp;
         }
+
         private static bool ValidateNoCyclesFromTail(T tailId, Dictionary<T, INode<T>> nodeIdToNodeInfo)
         {
             Dictionary<T, VisitState> states = [];
@@ -177,11 +180,13 @@ namespace AccSaber.Utils.Misc
 
         public record Node(INode<T> Current, IReadOnlyCollection<Node> NextNodes, IReadOnlyCollection<T> AffectedIdsOnUpdate, int DistanceToHead);
     }
+
     public interface INode<T> where T : notnull, IEquatable<T>
     {
         public T Id { get; }
         public IReadOnlyCollection<T> InwardArrows { get; }
     }
+
     public interface INodeAffected<T> : INode<T> where T : notnull, IEquatable<T>
     {
         public IReadOnlyCollection<T> AffectedByIds { get; }

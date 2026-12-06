@@ -29,7 +29,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [UIParams]
         private readonly BSMLParserParams _parserParams = null!;
 
-
         [UIValue("news-title")]
         private string Title
         {
@@ -40,7 +39,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                 NotifyPropertyChanged(nameof(Title));
             }
         }
-
 
         [UIValue("news-content")]
         private string Content
@@ -67,6 +65,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             _modalView.transform.SetParent(parentTransform.transform);
             Accessors.ViewValidAccessor(ref _modalView) = false;
         }
+
         public void ShowModal(Transform parentTransform, MonoBehaviour host, AccSaberNewsEntry post)
         {
             Parse(parentTransform);
@@ -81,8 +80,10 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                 _parserParams.EmitEvent("close-modal");
                 _parserParams.EmitEvent("open-modal");
             }
+
             _host.StartCoroutine(Show());
         }
+
         [UIAction("hide-modal")]
         private void HideModal()
         {
@@ -94,6 +95,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             _parserParams.EmitEvent("close-modal");
             OnModalClosed();
         }
+
         public void ForceCloseModal()
         {
             if (!_parsed || !_modalView.isActiveAndEnabled)

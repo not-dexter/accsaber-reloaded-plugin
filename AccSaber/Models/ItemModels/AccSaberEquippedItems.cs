@@ -50,6 +50,7 @@ namespace AccSaber.Models.ItemModels
 
             return outp;
         }
+
         public Coroutine Set(MonoBehaviour host, Image borderImage)
         {
             void Setter(AccSaberFillState model)
@@ -60,10 +61,13 @@ namespace AccSaber.Models.ItemModels
                     ApplyGradient(borderImage, model.GetGradient(), angle: model.GradientRotation);
             }
 
-            return host.StartCoroutine(SetValueUsingStates(Setter,
+            return host.StartCoroutine(SetValueUsingStates(
+                Setter,
                 (model, degree) => ApplyGradient(borderImage, model.GetGradient(), angle: degree),
-                ProfileBorderColor.Item.Value.States, Title.Item.Value.DurationMs / 1000f));
+                ProfileBorderColor.Item.Value.States,
+                Title.Item.Value.DurationMs / 1000f));
         }
+
         public Coroutine Set(MonoBehaviour host, params IEnumerable<Image> images)
         {
             void Setter(AccSaberFillState model)
@@ -74,10 +78,13 @@ namespace AccSaber.Models.ItemModels
                     ApplyGradient(images, model.GetGradient(), angle: model.GradientRotation);
             }
 
-            return host.StartCoroutine(SetValueUsingStates(Setter,
+            return host.StartCoroutine(SetValueUsingStates(
+                Setter,
                 (model, degree) => ApplyGradient(images, model.GetGradient(), angle: degree),
-                ProfileBorderColor.Item.Value.States, Title.Item.Value.DurationMs / 1000f));
+                ProfileBorderColor.Item.Value.States,
+                Title.Item.Value.DurationMs / 1000f));
         }
+
         public static IEnumerator DoGlisten(AccSaberItemGlisten glisten, TextMeshProUGUI text)
         {
             text.ForceMeshUpdate();
@@ -91,7 +98,7 @@ namespace AccSaber.Models.ItemModels
             Color32[] buffer = new Color32[4];
             Color highlight = glisten.Color.Color();
 
-            //yield return fullDelay;
+            // yield return fullDelay;
 
             while (true)
             {
@@ -134,6 +141,7 @@ namespace AccSaber.Models.ItemModels
                 yield return fullDelay;
             }
         }
+
         public static IEnumerator SetValueUsingStates<T>(Action<T> setter, Action<T, float>? rotator, IEnumerable<T> states, float delayTime = 1f) where T : ItemStateModel<T>
         {
             WaitForSeconds delay = new(delayTime);
@@ -209,6 +217,7 @@ namespace AccSaber.Models.ItemModels
                 yield return delay;
             }
         }
+
         public static Texture2D CreateGradientTexture(Gradient gradient, int width = 128, int height = 128, float degrees = 0f)
         {
             Texture2D texture = new(width, height)
@@ -246,6 +255,7 @@ namespace AccSaber.Models.ItemModels
             texture.Apply();
             return texture;
         }
+
         public static Texture2D CreateRadialGradientTexture(Gradient gradient, int size = 128, Vector2? centerOverride = null)
         {
             Texture2D tex = new(size, size, TextureFormat.RGBA32, false)
@@ -284,10 +294,13 @@ namespace AccSaber.Models.ItemModels
             tex.Apply();
             return tex;
         }
+
         public static Sprite GetGradientSprite(Gradient gradient, int width = 128, int height = 128, float angle = 0f) =>
             GetGradientSprite(gradient, (grad, ang) => CreateGradientTexture(grad, width, height, ang), angle);
+
         public static Sprite GetGradientSprite(Gradient gradient, int size = 128) =>
             GetGradientSprite(gradient, (grad, ang) => CreateRadialGradientTexture(grad, size));
+
         public static Sprite GetGradientSprite(Gradient gradient, Func<Gradient, float, Texture2D> textureGenerator, float angle = 0f)
         {
             if (angle < 0f)
@@ -310,10 +323,13 @@ namespace AccSaber.Models.ItemModels
 
             return outp;
         }
+
         public static void ApplyGradient(Image image, Gradient gradient, int width = 128, int height = 128, float angle = 0f) =>
             image.sprite = GetGradientSprite(gradient, width, height, angle);
+
         public static void ApplyRadialGradient(Image image, Gradient gradient, int size = 128) =>
             image.sprite = GetGradientSprite(gradient, size);
+
         public static void ApplyGradient(IEnumerable<Image> images, Gradient gradient, int width = 128, int height = 128, float angle = 0f)
         {
             Sprite sprite = GetGradientSprite(gradient, width, height, angle);
@@ -321,6 +337,7 @@ namespace AccSaber.Models.ItemModels
             foreach (Image image in images)
                 image.sprite = sprite;
         }
+
         public static void ApplyRadialGradient(IEnumerable<Image> images, Gradient gradient, int size = 128)
         {
             Sprite sprite = GetGradientSprite(gradient, size);
