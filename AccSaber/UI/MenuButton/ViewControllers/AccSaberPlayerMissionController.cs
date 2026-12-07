@@ -13,7 +13,6 @@ using AccSaber.Utils.Misc;
 using AccSaber.Utils.Safety;
 using AccsaberLeaderboard.UI.BSML_Addons.Components;
 using BeatSaberMarkupLanguage.Attributes;
-using BeatSaberMarkupLanguage.Components;
 using HMUI;
 using TMPro;
 using UnityEngine;
@@ -50,8 +49,8 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             }
         } = false;
 
-        [UIComponent("container")]
-        private readonly Backgroundable _container = null!;
+        [UIObject("container")]
+        private readonly GameObject _container = null!;
 
         [UIComponent("daily-list")]
         private readonly MyCustomCellListTableData _dailyList = null!;

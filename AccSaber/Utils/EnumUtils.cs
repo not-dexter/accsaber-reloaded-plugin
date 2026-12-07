@@ -74,7 +74,8 @@ namespace AccSaber.Utils
         AP_GAIN_OVERALL,
         BATCH_PLAY_N,
         PB_RANKED_BEFORE_N,
-        CAMPAIGN_COMPLETE_N
+        CAMPAIGN_COMPLETE_N,
+        MISSIONS_COMPLETE_N
     }
 
     // From: https://github.com/accsaber/accsaber-reloaded-backend/blob/main/src/main/java/com/accsaber/backend/model/entity/mission/MissionStatus.java
@@ -156,7 +157,7 @@ namespace AccSaber.Utils
             _ => null
         };
 
-        public static int FromDiff(BeatmapDifficulty diff) => (int)diff * 2 + 1;
+        public static int FromDiff(BeatmapDifficulty diff) => ((int)diff * 2) + 1;
 
         public static BeatmapDifficulty ToDiff(int diffNum) => (BeatmapDifficulty)((diffNum - 1) / 2);
 

@@ -10,7 +10,7 @@ using static AccSaber.API.AccsaberAPI;
 
 namespace AccSaber.Utils.Misc
 {
-    public sealed class PlayerSocialLife : IInitializable// , IDisposable
+    public sealed class PlayerSocialLife : IInitializable
     {
         [Inject] private readonly AccsaberAPI api = null!;
 
@@ -20,8 +20,6 @@ namespace AccSaber.Utils.Misc
         private readonly object loadLockObj = new();
         private readonly AsyncLock changeRelationLock = new();
         private Task? loadTask = null;
-
-        public Task LoadTask => LoadInfo();
 
         private bool allowLoad = true;
 
@@ -33,15 +31,20 @@ namespace AccSaber.Utils.Misc
 
         private Dictionary<RelationType, Dictionary<string, Guid>> UserIdToRelationId = [];
 
+        private Dictionary<LeaderboardDisplayType, DateTime> LastUpdated = [];
+
         private bool exposeFollowed = false, exposeRivals = false;
+
+        internal IReadOnlyCollection<string>? PlayerRivalIDs_Internal => PlayerRivals;
+        internal IReadOnlyCollection<string>? PlayerFollowedIDs_Internal => PlayerFollowed;
 
         internal AuthInfo? AuthInfo { get; private set; }
 
+        public Task LoadTask => LoadInfo();
+
         public string? PlayerID { get; private set; } = null;
         public IReadOnlyCollection<string>? PlayerRivalIDs => exposeRivals ? PlayerRivals : null;
-        internal IReadOnlyCollection<string>? PlayerRivalIDs_Internal => PlayerRivals;
         public IReadOnlyCollection<string>? PlayerFollowedIDs => exposeFollowed ? PlayerFollowed : null;
-        internal IReadOnlyCollection<string>? PlayerFollowedIDs_Internal => PlayerFollowed;
         public IReadOnlyCollection<string>? PlayerRelationIDs => PlayerRelations;
 
         public IReadOnlyCollection<string>? GetIds(LeaderboardDisplayType displayType) => displayType switch
@@ -75,8 +78,13 @@ namespace AccSaber.Utils.Misc
                     return false;
 
                 set.Add(id);
+                LastUpdated[displayType] = DateTime.UtcNow;
+
                 if (displayType != LeaderboardDisplayType.Relations)
+                {
                     PlayerRelations!.Add(id);
+                    LastUpdated[LeaderboardDisplayType.Relations] = DateTime.UtcNow;
+                }
 
                 RelationType rt = displayType.Convert();
 
@@ -103,8 +111,13 @@ namespace AccSaber.Utils.Misc
                     return false;
 
                 set.Remove(id);
+                LastUpdated[displayType] = DateTime.UtcNow;
+
                 if (displayType != LeaderboardDisplayType.Relations)
+                {
                     PlayerRelations!.Remove(id);
+                    LastUpdated[LeaderboardDisplayType.Relations] = DateTime.UtcNow;
+                }
 
                 RelationType rt = displayType.Convert();
 
@@ -120,6 +133,16 @@ namespace AccSaber.Utils.Misc
 
                 return success;
             }
+        }
+
+        public DateTime GetLastUpdated(LeaderboardDisplayType type) => LastUpdated.TryGetValue(type, out DateTime lastUpdated) ? lastUpdated : default;
+
+        public async Task<DateTime> GetLastUpdatedAsync(LeaderboardDisplayType type)
+        {
+            AsyncLock.Releaser locker = await changeRelationLock.LockAsync();
+
+            using (locker)
+                return LastUpdated.TryGetValue(type, out DateTime lastUpdated) ? lastUpdated : default;
         }
 
         public async Task LoadInfo()
@@ -193,6 +216,11 @@ namespace AccSaber.Utils.Misc
             PlayerBlocked = blocked;
             PlayerRelations = playerRelations;
             PlayerID = mainUserId;
+
+            LastUpdated.Add(LeaderboardDisplayType.Followed, DateTime.UtcNow);
+            LastUpdated.Add(LeaderboardDisplayType.Rivals, DateTime.UtcNow);
+            LastUpdated.Add(LeaderboardDisplayType.Blocked, DateTime.UtcNow);
+            LastUpdated.Add(LeaderboardDisplayType.Relations, DateTime.UtcNow);
 
             OnRelationChanged?.Invoke();
         }

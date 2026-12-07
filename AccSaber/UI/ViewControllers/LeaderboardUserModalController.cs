@@ -44,7 +44,6 @@ namespace AccSaber.UI.ViewControllers
         private string _plays = null!;
         private string _headset = null!;
 
-        // private bool friendColorSwapped = false, rivalColorSwapped = false;
         private CancellationTokenSource? tokenSource = null;
 
         [UIValue("pixelImg")]
@@ -446,7 +445,7 @@ namespace AccSaber.UI.ViewControllers
 
         private async Task SetUserInfo(AccSaberPlayer userInfo, AccSaberPlayerStats stats, CancellationToken ct = default) // ty person for the progress bar -- you're welcome :)
         {
-            var _color = userInfo.LevelData.PlayerTitle.ToLower() switch
+            string _color = userInfo.LevelData.PlayerTitle.ToLower() switch
             {
                 "newcomer" => "#6B7280",
                 "apprentice" => "#3b82f6",
@@ -518,7 +517,7 @@ namespace AccSaber.UI.ViewControllers
                 const float barLen = 20f;
 
                 _progressBar.transform.GetComponent<RectTransform>().SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, barLen * userInfo.LevelData.ProgressPercent / 100f);
-                _progressBarInverse.transform.GetComponent<RectTransform>().SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, barLen * (1 - userInfo.LevelData.ProgressPercent / 100f));
+                _progressBarInverse.transform.GetComponent<RectTransform>().SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, barLen * (1 - (userInfo.LevelData.ProgressPercent / 100f)));
 
                 if (_firstLoad)
                 {
@@ -534,7 +533,7 @@ namespace AccSaber.UI.ViewControllers
                         return;
                     }
 
-                    var tween = new FloatTween(0f, 1f, val => _userInfoCanvasGroup.alpha = val, 0.5f, EaseType.OutSine);
+                    FloatTween tween = new(0f, 1f, val => _userInfoCanvasGroup.alpha = val, 0.5f, EaseType.OutSine);
                     _timeTweeningManager.AddTween(tween, this);
                 }
             }

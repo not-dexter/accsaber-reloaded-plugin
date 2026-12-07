@@ -68,6 +68,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
 #else
         public IDifficultyBeatmap? CurrentBeatMapLevel { get; set; }
+
 #endif
         public AccSaberCampaignMap? CurrentMap;
         public int CurrentMaxNoteCount;
@@ -429,10 +430,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         } = null!;
 
         [UIValue("DetailContainerHeight")]
-        private float DetailContainerHeight
-        {
-            get => 10f + 5f * MissionObjective?[..^1].Count(c => c == '\n') ?? 0f;
-        }
+        private float DetailContainerHeight => (10f + (5f * MissionObjective?[..^1].Count(c => c == '\n'))) ?? 0f;
 
         [UIValue("ShowModifiers")]
         private bool ShowModifiers
@@ -885,8 +883,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 startPaused: false,
                 beforeSceneSwitchCallback: null,
                 levelFinishedCallback: LevelFinished,
-                levelRestartedCallback: null
-            );
+                levelRestartedCallback: null);
 #endif
         }
 
@@ -1411,7 +1408,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 #else
             AudioClip? previewAudio = withSound ? CurrentBeatMapLevel.level.beatmapLevelData.audioClip : null;
 
-            if(previewAudio is not null)
+            if (previewAudio is not null)
             {
                 _songPreviewPlayer.CrossfadeTo(previewAudio, 0.5f, CurrentBeatMapLevel.level.previewStartTime, CurrentBeatMapLevel.level.previewDuration - CurrentBeatMapLevel.level.previewStartTime, null);
             }
@@ -1581,7 +1578,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             List<CampaignTargetProgess> newVals = [with(map.Targets.Count)];
             List<bool> completed = [with(map.Targets.Count)];
 
-            (AccSaberCampaignTarget Target, CampaignTargetProgess Progress)[] arr = progress.GetProgressWithTargets(map.Targets).ToArray();
+            (AccSaberCampaignTarget Target, CampaignTargetProgess Progress)[] arr = [.. progress.GetProgressWithTargets(map.Targets)];
 
             for (int i = 0; i < arr.Length; ++i)
             {

@@ -47,6 +47,7 @@ namespace AccSaber.Managers
 
 #else
         public event Action<IDifficultyBeatmap>? OnLeaderboardUpdated;
+
 #endif
         public static event Action<AccSaberLeaderboardEntry>? OnScoreUpdated;
 

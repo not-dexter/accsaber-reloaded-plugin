@@ -60,10 +60,10 @@ namespace AccSaber.Utils.Safety
         }
 
 #if !NEW_VERSION
-        public new void PresentFlowCoordinator(FlowCoordinator flowCoordinator, Action? finishedCallback = null, ViewController.AnimationDirection animationDirection = ViewController.AnimationDirection.Horizontal, bool immediately = false, bool replaceTopViewController = false) =>
+        public new void PresentFlowCoordinator(FlowCoordinator flowCoordinator, System.Action? finishedCallback = null, ViewController.AnimationDirection animationDirection = ViewController.AnimationDirection.Horizontal, bool immediately = false, bool replaceTopViewController = false) =>
             base.PresentFlowCoordinator(flowCoordinator, finishedCallback, animationDirection, immediately, replaceTopViewController);
 
-        public new void DismissFlowCoordinator(FlowCoordinator flowCoordinator, ViewController.AnimationDirection animationDirection = ViewController.AnimationDirection.Horizontal, Action? finishedCallback = null, bool immediately = false) =>
+        public new void DismissFlowCoordinator(FlowCoordinator flowCoordinator, ViewController.AnimationDirection animationDirection = ViewController.AnimationDirection.Horizontal, System.Action? finishedCallback = null, bool immediately = false) =>
             base.DismissFlowCoordinator(flowCoordinator, animationDirection, finishedCallback, immediately);
 #endif
 
