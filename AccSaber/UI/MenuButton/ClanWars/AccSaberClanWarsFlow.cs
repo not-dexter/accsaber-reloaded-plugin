@@ -26,6 +26,13 @@ namespace AccSaber.UI.MenuButton.ClanWars
 
         internal void PresentFlowCoordinator(Action? callback = null, bool instant = false) => _parentFlow.PresentFlowCoordinator(this, finishedCallback: callback, immediately: instant);
 
+        internal void ExitToMainMenu(Action? callback = null)
+        {
+            void ExitOtherMenu() => _parentFlow.CloseToMainMenu(callback);
+
+            _parentFlow.DismissFlowCoordinator(this, finishedCallback: ExitOtherMenu, immediately: true);
+        }
+
         protected override void BackButtonWasPressed(ViewController topViewController) => _parentFlow.DismissFlowCoordinator(this, ViewController.AnimationDirection.Horizontal);
     }
 }

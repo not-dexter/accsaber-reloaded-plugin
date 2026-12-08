@@ -1,14 +1,21 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using AccSaber.API;
+using AccSaber.Consts;
 using AccSaber.Managers;
 using AccSaber.Models;
+using AccSaber.Models.PlayerModels;
 using AccSaber.Models.WarModels;
+using AccSaber.UI.ViewControllers;
+using AccSaber.Utils;
 using AccSaber.Utils.Misc;
 using AccSaber.Utils.Safety;
 using AccsaberLeaderboard.UI.BSML_Addons.Components;
 using BeatSaberMarkupLanguage.Attributes;
+using BeatSaberMarkupLanguage.Components;
+using HMUI;
 using IPA.Utilities.Async;
 using Zenject;
 
@@ -21,17 +28,22 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
         public ObjectCacher<Guid, AccSaberClanWarDetails> WarCacher { get; } = new();
         public Guid PlayerClan { get; private set; }
 
-        [Inject] private readonly AccSaberStore store = null!;
-        [Inject] private readonly AccSaberClanWarFightersController _fightersController = null!;
+        private readonly AsyncLock buttonLock = new();
 
-        [UIComponent(nameof(MapList))] private readonly MyCustomCellListTableData MapList = null!;
+        [Inject] private readonly AccSaberStore _store = null!;
+        [Inject] private readonly AccSaberClanWarFightersController _fightersController = null!;
+        [Inject] private readonly LevelUtils _levelUtils = null!;
+        [Inject] private readonly AccSaberClanWarsFlow _flowCoordinator = null!;
+        [Inject] private readonly AccSaberLeaderboardViewController _leaderboardController = null!;
+
+        [UIComponent(nameof(MapList))] private readonly CustomCellListTableData MapList = null!;
         [UIComponent(nameof(WarList))] private readonly MyCustomCellListTableData WarList = null!;
 
         [UIValue(nameof(WarCells))]
         private readonly NotifyList<ICellDataSource> WarCells = [];
 
         [UIValue(nameof(MapCells))]
-        private readonly NotifyList<ICellDataSource> MapCells = [];
+        private readonly NotifyList<object> MapCells = [];
 
         [UIValue(nameof(InWarList))]
         public bool InWarList
@@ -63,6 +75,9 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
             }
         } = false;
 
+        [UIValue(nameof(MapCellData))]
+        private static readonly string MapCellData = BeatSaberMarkupLanguage.Utilities.GetResourceContent(Assembly.GetExecutingAssembly(), ResourcePaths.CLAN_WARS_WAR_MAP_CELL);
+
         [UIAction("#post-parse")]
         private void PostParse()
         {
@@ -74,7 +89,7 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
             MapCells.OnAdd += () =>
             {
                 NotifyPropertyChanged(nameof(MapCells));
-                MapList.ReloadTemplates();
+                MapList.TableView.ReloadData();
             };
         }
 
@@ -104,6 +119,25 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
             });
         }
 
+        [UIAction(nameof(MapSelected))]
+        private async void MapSelected(TableView table, object cellObj)
+        {
+            if (cellObj is not WarMapCellData mapCellData)
+                return;
+
+            AsyncLock.Releaser? locker = await buttonLock.TryLockAsync();
+
+            if (locker is null)
+                return;
+
+            using (locker)
+            {
+                _leaderboardController.QueueFilterType(LeaderboardDisplayType.Enemies);
+                await _levelUtils.GoToSong(mapCellData.DiffId, null, () => _flowCoordinator.ExitToMainMenu());
+
+            }
+        }
+
         private async Task LoadWarDetails(Guid warId)
         {
             AccSaberClanWarDetails? warDetails = null;
@@ -114,8 +148,10 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
             }
             else
             {
+                AccSaberPlayer player = await _store.GetCurrentUserAsync();
+
                 warDetails = await APIHandler.CallAPI_Json<AccSaberClanWarDetails>(
-                    string.Format(HelpfulPaths.APAPI_CLAN_WAR_DETAILS, warId), AccsaberAPI.Throttler);
+                    string.Format(HelpfulPaths.APAPI_CLAN_WAR_DETAILS + "?as={1}", warId, player.PlayerId), AccsaberAPI.Throttler);
 
                 if (warDetails is not null)
                     WarCacher.CacheItemPermanently(warId, warDetails);
@@ -132,12 +168,13 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
                 MapCells.Clear();
                 MapCells.AddRange([.. warDetails.Pool.Select(pool => new WarMapCellData(
                     pool.Difficulty.SongName,
+                    pool.Difficulty.DifficultyId,
                     pool.Difficulty.Complexity,
                     pool.Difficulty.Category,
-                    pool.ViewerScore is not null ? $"{pool.ViewerScore.Accuracy * 100:F2}%" : "No Score"))]);
+                    pool.ViewerScore?.Accuracy))]);
 
-                if (!Equals(MapCells, MapList.Data))
-                    MapList.Data = MapCells;
+                // if (!Equals(MapCells, MapList.Data))
+                //    MapList.Data = MapCells;
             });
 
             _mainThreadDispatcher.EnqueueAction(() => _ = _fightersController.SetWarData(warDetails));
@@ -149,10 +186,21 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
         /// <returns>The task for loading these wars.</returns>
         private async Task LoadWars()
         {
+            AccSaberPlayer player = await _store.GetCurrentUserAsync();
+
 #if DEBUG
-            PlayerClan = new("17bf2136-cf0b-42bf-b832-777107649377");
+            // For debugging purposes, just get the first active war.
+            AccSaberPagedContent<AccSaberClanWar>? activeWar = await APIHandler.CallAPI_Json<AccSaberPagedContent<AccSaberClanWar>>(
+                HelpfulPaths.APAPI + "clans/wars?page=0&size=1&open=true", AccsaberAPI.Throttler);
+
+            if (activeWar is null || activeWar.Content is null)
+            {
+                Plugin.Log.Warn("No active wars at all currently, good luck testing.");
+                return;
+            }
+
+            PlayerClan = activeWar.Content.First().AttackingClanData.LeadClan.Id;
 #else
-            AccSaberPlayer player = await store.GetCurrentUserAsync();
             PlayerClan = player.Clan.Id;
 #endif
 
@@ -176,7 +224,7 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
                 if (!WarCacher.ContainsKey(war.Id))
                 {
                     AccSaberClanWarDetails? warDetails = await APIHandler.CallAPI_Json<AccSaberClanWarDetails>(
-                        string.Format(HelpfulPaths.APAPI_CLAN_WAR_DETAILS, war.Id), AccsaberAPI.Throttler);
+                        string.Format(HelpfulPaths.APAPI_CLAN_WAR_DETAILS + "?as={1}", war.Id, player.PlayerId), AccsaberAPI.Throttler);
 
                     if (warDetails is not null)
                         WarCacher.CacheItemPermanently(war.Id, warDetails);

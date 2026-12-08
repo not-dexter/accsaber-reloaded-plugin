@@ -75,7 +75,7 @@ namespace AccSaber.UI.ViewControllers
         public event Action<bool>? OnMapChanged; // bool == is map ranked or not.
 
         public string RankedHeader => $"{RANKED_HEADER} | <color={GetColor(CurrentCategory)}>{CurrentCategory}</color>";
-        public LeaderboardDisplayType DisplayType { get; private set; }
+        public LeaderboardDisplayType DisplayType { get; private set; } = LeaderboardDisplayType.Global;
         public Guid? DifficultyId => difficultyInfo?.DifficultyId;
         public bool ValidMapSelected => !string.IsNullOrEmpty(CurrentHash) && CurrentDiff != default;
         public string? CurrentHash { get; private set; }
@@ -348,8 +348,7 @@ namespace AccSaber.UI.ViewControllers
 
             globalSelector.DefaultColor = GREY.Color();
             selectorDefaultColor = globalSelector.DefaultColor;
-            DisplayType = LeaderboardDisplayType.Global;
-            UpdateSelectors(LeaderboardDisplayType.Global);
+            UpdateSelectors(DisplayType);
 
             highlightPageTopColor = pageTopSelector.HighlightColor;
             highlightPageYouColor = pageYouSelector.HighlightColor;
@@ -443,6 +442,20 @@ namespace AccSaber.UI.ViewControllers
         #endregion UI Actions
 
         #region Methods
+
+        public void QueueFilterType(LeaderboardDisplayType type)
+        {
+            if (isActiveAndEnabled)
+            {
+                ChangeFilter(type);
+                return;
+            }
+
+            if (loaded)
+                UpdateSelectors(type);
+            else
+                DisplayType = type;
+        }
 
         internal AccSaberLeaderboardViewController()
         {
@@ -608,18 +621,15 @@ namespace AccSaber.UI.ViewControllers
         {
             ClickableImage? ci = GetSelector(DisplayType);
 
-            if (ci is null)
-                return;
-
-            ci.DefaultColor = selectorDefaultColor;
+            ci?.DefaultColor = selectorDefaultColor;
 
             ci = GetSelector(newDisplayType);
 
-            if (ci is null)
-                return;
-
-            selectorDefaultColor = ci.DefaultColor;
-            ci.DefaultColor = ci.HighlightColor;
+            if (ci is not null)
+            {
+                selectorDefaultColor = ci.DefaultColor;
+                ci.DefaultColor = ci.HighlightColor;
+            }
 
             DisplayType = newDisplayType;
         }

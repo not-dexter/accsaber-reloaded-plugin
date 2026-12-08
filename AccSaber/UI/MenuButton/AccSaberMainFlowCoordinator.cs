@@ -115,14 +115,19 @@ namespace AccSaber.UI.MenuButton
 #endif
         }
 
-        internal void CloseToMainMenu()
-        {
-            DismissFlowCoordinator(immediately: true);
+        internal void CloseToMainMenu() => CloseToMainMenu(null);
 
-            if (ParentFlowCoordinator is SoloFreePlayFlowCoordinator)
+        internal void CloseToMainMenu(Action? callback = null)
+        {
+            void Callback()
             {
-                _mainFlowCoordinator.DismissFlowCoordinator(ParentFlowCoordinator, immediately: true);
+                if (ParentFlowCoordinator is SoloFreePlayFlowCoordinator)
+                {
+                    _mainFlowCoordinator.DismissFlowCoordinator(ParentFlowCoordinator, finishedCallback: callback, immediately: true);
+                }
             }
+
+            DismissFlowCoordinator(Callback, immediately: true);
         }
 
         internal void MenuShown()

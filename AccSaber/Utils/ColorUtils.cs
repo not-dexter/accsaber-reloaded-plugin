@@ -80,6 +80,14 @@ namespace AccSaber.Utils
             _ => "#FFF",
         };
 
+        public static string ToColor(this APCategory? category) => category switch
+        {
+            APCategory.True => TRUE,
+            APCategory.Standard => STANDARD,
+            APCategory.Tech => TECH,
+            _ => OVERALL
+        };
+
         public static Color Color(this string hex)
         {
             if (hex.Length != 9)

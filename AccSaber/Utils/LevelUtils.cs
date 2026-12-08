@@ -536,7 +536,7 @@ namespace AccSaber.Utils
 
                 if (level is null)
                 {
-                    Plugin.Log.Warn("Cannot open the map for this mission (" + header + hash.ToUpper() + ").");
+                    Plugin.Log.Warn("Cannot open the map '" + header + hash.ToUpper() + "'.");
                     StatusTextChanged -= statEvent;
                     return;
                 }

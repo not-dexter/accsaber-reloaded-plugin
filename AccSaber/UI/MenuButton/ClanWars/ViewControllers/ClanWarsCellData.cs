@@ -1,3 +1,4 @@
+using System;
 using System.ComponentModel;
 using AccSaber.Consts;
 using AccSaber.Models.WarModels;
@@ -43,22 +44,20 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
         public string Health => $"{health:F1}";
     }
 
-    internal class WarMapCellData(string mapName, float complexity, APCategory? category, string playerPB) : Utils.Safety.SafeNotifyPropertyChanged, ICellDataSource
+    internal class WarMapCellData(string mapName, Guid diffId, float complexity, APCategory? category, float? playerPercent) : Utils.Safety.SafeNotifyPropertyChanged
     {
-        public string TemplatePath { get; } = ResourcePaths.CLAN_WARS_WAR_MAP_CELL;
-        public float CellSize { get; } = 8f;
-        public int TemplateId { get; set; }
+        public readonly Guid DiffId = diffId;
 
         [UIValue(nameof(MapName))]
-        public string MapName => mapName;
+        public readonly string MapName = mapName;
 
         [UIValue(nameof(MapComplexity))]
-        public string MapComplexity => $"Complexity: {complexity:F2}";
+        public readonly string MapComplexity = $"<color={ColorUtils.RANK}>{complexity:F2} " + ResourcePaths.Star + "</color>";
 
         [UIValue(nameof(MapCategory))]
-        public string MapCategory => category?.ToString() ?? "Unknown";
+        public readonly string MapCategory = category?.ToString() is string s ? $"<color={category.ToColor()}>{s}</color>" : "Unknown";
 
         [UIValue(nameof(PlayerPB))]
-        public string PlayerPB => playerPB;
+        public readonly string PlayerPB = playerPercent is null ? "<color=red>No Score.</color>" : $"<color={ColorUtils.ACC}>{playerPercent.Value * 100f:F2}%</color>";
     }
 }

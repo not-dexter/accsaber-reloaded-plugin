@@ -10,11 +10,11 @@
     <!-- War Details Screen -->
     <vertical pref-width='120' pref-height='80' bg='round-rect-panel' pad='2' active='~InWarDetails'>
       <horizontal pref-width='115' horizontal-fit='PreferredSize'>
-        <text text='War Maps' font-size='4' align='Center' size-delta-x='90' />
+        <text text='War Maps' font-size='6' face-color='red' align='Center' size-delta-x='90' />
         <button text='Back' on-click='BackToWarList' pref-width='15' />
       </horizontal>
       <vertical pref-height='1' />
-      <my-custom-list id='MapList' contents='MapCells' cell-size='6' visible-cells='10' pref-width='115'/>
+      <custom-list id='MapList' contents='MapCells' _children='~MapCellData' cell-size='6' stick-scrolling='true' clickable-cells='true' select-cell='MapSelected' visible-cells='10' pref-width='115'/>
     </vertical>
   </vertical>
 </bg>
