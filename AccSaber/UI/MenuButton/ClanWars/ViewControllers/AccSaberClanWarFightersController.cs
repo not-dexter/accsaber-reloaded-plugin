@@ -1,26 +1,35 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
+using AccSaber.Consts;
+using AccSaber.Managers;
 using AccSaber.Models.WarModels;
+using AccSaber.UI.MenuButton.ClanWars.ViewControllers.Cells;
+using AccSaber.Utils.Misc;
 using AccSaber.Utils.Safety;
-using AccsaberLeaderboard.UI.BSML_Addons.Components;
 using BeatSaberMarkupLanguage.Attributes;
+using BeatSaberMarkupLanguage.Components;
 using Zenject;
 
 namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
 {
-    [ViewDefinition("AccSaber.UI.MenuButton.ClanWars.Views.AccSaberClanWarFightersView.bsml")]
+    [ViewDefinition(ResourcePaths.CLAN_WARS_FIGHTER_VIEW)]
     [HotReload(RelativePathToLayout = @"..\Views\AccSaberClanWarFightersView.bsml")]
     internal class AccSaberClanWarFightersController : BSMLSafeAutomaticViewController
     {
-        [Inject] private readonly MainThreadDispatcher dispatcher = null!;
+        [Inject] private readonly AccSaberStore store = null!;
 
-        [UIComponent(nameof(DefendingList))] private readonly MyCustomCellListTableData DefendingList = null!;
-        [UIComponent(nameof(AttackingList))] private readonly MyCustomCellListTableData AttackingList = null!;
+        private readonly AsyncLock setWarDataLock = new();
 
-        [UIValue(nameof(DefendingCells))] private List<ICellDataSource> DefendingCells { get; set; } = [];
-        [UIValue(nameof(AttackingCells))] private List<ICellDataSource> AttackingCells { get; set; } = [];
+        [UIValue(nameof(PlayerInfoCellData))]
+        private readonly string PlayerInfoCellData = BeatSaberMarkupLanguage.Utilities.GetResourceContent(Assembly.GetExecutingAssembly(), ResourcePaths.CLAN_WARS_PLAYER_INFO_CELL);
+
+        [UIComponent(nameof(DefendingList))] private readonly CustomCellListTableData DefendingList = null!;
+        [UIComponent(nameof(AttackingList))] private readonly CustomCellListTableData AttackingList = null!;
+
+        [UIValue(nameof(DefendingCells))] private NotifyList<object> DefendingCells { get; set; } = [];
+        [UIValue(nameof(AttackingCells))] private NotifyList<object> AttackingCells { get; set; } = [];
 
         [UIValue(nameof(IsActive))]
         public bool IsActive
@@ -32,30 +41,46 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
                     return;
 
                 field = value;
-                NotifyPropertyChanged(nameof(IsActive));
+                NotifyPropertyChanged();
             }
         } = false;
 
         [UIAction("#post-parse")]
         private void PostParse()
         {
+            DefendingCells.OnAdd += () =>
+            {
+                NotifyPropertyChanged(nameof(DefendingCells));
+                _mainThreadDispatcher.EnqueueAction(DefendingList.TableView.ReloadData);
+            };
 
+            AttackingCells.OnAdd += () =>
+            {
+                NotifyPropertyChanged(nameof(AttackingCells));
+                _mainThreadDispatcher.EnqueueAction(AttackingList.TableView.ReloadData);
+            };
         }
 
         public async Task SetWarData(AccSaberClanWarDetails warDetails)
         {
+            using AsyncLock.Releaser locker = await setWarDataLock.LockAsync();
+
+#if DEBUG
+            string playerId = warDetails.War.LeadPlayer.PlayerId;
+#else
+            AccSaberPlayer player = await store.GetCurrentUserAsync();
+            string playerId = player.PlayerId;
+#endif
+
             Guid warId = warDetails.War.Id;
 
-            DefendingCells = [.. (await warDetails.War.DefendingClanData.LeadClan.GetWarringMembers(warId)).Select(f => new PlayerHealthCellData(f.Player.PlayerName, f.Guard))];
-            AttackingCells = [.. (await warDetails.War.AttackingClanData.LeadClan.GetWarringMembers(warId)).Select(f => new PlayerHealthCellData(f.Player.PlayerName, f.Guard))];
+            DefendingCells.Clear();
+            AttackingCells.Clear();
 
-            dispatcher.EnqueueAction(() =>
-            {
-                DefendingList.Data = DefendingCells;
-                AttackingList.Data = AttackingCells;
+            DefendingCells.AddRange((await warDetails.War.DefendingClanData.LeadClan.GetWarringMembers(warId, playerId)).Select(f => new PlayerInfoCell(f)));
+            AttackingCells.AddRange((await warDetails.War.AttackingClanData.LeadClan.GetWarringMembers(warId, playerId)).Select(f => new PlayerInfoCell(f)));
 
-                IsActive = true;
-            });
+            _mainThreadDispatcher.EnqueueAction(() => IsActive = true);
         }
     }
 }

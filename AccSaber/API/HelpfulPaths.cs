@@ -208,16 +208,21 @@ namespace AccSaber.API
         /// </remarks>
         public const string APAPI_CLAN_WARS = APAPI + "clans/wars?clanId={0}&page={1}&size={2}&open=true"; // clan_id, page, size
 
-        public const string APAPI_CLAN_WAR_DETAILS = APAPI + "clans/wars/{0}"; // war_id
-
         /// <summary>
-        /// Gets the participants health data for a specific clan war.
+        /// Get war details for a specific war from a specific player's pov.
         /// </summary>
         /// <remarks>
-        /// params: war_id
-        /// example url: https://api.accsaber.com/v1/clans/wars/eb5fc0d5-d0c4-4b1d-a545-f91e2bb6b38c/participants?page=0&size=10
+        /// params: warId, playerId
         /// </remarks>
-        public const string APAPI_CLAN_WAR_PARTICIPANTS = APAPI + "clans/wars/{0}/participants?page={1}&size={2}"; // war_id, page, size
+        public const string APAPI_CLAN_WAR_DETAILS = APAPI + "clans/wars/{0}?as={1}"; // war_id, player_id
+
+        /// <summary>
+        /// Gets the participants health data and strike preview for a specific clan war.
+        /// </summary>
+        /// <remarks>
+        /// params: war_id, player_id, page, size
+        /// </remarks>
+        public const string APAPI_CLAN_WAR_PARTICIPANTS = APAPI + "clans/wars/{0}/participants?as={1}&page={2}&size={3}"; // war_id, player_id, page, size
 
         /// <summary>
         /// Gets the scores for a specific clan war and difficulty.

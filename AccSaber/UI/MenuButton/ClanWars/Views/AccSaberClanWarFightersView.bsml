@@ -1,27 +1,17 @@
 <bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
   <vertical pref-width='120' pref-height='80' bg='round-rect-panel' pad='2' active='~IsActive'>
-    <text text='Fighters' font-size='5' align='Center' />
+    <text text='Fighters' font-size='5' face-color='orange' align='Center' />
     <vertical pref-height='1' />
-    <horizontal pref-width='110' spacing='2'>
-      <vertical pref-width='50'>
-        <text text='Defending Clan' font-size='4' align='Center' />
+    <horizontal pref-width='110' pref-height='64' spacing='2'>
+      <vertical pref-width='50' pref-height='64'>
+        <text text='Defending Clan' font-size='4' align='Center' face-color='cyan' />
         <vertical pref-height='1' />
-        <my-custom-list id='DefendingList' contents='DefendingCells' cell-size='5' visible-cells='10' pref-width='48'>
-          <horizontal bg='round-rect-panel' pref-width='46' horizontal-fit='PreferredSize' pad='1'>
-            <text align='Left' text='~PlayerName' font-size='2.5' size-delta-x='30' />
-            <text align='Right' text='~Health' font-size='2.5' size-delta-x='15' />
-          </horizontal>
-        </my-custom-list>
+        <custom-list id='DefendingList' contents='DefendingCells' _children='~PlayerInfoCellData' cell-size='8' stick-scrolling='true' visible-cells='8' pref-width='48'/>
       </vertical>
-      <vertical pref-width='50'>
-        <text text='Attacking Clan' font-size='4' align='Center' />
+      <vertical pref-width='50' pref-height='64'>
+        <text text='Attacking Clan' font-size='4' align='Center' face-color='maroon' />
         <vertical pref-height='1' />
-        <my-custom-list id='AttackingList' contents='AttackingCells' cell-size='5' visible-cells='10' pref-width='48'>
-          <horizontal bg='round-rect-panel' pref-width='46' horizontal-fit='PreferredSize' pad='1'>
-            <text align='Left' text='~PlayerName' font-size='2.5' size-delta-x='30' />
-            <text align='Right' text='~Health' font-size='2.5' size-delta-x='15' />
-          </horizontal>
-        </my-custom-list>
+        <custom-list id='AttackingList' contents='AttackingCells' _children='~PlayerInfoCellData' cell-size='8' stick-scrolling='true' visible-cells='8' pref-width='48'/>
       </vertical>
     </horizontal>
   </vertical>

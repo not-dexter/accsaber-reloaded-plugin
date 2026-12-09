@@ -10,6 +10,7 @@ namespace AccSaber.Consts
         public static Material BORDER_MATERIAL => Resources.FindObjectsOfTypeAll<Material>().Last(x => x.name == "UINoGlowRoundEdge");
 
         public const char Star = (char)9733;
+        public const char Heart = (char)9829;
 
         #region Image File paths
 
@@ -80,9 +81,13 @@ namespace AccSaber.Consts
         public const string ACC_SABER_CAMPAIGN_ZOOM_MODAL = CAMPAIGN_BSML_PATH + ".AccSaberCampaignZoomModal.bsml";
 
         public const string CLAN_WARS_BSML_PATH = "AccSaber.UI.MenuButton.ClanWars.Views";
-        public const string CLAN_WARS_WAR_CELL = CLAN_WARS_BSML_PATH + ".WarCell.bsml";
-        public const string CLAN_WARS_PLAYER_HEALTH_CELL = CLAN_WARS_BSML_PATH + ".PlayerHealthCell.bsml";
-        public const string CLAN_WARS_WAR_MAP_CELL = CLAN_WARS_BSML_PATH + ".WarMapCell.bsml";
+        public const string CLAN_WARS_MAIN_VIEW = CLAN_WARS_BSML_PATH + ".AccSaberClanWarsView.bsml";
+        public const string CLAN_WARS_FIGHTER_VIEW = CLAN_WARS_BSML_PATH + ".AccSaberClanWarsFighersView.bsml";
+
+        public const string CLAN_WARS_CELL_BSML_PATH = CLAN_WARS_BSML_PATH + ".Cells";
+        public const string CLAN_WARS_WAR_CELL = CLAN_WARS_CELL_BSML_PATH + ".WarCell.bsml";
+        public const string CLAN_WARS_PLAYER_INFO_CELL = CLAN_WARS_CELL_BSML_PATH + ".PlayerInfoCell.bsml";
+        public const string CLAN_WARS_WAR_MAP_CELL = CLAN_WARS_CELL_BSML_PATH + ".WarMapCell.bsml";
         #endregion
         #region Data File Paths
 

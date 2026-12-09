@@ -14,6 +14,12 @@ namespace AccSaber.Models.WarModels
         [JsonProperty("clanId")]
         public Guid ClanId { get; set; }
 
+        [JsonProperty("skill")]
+        public float Skill { get; set; }
+
+        [JsonProperty("strikePreview")]
+        public AccSaberClanWarStrikePreview? StrikePreview { get; set; }
+
         [JsonProperty("guard")]
         public float Guard { get; set; }
     }

@@ -70,7 +70,7 @@ namespace AccSaber.Models
     {
         private static readonly ObjectCacher<Guid, List<AccSaberWarringClanMember>> _warMembers = [];
 
-        public async Task<IReadOnlyCollection<AccSaberWarringClanMember>> GetWarringMembers(Guid warId)
+        public async Task<IReadOnlyCollection<AccSaberWarringClanMember>> GetWarringMembers(Guid warId, string playerId)
         {
             bool isCached = _warMembers.TryGetCachedItem(warId, out List<AccSaberWarringClanMember> warMembers);
 
@@ -87,7 +87,7 @@ namespace AccSaber.Models
             using (locker)
             {
                 AccSaberPagedContent<AccSaberWarringClanMember>? players = await APIHandler.CallAPI_Json<AccSaberPagedContent<AccSaberWarringClanMember>>(
-                                    string.Format(HelpfulPaths.APAPI_CLAN_WAR_PARTICIPANTS, warId, 0, 50), AccsaberAPI.Throttler);
+                                    string.Format(HelpfulPaths.APAPI_CLAN_WAR_PARTICIPANTS, warId, playerId, 0, 50), AccsaberAPI.Throttler);
 
                 if (players is null || players.Content is null)
                     return [];

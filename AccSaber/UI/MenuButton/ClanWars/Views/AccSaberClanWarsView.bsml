@@ -4,7 +4,7 @@
     <vertical pref-width='120' pref-height='80' bg='round-rect-panel' pad='2' active='~InWarList'>
       <text text='Your Clan Wars' font-size='5' align='Center' />
       <vertical pref-height='2' />
-      <my-custom-list id='WarList' contents='WarCells' cell-size='10' clickable-cells='true' select-cell='WarSelected' visible-cells='6' pref-width='110'/>
+      <custom-list id='WarList' contents='WarCells' _children='~WarCellData' cell-size='10' stick-scrolling='true' clickable-cells='true' select-cell='WarSelected' visible-cells='6' pref-width='110'/>
     </vertical>
 
     <!-- War Details Screen -->

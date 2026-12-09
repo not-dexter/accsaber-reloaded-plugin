@@ -1,0 +1,10 @@
+<vertical bg='round-rect-panel' pref-width='48' horizontal-fit='PreferredSize' pad='1' xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
+  <horizontal pref-height='10'>
+    <text align='Left' text='~PlayerName' font-size='2.5' overflow-mode='Ellipsis' />
+    <text align='Right' text='~Health' font-size='2.5' />
+  </horizontal>
+  <horizontal pref-height='10'>
+    <text align='Left' text='~HitAmount' font-size='2.5'/>
+    <text align='Right' text='~HitsLeft' font-size='2.5'/>
+  </horizontal>
+</vertical>

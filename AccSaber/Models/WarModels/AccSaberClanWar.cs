@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.Serialization;
+using AccSaber.Models.PlayerModels;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
 
@@ -11,6 +12,9 @@ namespace AccSaber.Models.WarModels
     {
         [JsonProperty("id")]
         public Guid Id { get; set; }
+
+        [JsonProperty("declaredBy")]
+        public AccSaberPlayer LeadPlayer { get; set; } = null!;
 
         [JsonProperty("attack")]
         public AccSaberClanWarData AttackingClanData { get; set; } = null!;
