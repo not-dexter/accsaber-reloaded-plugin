@@ -25,6 +25,9 @@ namespace AccSaber.Models.ScoreModels
         [JsonProperty("maxCombo")]
         public int MaxCombo { get; set; } = 0;
 
+        [JsonProperty("totalNotes")]
+        public int TotalNotes { get; set; } = 0;
+
         [JsonProperty("badCuts")]
         public int BadCuts { get; set; } = 0;
 

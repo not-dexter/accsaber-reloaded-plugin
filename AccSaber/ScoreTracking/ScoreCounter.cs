@@ -146,6 +146,7 @@ namespace AccSaber.ScoreTracking
             }
 
             totalNotes = GetTotalNoteCount();
+            score.TotalNotes = totalNotes;
 
             if (IsCurrentLevelInvalid(currentMap))
             {
