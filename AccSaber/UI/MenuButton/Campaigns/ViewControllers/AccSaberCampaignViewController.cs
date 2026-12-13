@@ -28,6 +28,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Zenject;
+using AccSaber.Models.ScoreModels;
 
 #if NEW_VERSION
 using BeatSaberMarkupLanguage;

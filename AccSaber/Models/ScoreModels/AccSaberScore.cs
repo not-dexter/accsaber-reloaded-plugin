@@ -5,7 +5,7 @@ using AccSaber.Utils;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
 
-namespace AccSaber.Models
+namespace AccSaber.Models.ScoreModels
 {
     [UsedImplicitly]
     internal class AccSaberScore : IModel
@@ -54,6 +54,9 @@ namespace AccSaber.Models
 
         [JsonProperty("partial")]
         public bool? UncompletedMap { get; set; } = null;
+
+        [JsonProperty("noteInfo")]
+        public List<AccSaberNoteInfo> NoteInfo { get; set; } = [];
 
         [JsonIgnore]
         public int Mistakes => Misses + BadCuts + BombHits + WallHits;

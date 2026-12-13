@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using AccSaber.Managers;
 using AccSaber.Models;
 using AccSaber.Models.PlayerModels;
+using AccSaber.Models.ScoreModels;
 using AccSaber.Patches;
 using AccSaber.UI.MenuButton.Campaigns.ViewControllers;
 using AccSaber.UI.ViewControllers;
@@ -307,6 +308,8 @@ namespace AccSaber.ScoreTracking
 
             if (currentNote.gameplayType == NoteData.GameplayType.Bomb)
                 return;
+
+            score.NoteInfo.Add(new(scoringElement));
 
             if (currentNote.gameplayType == NoteData.GameplayType.BurstSliderElement)
                 return; // do not count burst slider elements as notes, they are not counted in the total notes either.

@@ -7,7 +7,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using AccSaber.API;
-using AccSaber.Models;
+using AccSaber.Models.ScoreModels;
 using AccSaber.Utils;
 using IPA.Loader;
 using Newtonsoft.Json;
