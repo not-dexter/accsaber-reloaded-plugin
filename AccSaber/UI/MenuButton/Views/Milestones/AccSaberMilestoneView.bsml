@@ -11,7 +11,7 @@
       <tab-selector tab-tag='milestone-tabs' select-cell='milestone-tab-selected'/>
     </vertical>
 	<vertical vertical-fit='PreferredSize' pref-height='8' pad='1' active='~is-mission-tab-events'>
-		<tab-selector id='mission-tab-selector' tab-tag='mission-tabs' select-cell='missions-tab-selected'/>
+		<tab-selector tab-tag='mission-tabs' select-cell='missions-tab-selected'/>
 	</vertical>
 
     <tab tags='category-tabs' tab-name='Missions'/>
@@ -19,7 +19,7 @@
 	  
 	 <tab tags='mission-tabs' tab-name='Missions'/>
 	 <tab tags='mission-tabs' tab-name='Event'/>
-   <tab tags='mission-tabs' tab-name='Clan' active='~player-in-clan'/>
+   <tab id='clan-tag' tags='mission-tabs' tab-name='Clan'/>
     
     <tab tags='milestone-tabs' tab-name='In Progress'/>
     <tab tags='milestone-tabs' tab-name='Completed'/>

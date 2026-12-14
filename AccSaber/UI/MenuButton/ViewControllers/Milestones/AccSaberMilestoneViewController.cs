@@ -104,6 +104,9 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
         [UIComponent("milestone-list")]
         private readonly CustomCellListTableData _milestonesList = null!;
 
+        [UIComponent("clan-tag")]
+        private readonly Tab _clanTag = null!;
+
         [UIValue("milestone-cells")]
         private readonly List<object> _milestoneCells = [];
 
@@ -133,8 +136,9 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
 
                 field = value;
                 NotifyPropertyChanged();
+                _clanTag.IsVisible = value;
             }
-        }
+        } = false;
 
         [UIValue("is-not-loading")]
         private bool IsNotLoading => !IsLoading;
