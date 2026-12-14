@@ -1,5 +1,5 @@
 <bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
-  <vertical active='~active'>
+  <vertical id='container' active='~active'>
     <horizontal pad='2' spacing='1.5' child-expand-width='false'>
       <vertical pref-width='55' pad='2' pref-height='45' child-expand-height='false' bg='panel-top' skew='0'>
         <text id='event-title' text='~event-title' font-size='6' align='Left'/>

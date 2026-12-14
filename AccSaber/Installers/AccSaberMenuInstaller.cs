@@ -7,6 +7,7 @@ using AccSaber.UI.MenuButton.Campaigns.ViewControllers;
 using AccSaber.UI.MenuButton.ClanWars;
 using AccSaber.UI.MenuButton.ClanWars.ViewControllers;
 using AccSaber.UI.MenuButton.ViewControllers;
+using AccSaber.UI.MenuButton.ViewControllers.Milestones;
 using AccSaber.UI.ViewControllers;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
@@ -42,6 +43,7 @@ namespace AccSaber.Installers
             Container.BindInterfacesTo<MenuButtonManager>().AsSingle();
             Container.BindInterfacesAndSelfTo<AccSaberPlayerMissionController>().AsSingle();
             Container.Bind<AccSaberEventMissionController>().AsSingle();
+            Container.BindInterfacesAndSelfTo<AccSaberClanMissionController>().AsSingle();
 
             Container.BindInterfacesAndSelfTo<LevelUtils>().AsSingle();
 

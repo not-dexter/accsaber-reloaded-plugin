@@ -54,7 +54,7 @@ namespace AccSaber.Models.PlayerModels
         public string? AvatarUrl { get; set; }
 
         [JsonProperty("clan")]
-        public AccSaberClan Clan { get; set; } = null!;
+        public AccSaberClan? Clan { get; set; }
 
         [JsonProperty("banned")]
         public bool Banned { get; set; }

@@ -57,17 +57,19 @@ namespace AccSaber.Consts
         public const string LEADERBOARD_SETTINGS_MODAL = MAIN_BSML_PATH + ".LeaderboardSettingsModal.bsml";
 
         public const string MENU_BSML_PATH = "AccSaber.UI.MenuButton.Views";
+        public const string MILESTONE_MENU_BSML_PATH = MENU_BSML_PATH + ".Milestones";
         public const string ACC_SABER_MENU_VIEW = MENU_BSML_PATH + ".AccSaberMenuView.bsml";
         public const string ACC_SABER_MENU_CELL = MENU_BSML_PATH + ".AccSaberMenuCell.bsml";
         public const string ACC_SABER_MENU_PLAYER_CELL = MENU_BSML_PATH + ".AccSaberMenuPlayerCell.bsml";
         public const string ACC_SABER_PLAYLIST_MODAL = MENU_BSML_PATH + ".AccSaberPlaylistModal.bsml";
         public const string ACC_SABER_PLAYLIST_SETTINGS_MODAL = MENU_BSML_PATH + ".AccSaberPlaylistSettingsModal.bsml";
         public const string ACC_SABER_PLAYLIST_CELL = MENU_BSML_PATH + ".AccSaberPlaylistCell.bsml";
-        public const string ACC_SABER_PLAYER_MISSION_SCREEN = MENU_BSML_PATH + ".AccSaberPlayerMissionView.bsml";
-        public const string ACC_SABER_EVENT_MISSION_SCREEN = MENU_BSML_PATH + ".AccSaberEventMissionView.bsml";
-        public const string ACC_SABER_MISSION_CELL = MENU_BSML_PATH + ".AccSaberMissionCell.bsml";
-        public const string ACC_SABER_MILESTONE_VIEW = MENU_BSML_PATH + ".AccSaberMilestoneView.bsml";
-        public const string ACC_SABER_MILESTONE_CELL = MENU_BSML_PATH + ".AccSaberMilestoneCell.bsml";
+        public const string ACC_SABER_PLAYER_MISSION_SCREEN = MILESTONE_MENU_BSML_PATH + ".AccSaberPlayerMissionView.bsml";
+        public const string ACC_SABER_EVENT_MISSION_SCREEN = MILESTONE_MENU_BSML_PATH + ".AccSaberEventMissionView.bsml";
+        public const string ACC_SABER_CLAN_MISSION_SCREEN = MILESTONE_MENU_BSML_PATH + ".AccSaberClanMissionView.bsml";
+        public const string ACC_SABER_MISSION_CELL = MILESTONE_MENU_BSML_PATH + ".AccSaberMissionCell.bsml";
+        public const string ACC_SABER_MILESTONE_VIEW = MILESTONE_MENU_BSML_PATH + ".AccSaberMilestoneView.bsml";
+        public const string ACC_SABER_MILESTONE_CELL = MILESTONE_MENU_BSML_PATH + ".AccSaberMilestoneCell.bsml";
         public const string ACC_SABER_NEWS_VIEW = MENU_BSML_PATH + ".AccSaberNewsView.bsml";
         public const string ACC_SABER_NEWS_MODAL = MENU_BSML_PATH + ".AccSaberNewsModal.bsml";
         public const string ACC_SABER_NOTIF_MODAL = MENU_BSML_PATH + ".AccSaberNotificationModal.bsml";

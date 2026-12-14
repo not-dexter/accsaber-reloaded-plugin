@@ -9,6 +9,7 @@ using AccSaber.Configuration;
 using AccSaber.Consts;
 using AccSaber.Managers;
 using AccSaber.Models;
+using AccSaber.Models.PlayerModels;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
 using AccsaberLeaderboard.UI.Components;
@@ -23,9 +24,9 @@ using UnityEngine;
 using UnityEngine.UI;
 using Zenject;
 
-namespace AccSaber.UI.MenuButton.ViewControllers
+namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
 {
-    [ViewDefinition("AccSaber.UI.MenuButton.Views.AccSaberMilestoneView.bsml")]
+    [ViewDefinition(ResourcePaths.ACC_SABER_MILESTONE_VIEW)]
     [HotReload(RelativePathToLayout = @"..\Views\AccSaberMilestoneView.bsml")]
     internal class AccSaberMilestoneViewController : Utils.Safety.BSMLSafeAutomaticViewController, AccSaberNotificationModal.IPopup
     {
@@ -39,7 +40,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         public event Action? OnDailyRefresh;
 
         private bool _parsed;
-        private bool _isLoading;
         private CategoryTab _currentTab;
         private MilestoneTab _currentMilestoneTab = 0;
         private int _currentMissionTab = 0;
@@ -84,6 +84,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [Inject] private readonly AccSaberPlaylistSettingsModalController aspsmc = null!;
         [Inject] private readonly AccSaberPlayerMissionController playerMission = null!;
         [Inject] private readonly AccSaberEventMissionController eventMission = null!;
+        [Inject] private readonly AccSaberClanMissionController clanMission = null!;
         [Inject] private readonly AccSaberNotificationModal asnm = null!;
         [Inject] private readonly LevelUtils levelUtils = null!;
         [Inject] private readonly PluginConfig PC = null!;
@@ -109,17 +110,34 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [UIValue("is-loading")]
         private bool IsLoading
         {
-            get => _isLoading;
+            get;
             set
             {
-                _isLoading = value;
+                if (field == value)
+                    return;
+
+                field = value;
                 NotifyPropertyChanged(nameof(IsLoading));
                 NotifyPropertyChanged(nameof(IsNotLoading));
             }
         }
 
+        [UIValue("player-in-clan")]
+        private bool PlayerInClan
+        {
+            get;
+            set
+            {
+                if (field == value)
+                    return;
+
+                field = value;
+                NotifyPropertyChanged();
+            }
+        }
+
         [UIValue("is-not-loading")]
-        private bool IsNotLoading => !_isLoading;
+        private bool IsNotLoading => !IsLoading;
 
         [UIValue("milestone-cell")]
         private string MilestoneCellBsml => Utilities.GetResourceContent(Assembly.GetExecutingAssembly(), ResourcePaths.ACC_SABER_MILESTONE_CELL);
@@ -142,7 +160,8 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         private enum CategoryTab
         {
             Missions,
-            Milestones
+            Milestones,
+            Clan
         }
 
         private enum MilestoneTab
@@ -160,6 +179,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             VersionUtils.Parse(ResourcePaths.ACC_SABER_PLAYLIST_SETTINGS_MODAL, _container, aspsmc);
             VersionUtils.Parse(ResourcePaths.ACC_SABER_PLAYER_MISSION_SCREEN, _contentContainer, playerMission);
             VersionUtils.Parse(ResourcePaths.ACC_SABER_EVENT_MISSION_SCREEN, _contentContainer, eventMission);
+            VersionUtils.Parse(ResourcePaths.ACC_SABER_CLAN_MISSION_SCREEN, _contentContainer, clanMission);
 
             if (!_milestonesList.TableView().canSelectSelectedCell)
                 _milestonesList.TableView().SetField("_canSelectSelectedCell", true);
@@ -175,7 +195,13 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                 _container.SetActive(true);
             }
 
-            _ = UpdateEventTab();
+            async Task CheckForClan()
+            {
+                AccSaberPlayer player = await accSaberStore.GetCurrentUserAsync();
+                _mainThreadDispatcher.EnqueueAction(() => PlayerInClan = player.Clan is not null);
+            }
+
+            _ = UpdateEventTab().ContinueWith(_ => CheckForClan());
         }
 
 #pragma warning disable IDE0060 // index is needed for this function to be called correctly.
@@ -220,6 +246,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         {
             playerMission.HideMissions();
             eventMission.HideMissions();
+            clanMission.HideMissions();
 
             switch (_currentMissionTab)
             {
@@ -228,6 +255,9 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                     break;
                 case 1:
                     eventMission.ShowMissions();
+                    break;
+                case 2:
+                    clanMission.ShowMissions();
                     break;
             }
         }

@@ -14,6 +14,9 @@ namespace AccSaber.Models
         [JsonProperty("id")]
         public Guid Id { get; set; }
 
+        [JsonProperty("personal")]
+        public bool Personal { get; set; } = true;
+
         [JsonProperty("name")]
         public string Name { get; set; } = null!;
 

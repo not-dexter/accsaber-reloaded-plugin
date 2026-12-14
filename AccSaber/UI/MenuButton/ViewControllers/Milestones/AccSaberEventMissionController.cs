@@ -7,24 +7,21 @@ using AccSaber.Managers;
 using AccSaber.Models;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
-using AccSaber.Utils.Safety;
 using BeatSaberMarkupLanguage;
 using BeatSaberMarkupLanguage.Attributes;
 using BeatSaberMarkupLanguage.Components;
+using HMUI;
 using IPA.Utilities;
 using TMPro;
 using Zenject;
-using static AccSaber.UI.MenuButton.ViewControllers.AccSaberPlayerMissionController;
 
-namespace AccSaber.UI.MenuButton.ViewControllers
+namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
 {
-    [ViewDefinition("AccSaber.UI.MenuButton.Views.AccSaberEventMissionView.bsml")]
+    [ViewDefinition(ResourcePaths.ACC_SABER_EVENT_MISSION_SCREEN)]
     [HotReload(RelativePathToLayout = @"..\Views\AccSaberEventMissionView.bsml")]
-    internal class AccSaberEventMissionController : SafeNotifyPropertyChanged
+    internal class AccSaberEventMissionController : AccSaberMissionClickHandler<AccSaberMissionCell>
     {
         [Inject] private readonly AccSaberStore _accSaberStore = null!;
-        [Inject] private readonly PlayerSocialLife _playerData = null!;
-        [Inject] private readonly SerializationHandler _serialHandler = null!;
 
         private readonly AsyncLock _eventLock = new();
 
@@ -207,6 +204,15 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
         }
 
+#pragma warning disable IDE0060
+        [UIAction("on-cell-click-event")]
+        private void OnCellClickEvent(TableView table, object data)
+        {
+            if (data is AccSaberMissionCell cell)
+                OnCellClick(cell);
+        }
+#pragma warning restore IDE0060
+
         [UIAction("OnEventPrev")]
         private void OnEventPrev()
         {
@@ -311,7 +317,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
                 try
                 {
-                    DateTime expiration = ((MissionCell?)_eventCells.FirstOrDefault())?.Data.ExpiresAt ?? DateTime.MinValue;
+                    DateTime expiration = ((AccSaberMissionCell?)_eventCells.FirstOrDefault())?.Data.ExpiresAt ?? DateTime.MinValue;
 
                     await SetEventInfo();
 
@@ -336,7 +342,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                         AccSaberBasicDifficulty? targetDiff = mission.Mission.TargetMapDifficultyId is null ?
                         null : _serialHandler.GetDiffById(mission.Mission.TargetMapDifficultyId.Value);
 
-                        _eventCells.Add(new MissionCell(mission.Current ?? mission.Mission, targetDiff));
+                        _eventCells.Add(new AccSaberMissionCell(mission.Current ?? mission.Mission, targetDiff));
                     }
 
                     _eventList.TableView().ReloadData();

@@ -268,16 +268,15 @@
   <!-- Embedded Resource file folders -->
   <ItemGroup>
     <EmbeddedResource Include="manifest.json" />
-    <EmbeddedResource Include="UI\MenuButton\ClanWars\Views\Cells\PlayerInfoCell.bsml" />
-    <EmbeddedResource Include="UI\MenuButton\ClanWars\Views\Cells\WarCell.bsml" />
-    <EmbeddedResource Include="UI\MenuButton\ClanWars\Views\Cells\WarMapCell.bsml" />
     <EmbeddedResource Include="Resources\*.png" />
     <EmbeddedResource Include="Counter\Features\*.json" />
     <EmbeddedResource Include="Counter\Settings\Views\*.bsml" />
     <EmbeddedResource Include="UI\Views\*.bsml" />
     <EmbeddedResource Include="UI\MenuButton\Views\*.bsml" />
+    <EmbeddedResource Include="UI\MenuButton\Views\Milestones\*.bsml" />
     <EmbeddedResource Include="UI\MenuButton\Campaigns\Views\*.bsml" />
     <EmbeddedResource Include="UI\MenuButton\ClanWars\Views\*.bsml" />
+    <EmbeddedResource Include="UI\MenuButton\ClanWars\Views\Cells\*.bsml" />
   </ItemGroup>
 
   <!-- 1.29 only cs files, this is for back patching some additions that are useful -->

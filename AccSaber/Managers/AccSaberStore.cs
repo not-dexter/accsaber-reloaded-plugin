@@ -196,7 +196,17 @@ namespace AccSaber.Managers
 
         public async Task<List<AccSaberMission>> GetMissions(MissionPool pool = MissionPool.Daily, bool allPools = true, bool overrideCache = false)
         {
-            await _serialHandler.RevalidateMissions(overrideCache);
+            if (pool == MissionPool.Clan)
+            {
+                AccSaberPlayer player = await GetCurrentUserAsync();
+
+                if (player.Clan is null)
+                    return [];
+
+                await _serialHandler.RevalidateClanMissions(player.Clan.Id, overrideCache);
+            }
+            else
+                await _serialHandler.RevalidateMissions(overrideCache, pool);
 
             if (_serialHandler.Missions is null)
             {

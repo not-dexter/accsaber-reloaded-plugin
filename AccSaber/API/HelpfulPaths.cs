@@ -251,9 +251,9 @@ namespace AccSaber.API
         /// <remarks>
         /// Format parameters: pool.
         /// </remarks>
-        public const string APAPI_MISSIONS_POOL = APAPI + "users/me/missions?pool={1}"; // pool
+        public const string APAPI_MISSIONS_POOL = APAPI + "users/me/missions?pool={0}"; // pool
 
-        public const string APAPI_CLAN_MISSIONS = APAPI + "clans/{0}/missions"; // clan_id
+        public const string APAPI_CLAN_MISSIONS = APAPI + "clans/{0}/missions?current=true&page={1}&size={2}"; // clan_id, page, size
 
         /// <summary>
         /// Retrieves all news entries.

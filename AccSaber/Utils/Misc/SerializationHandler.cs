@@ -54,20 +54,61 @@ namespace AccSaber.Utils.Misc
         private AccSaberSerializedCache<AccSaberMission>? _missions = null;
         private AccSaberSerializedCache<AccSaberEventMe>? _eventMissions = null;
 
+        private DateTime[] _lastPoolChecked;
+
         public IReadOnlyList<AccSaberMission>? Missions => _missions?.Content;
         public IReadOnlyList<AccSaberEventMe>? EventMissions => _eventMissions?.Content;
 
         public AccSaberEventResponse? CurrentEvent { get; private set; }
 
-        public async Task RevalidateMissions(bool forceRefresh = false)
+        public async Task RevalidateMissions(bool forceRefresh = false, MissionPool? pool = null)
         {
-            if (_missions is null || (!invalidateMissions && !forceRefresh && await ValidateMissionCache(_missions)))
+            if (_missions is null)
                 return;
+
+            bool poolNotNull = pool is not null;
+
+            if (!invalidateMissions && !forceRefresh)
+            {
+                if (poolNotNull)
+                {
+                    if (_lastPoolChecked[(int)pool!] > DateTime.UtcNow)
+                        return;
+                }
+                else if (await ValidateMissionCache(_missions))
+                    return;
+            }
 
             if (invalidateMissions)
                 invalidateMissions = false;
 
-            AccSaberSerializedCache<AccSaberMission> newCache = ((await LoadMissionCache()) as AccSaberSerializedCache<AccSaberMission>)!;
+            AccSaberSerializedCache<AccSaberMission> newCache = ((await LoadMissionCache(pool, poolNotNull)) as AccSaberSerializedCache<AccSaberMission>)!;
+
+            _missions.LastUpdated = newCache.LastUpdated;
+            _missions.MaxLength = newCache.MaxLength;
+            _missions.Content = newCache.Content;
+        }
+
+        public async Task RevalidateClanMissions(Guid clanId, bool forceRefresh = false)
+        {
+            if (_missions is null)
+                return;
+
+            if (!invalidateMissions && !forceRefresh && _lastPoolChecked[(int)MissionPool.Clan] > DateTime.UtcNow)
+            {
+                return;
+            }
+
+            if (invalidateMissions)
+                invalidateMissions = false;
+
+            AccSaberSerializedCache<AccSaberMission> newCache = ((await LoadMissionCache(MissionPool.Clan, true)) as AccSaberSerializedCache<AccSaberMission>)!;
+
+            AccSaberPagedContent<AccSaberMission>? missions = await APIHandler.CallAPI_Json<AccSaberPagedContent<AccSaberMission>>(
+                        string.Format(HelpfulPaths.APAPI_CLAN_MISSIONS, clanId, 0, 10), AccsaberAPI.Throttler);
+
+            if (missions is not null && missions.Content is not null)
+                newCache.Content.AddRange(missions.Content.Select(m => { m.Personal = false; return m; }));
 
             _missions.LastUpdated = newCache.LastUpdated;
             _missions.MaxLength = newCache.MaxLength;
@@ -115,6 +156,10 @@ namespace AccSaber.Utils.Misc
             PlayerScoreSorter = new(score => score.WeightedAp, new MyFloatComparer(ComparisonType.GT), APScoreSorter);
 
             playerCategoryScores = new List<AccSaberPlayerScore>[(int)APCategory.Overall];
+
+            _lastPoolChecked = new DateTime[Enum.GetNames(typeof(MissionPool)).Length];
+            for (int i = 0; i < _lastPoolChecked.Length; ++i)
+                _lastPoolChecked[i] = DateTime.MinValue;
         }
 
         internal async void SetCacheData(SerializerUtils serializerUtils)
@@ -513,29 +558,58 @@ namespace AccSaber.Utils.Misc
 
         private async Task<bool> ValidateMissionCache(AccSaberSerializedCache cache) => cache.LastUpdated > DateTime.UtcNow;
 
-        private async Task<AccSaberSerializedCache> LoadMissionCache()
+        private async Task<AccSaberSerializedCache> LoadMissionCache() => await LoadMissionCache(null);
+
+        private async Task<AccSaberSerializedCache> LoadMissionCache(MissionPool? pool, bool keepCurrentMissions = false)
         {
+            if (keepCurrentMissions && _missions is null)
+            {
+                Plugin.Log.Warn("Cannot keep current missions when current missions is null.");
+                keepCurrentMissions = false;
+            }
+
+            string url = pool is null ? HelpfulPaths.APAPI_MISSIONS : string.Format(HelpfulPaths.APAPI_MISSIONS_POOL, pool.ToString().ToLower());
+
             await playerInfo.LoadTask;
 
-            List<AccSaberMission>? missions = await APIHandler.CallAPI_Json<List<AccSaberMission>>(HelpfulPaths.APAPI_MISSIONS, AccsaberAPI.Throttler);
+            List<AccSaberMission>? missions = await APIHandler.CallAPI_Json<List<AccSaberMission>>(url, AccsaberAPI.Throttler);
 
             if (missions is null)
-                return new AccSaberSerializedCache<AccSaberMission>()
-                {
-                    LastUpdated = DateTime.MinValue
-                };
+                return keepCurrentMissions ?
+                    _missions! :
+                    new AccSaberSerializedCache<AccSaberMission>()
+                    {
+                        LastUpdated = DateTime.MinValue
+                    };
+
+            if (keepCurrentMissions)
+                missions.AddRange(_missions!.Content.Where(mission => mission.MissionPool != pool));
 
             DateTime now = DateTime.UtcNow;
             for (int i = missions.Count - 1; i >= 0; --i)
                 if (missions[i].ExpiresAt < now)
                 {
-                    Plugin.Log.Critical("There is a bug with the missions endpoint! Please report this on Discord.");
+                    Plugin.Log.Debug("There is a mission that has expired!");
                     missions.RemoveAt(i);
                 }
 
+            DateTime lastUpdated = missions.Aggregate(DateTime.MaxValue, (total, current) => MiscUtils.Min(total, current.ExpiresAt));
+
+            if (pool is null)
+            {
+                _lastPoolChecked[(int)MissionPool.Daily] = lastUpdated;
+                _lastPoolChecked[(int)MissionPool.Weekly] = lastUpdated;
+                _lastPoolChecked[(int)MissionPool.Event] = lastUpdated;
+                _lastPoolChecked[(int)MissionPool.Community] = lastUpdated;
+            }
+            else
+            {
+                _lastPoolChecked[(int)pool] = lastUpdated;
+            }
+
             return new AccSaberSerializedCache<AccSaberMission>()
             {
-                LastUpdated = missions.Aggregate(DateTime.MaxValue, (total, current) => MiscUtils.Min(total, current.ExpiresAt)),
+                LastUpdated = lastUpdated,
                 MaxLength = missions.Count,
                 Content = missions
             };
