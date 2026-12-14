@@ -37,6 +37,7 @@ namespace AccSaber.Tests
                 string[] usings = [.. Regex.Matches(source, @"\busing\s+([\w.]+)\s*;")
                     .Cast<Match>().Select(match => match.Groups[1].Value)];
                 Regex declarationPattern = new(@"\b(class|interface)\s+(\w+)(?:\s*<[^>{}]*>)?");
+
                 foreach (Match match in declarationPattern.Matches(source))
                 {
                     int previousSemicolon = source.LastIndexOf(';', match.Index);
@@ -44,6 +45,7 @@ namespace AccSaber.Tests
                     int previousCloseBrace = source.LastIndexOf('}', match.Index);
                     int previousBoundary = Math.Max(previousSemicolon, Math.Max(previousOpenBrace, previousCloseBrace));
                     string priorText = source.Substring(previousBoundary + 1, match.Index - previousBoundary - 1);
+
                     // A generic constraint such as `where T : class` is not a type declaration.
                     if (match.Groups[1].Value == "class" && priorText.LastIndexOf("where", StringComparison.Ordinal) >= 0)
                         continue;
@@ -96,8 +98,10 @@ namespace AccSaber.Tests
 
         private static string StripCommentsAndStrings(string source)
         {
-            return Regex.Replace(source, @"//[^\r\n]*|/\*[\s\S]*?\*/|@""(?:""""|[^""])*""|""(?:\\.|[^""\\])*""|'(?:\\.|[^'\\])*'",
-                match => new string([.. match.Value.Select(character => character is '\r' or '\n' ? character : ' ')]));
+            const string pattern = @"//[^\r\n]*|/\*[\s\S]*?\*/|@""(?:""""|[^""])*""|""(?:\\.|[^""\\])*""|'(?:\\.|[^'\\])*'";
+            static string evaluator(Match match) => string.Concat(match.Value.Select(character => character is '\r' or '\n' ? character : ' '));
+
+            return Regex.Replace(source, pattern, evaluator);
         }
 
         private static int FindDeclarationBodyStart(string source, int start)

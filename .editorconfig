@@ -75,6 +75,7 @@ dotnet_diagnostic.SA1516.severity = warning
 
 # General Settings
 max_line_length = 120
+rulers = unset
 csharp_preserve_single_line_statements = true
 
 # IDE0078: Use pattern matching
