@@ -53,7 +53,7 @@ namespace AccSaber.Models.PlayerModels
         [JsonIgnore]
         public AccSaberPlayerStatsDiff? StatDiffs { get; set; }
 
-        public async Task<bool> LoadStatDiff(CancellationToken ct = default)
+        public async Task<bool> LoadStatDiff(APIHandler api, CancellationToken ct = default)
         {
             if (Category is null || StatDiffs is not null)
                 return false;
@@ -63,7 +63,7 @@ namespace AccSaber.Models.PlayerModels
             if (Category != APCategory.Overall)
                 category_id += "_acc";
 
-            StatDiffs = await APIHandler.CallAPI_Json<AccSaberPlayerStatsDiff>(string.Format(HelpfulPaths.APAPI_PLAYER_STATDIFF, PlayerId, category_id), AccsaberAPI.Throttler, ct: ct);
+            StatDiffs = await api.CallAPI_Json<AccSaberPlayerStatsDiff>(string.Format(HelpfulPaths.APAPI_PLAYER_STATDIFF, PlayerId, category_id), AccsaberAPI.Throttler, ct: ct);
 
             return StatDiffs is not null;
         }

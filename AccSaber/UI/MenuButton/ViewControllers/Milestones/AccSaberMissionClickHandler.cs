@@ -16,6 +16,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
 {
     internal abstract class AccSaberMissionClickHandler<T> : SafeNotifyPropertyChanged, AccSaberNotificationModal.IPopup where T : IMissionCell
     {
+        [Inject] protected internal readonly APIHandler _api = null!;
         [Inject] protected internal readonly AccSaberMainFlowCoordinator _parentFlowCoordinator = null!;
         [Inject] protected internal readonly LevelUtils _levelUtils = null!;
         [Inject] protected internal readonly PlaylistUtils _playlistUtils = null!;
@@ -90,7 +91,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
                 case MissionType.BATCH_PLAY_N:
                     async Task LoadBatch()
                     {
-                        AccSaberPagedContent<AccSaberBatch>? batchData = await APIHandler.CallAPI_Json<AccSaberPagedContent<AccSaberBatch>>(
+                        AccSaberPagedContent<AccSaberBatch>? batchData = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberBatch>>(
                             string.Format(HelpfulPaths.APAPI_BATCHES, 0, 1) + "&sort=releasedAt,desc", AccsaberAPI.Throttler);
 
                         if (batchData is null || batchData.Content is null)

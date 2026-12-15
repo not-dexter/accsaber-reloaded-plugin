@@ -23,7 +23,6 @@ using Oculus.Platform;
 using OculusStudios.Platform.Core;
 #endif
 
-using static AccSaber.API.APIHandler;
 using static AccSaber.API.HelpfulPaths;
 
 namespace AccSaber.API
@@ -38,10 +37,10 @@ namespace AccSaber.API
 
         public readonly Func<string, Func<AccSaberLeaderboardEntry, bool>> CountryFilterMaker = country => token => token.Country.Equals(country);
 
-        [Inject]
-        private readonly PlayerSocialLife playerInfo = null!;
-        [Inject]
-        private readonly SerializationHandler serialHandler = null!;
+        [Inject] private readonly APIHandler api = null!;
+        [Inject] private readonly PlayerSocialLife playerInfo = null!;
+        [Inject] private readonly SerializationHandler serialHandler = null!;
+        [Inject] private readonly DiContainer container = null!;
 
         private readonly ObjectCacher<AccSaberPlayer> playerInfoCacher = new();
 
@@ -63,7 +62,7 @@ namespace AccSaber.API
 
         public LoginState CurrentLoginState { get; private set; }
 
-        public void Initialize() => Task.Run(async () => Modifiers = await CallAPI_Json<List<AccSaberModifier>>(APAPI_MODS, Throttler));
+        public void Initialize() => Task.Run(async () => Modifiers = await api.CallAPI_Json<List<AccSaberModifier>>(APAPI_MODS, Throttler));
 
         public void OnScoreUpdated(AccSaberLeaderboardEntry token)
         {
@@ -454,7 +453,7 @@ namespace AccSaber.API
                 List<AccSaberLeaderboardEntry>? toCache = cacheBatch ? [with(pageLength)] : null;
                 if (cacheBatch && scoreInfoCacher.TryGetCachedItem(diffId, out ScoreCache currentCacheData))
                 {
-                    (AccSaberLeaderboardEntry[]? scores, bool success) = SearchInCache(currentCacheData, ref page, filter, pageLength, scoresNeeded, pageMult, ((truePage - 1) % pageMult) * PAGE_LENGTH);
+                    (AccSaberLeaderboardEntry[]? scores, bool success) = SearchInCache(currentCacheData, ref page, filter, pageLength, scoresNeeded, pageMult, (truePage - 1) % pageMult * PAGE_LENGTH);
                     if (success)
                     {
                         return (scores, Math.Min(currentCacheData.Data.Count / PAGE_LENGTH, (int)Math.Ceiling(scores.Last().Rank / (float)PAGE_LENGTH)));
@@ -472,7 +471,7 @@ namespace AccSaber.API
                 do
                 {
                     AccSaberPagedContent<AccSaberLeaderboardEntry>? data =
-                        await CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(string.Format(apiCall, page, pageLength), Throttler);
+                        await api.CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(string.Format(apiCall, page, pageLength), Throttler);
 
                     if (data is null || data.Content is null)
                     {
@@ -498,7 +497,7 @@ namespace AccSaber.API
 
                     if (truePage % pageMult != 1)
                     {
-                        scoreEntries = scoreEntries.Skip(((truePage - 1) % pageMult) * PAGE_LENGTH);
+                        scoreEntries = scoreEntries.Skip((truePage - 1) % pageMult * PAGE_LENGTH);
                         truePage += pageMult - (truePage % pageMult) + 1;
                     }
 
@@ -572,7 +571,7 @@ namespace AccSaber.API
                     }
                 }
 
-                AccSaberPagedContent<AccSaberLeaderboardEntry>? data = await CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(
+                AccSaberPagedContent<AccSaberLeaderboardEntry>? data = await api.CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(
                     string.Format(APAPI_LEADERBOARD_DIFF_RELATION, diffId, relation.ToString(), page, PAGE_LENGTH), Throttler);
 
                 if (data is null || data.Content is null)
@@ -659,7 +658,7 @@ namespace AccSaber.API
 
                 foreach (RelationType type in relations)
                 {
-                    AccSaberPagedContent<AccSaberLeaderboardEntry>? data = await CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(
+                    AccSaberPagedContent<AccSaberLeaderboardEntry>? data = await api.CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(
                     string.Format(APAPI_LEADERBOARD_DIFF_RELATION, diffId, type.ToString(), page, PAGE_LENGTH), Throttler);
 
                     if (data is null || data.Content is null)
@@ -691,7 +690,7 @@ namespace AccSaber.API
             while (true)
             {
                 AccSaberPagedContent<AccSaberMilestone>? response =
-                    await CallAPI_Json<AccSaberPagedContent<AccSaberMilestone>>(string.Format(APAPI_MILESTONE, userId, page, pageLen), Throttler);
+                    await api.CallAPI_Json<AccSaberPagedContent<AccSaberMilestone>>(string.Format(APAPI_MILESTONE, userId, page, pageLen), Throttler);
 
                 if (response is null || response.Content is null)
                 {
@@ -726,7 +725,7 @@ namespace AccSaber.API
         {
             string apapiFormat = completed ? APAPI_MILESTONE_COMPLETE : APAPI_MILESTONE_INCOMPLETE;
 
-            AccSaberPagedContent<AccSaberMilestone>? response = await CallAPI_Json<AccSaberPagedContent<AccSaberMilestone>>(string.Format(apapiFormat, userId), Throttler);
+            AccSaberPagedContent<AccSaberMilestone>? response = await api.CallAPI_Json<AccSaberPagedContent<AccSaberMilestone>>(string.Format(apapiFormat, userId), Throttler);
 
             if (response is null || response.Content is null)
             {
@@ -761,7 +760,7 @@ namespace AccSaber.API
 
             do
             {
-                AccSaberPagedContent<AccSaberRelation>? response = await CallAPI_Json<AccSaberPagedContent<AccSaberRelation>>(string.Format(APAPI_AUTH_GET_RELATIONS_ALL, page, pageLength), Throttler);
+                AccSaberPagedContent<AccSaberRelation>? response = await api.CallAPI_Json<AccSaberPagedContent<AccSaberRelation>>(string.Format(APAPI_AUTH_GET_RELATIONS_ALL, page, pageLength), Throttler);
 
                 if (response is null || response.Content is null)
                 {
@@ -795,7 +794,7 @@ namespace AccSaber.API
         //    List<(string, string)> relations = [];
         //    do
         //    {
-        //        AccSaberPagedContent<AccSaberRelation>? response = await CallAPI_Json<AccSaberPagedContent<AccSaberRelation>>(
+        //        AccSaberPagedContent<AccSaberRelation>? response = await api.CallAPI_Json<AccSaberPagedContent<AccSaberRelation>>(
         //            string.Format(APAPI_RELATIONS, playerId, relation.ToString(), "outgoing", page, pageLength), Throttler);
 
         // if (response is null || response.Content is null)
@@ -828,7 +827,7 @@ namespace AccSaber.API
                 Content = new StringContent($"{{\"targetUserId\": {id}, \"type\": \"{relation}\"}}", System.Text.Encoding.UTF8, "application/json"),
             };
 
-            (bool success, HttpContent? content) = await CallAPI(request, Throttler, maxRetries: 1).ConfigureAwait(false);
+            (bool success, HttpContent? content) = await api.CallAPI(request, Throttler, maxRetries: 1).ConfigureAwait(false);
 
             if (!success)
             {
@@ -842,13 +841,13 @@ namespace AccSaber.API
         {
             HttpRequestMessage request = new(HttpMethod.Delete, string.Format(APAPI_AUTH_DELETE_RELATION, relationId));
 
-            return (await CallAPI(request, Throttler, maxRetries: 1).ConfigureAwait(false)).Success;
+            return (await api.CallAPI(request, Throttler, maxRetries: 1).ConfigureAwait(false)).Success;
         }
 
         public async Task<AccSaberLeaderboardEntry?> GetScoreData(string userId, string hash, BeatmapDifficulty diff, CancellationToken ct = default)
         {
             AccSaberBasicDifficulty? selectedDiff = null;
-            if (serialHandler.TryGetMapByHash(hash, out AccSaberBasicMap map))
+            if (serialHandler.TryGetMapByHash(hash, out AccSaberBasicMap? map))
             {
                 selectedDiff = map.Difficulties?.FirstOrDefault(currentDiff => currentDiff.Difficulty == diff);
                 if (selectedDiff is not null && scoreInfoCacher.TryGetCachedItem(selectedDiff.DifficultyId, out ScoreCache val) && val.UserIds.Contains(userId))
@@ -859,7 +858,7 @@ namespace AccSaber.API
 
             ReloadedDifficulty reloadedDiff = EnumUtils.DiffToReloadedDiff(diff);
 
-            AccSaberLeaderboardEntry? outp = await CallAPI_Json<AccSaberLeaderboardEntry>(string.Format(APAPI_SCORE, userId, hash.ToLower(), reloadedDiff), Throttler, true, ct: ct).ConfigureAwait(false);
+            AccSaberLeaderboardEntry? outp = await api.CallAPI_Json<AccSaberLeaderboardEntry>(string.Format(APAPI_SCORE, userId, hash.ToLower(), reloadedDiff), Throttler, true, ct: ct).ConfigureAwait(false);
 
             if (outp is not null && selectedDiff is not null)
             {
@@ -884,7 +883,7 @@ namespace AccSaber.API
             // Note: This function will no longer fetch the map of a given hash. It will assume any map not loaded in the cache is unranked.
             /*try
             {
-                map = await CallAPI_Json<AccSaberRankedMap>(string.Format(APAPI_HASH, hash), Throttler, true, ct: ct);
+                map = await api.CallAPI_Json<AccSaberRankedMap>(string.Format(APAPI_HASH, hash), Throttler, true, ct: ct);
 
                 if (map is not null)
                     SerializerHandler.CachedMaps[hash] = map;
@@ -921,7 +920,7 @@ namespace AccSaber.API
 
         public async Task<List<AccSaberBasicMap>> LoadAllBasicDiffs(CancellationToken ct = default)
         {
-            string? dataStr = await CallAPI_String(APAPI_DIFFS, Throttler, ct: ct);
+            string? dataStr = await api.CallAPI_String(APAPI_DIFFS, Throttler, ct: ct);
 
             if (string.IsNullOrEmpty(dataStr))
             {
@@ -964,7 +963,7 @@ namespace AccSaber.API
         {
             await playerInfo.LoadTask;
 
-            return (await CallAPI_Json<List<AccSaberBasicPlayerScore>>(string.Format(APAPI_SCORES_ALL, playerInfo.PlayerID), Throttler, ct: ct)) ?? [];
+            return (await api.CallAPI_Json<List<AccSaberBasicPlayerScore>>(string.Format(APAPI_SCORES_ALL, playerInfo.PlayerID), Throttler, ct: ct)) ?? [];
         }
 
         public async Task<IEnumerable<AccSaberLeaderboardEntry>?> GetLeaderboardScores(Guid difficulty_id, int page = 0, int count = 10, CancellationToken ct = default)
@@ -996,7 +995,7 @@ namespace AccSaber.API
                 }
             }
 
-            string? dataStr = await CallAPI_String(string.Format(APAPI_LEADERBOARD_DIFF, difficulty_id, page, count), Throttler, true, ct: ct).ConfigureAwait(false);
+            string? dataStr = await api.CallAPI_String(string.Format(APAPI_LEADERBOARD_DIFF, difficulty_id, page, count), Throttler, true, ct: ct).ConfigureAwait(false);
 
             if (string.IsNullOrEmpty(dataStr))
             {
@@ -1037,7 +1036,7 @@ namespace AccSaber.API
                 }
             }
 
-            string? dataStr = await CallAPI_String(string.Format(APAPI_LEADERBOARD_DIFF_COUNTRY, difficulty_id, country, page, count), Throttler, true, ct: ct).ConfigureAwait(false);
+            string? dataStr = await api.CallAPI_String(string.Format(APAPI_LEADERBOARD_DIFF_COUNTRY, difficulty_id, country, page, count), Throttler, true, ct: ct).ConfigureAwait(false);
 
             if (string.IsNullOrEmpty(dataStr))
             {
@@ -1071,8 +1070,8 @@ namespace AccSaber.API
             using (locker)
             {
                 bool playerCached = playerInfoCacher.TryGetCachedItem(userId, out AccSaberPlayer? outp);
-                bool statsCached = playerCached && outp!.Statistics is not null;
-                bool statDiffCached = statsCached && statDiff && outp!.LoadStatDiffs.IsCompleted;
+                bool statsCached = playerCached && outp.Statistics is not null;
+                bool statDiffCached = statsCached && statDiff && outp.LoadStatDiffs(api).IsCompleted;
 
                 // Plugin.Log.Info($"cached = {playerCached}, stats cached = {statsCached}, diff cached = {statDiffCached} || want stats ? {stats}, want diff {statDiff}");
                 if (playerCached && (statsCached || !stats) && (statDiffCached || !statDiff))
@@ -1082,11 +1081,11 @@ namespace AccSaber.API
 
                 if (statsCached && statDiff)
                 {
-                    await outp!.LoadStatDiffs;
+                    await outp.LoadStatDiffs(api);
                     return outp;
                 }
 
-                outp = await CallAPI_Json<AccSaberPlayer>(string.Format(APAPI_PLAYERID, userId, stats.ToString().ToLower()), Throttler, ct: ct);
+                outp = await api.CallAPI_Json<AccSaberPlayer>(string.Format(APAPI_PLAYERID, userId, stats.ToString().ToLower()), Throttler, ct: ct);
 
                 if (outp is null)
                 {
@@ -1095,7 +1094,7 @@ namespace AccSaber.API
 
                 if (statDiff)
                 {
-                    await outp.LoadStatDiffs;
+                    await outp.LoadStatDiffs(api);
                 }
 
                 playerInfoCacher.CacheItem(userId, outp);
@@ -1123,7 +1122,7 @@ namespace AccSaber.API
             if (category != APCategory.Overall)
                 url += "&categoryId=" + EnumUtils.CategoryToReloadedCategoryId(category);
 
-            AccSaberPagedContent<AccSaberLeaderboardEntry>? response = await CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(url, Throttler, ct: ct);
+            AccSaberPagedContent<AccSaberLeaderboardEntry>? response = await api.CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(url, Throttler, ct: ct);
 
             if (response is null || response.Content is null)
                 return null;
@@ -1174,12 +1173,12 @@ namespace AccSaber.API
                 url += "&categoryId=" + EnumUtils.CategoryToReloadedCategoryId(category);
             }
 
-            return await CallAPI_Json<List<AccSaberDifficulty>>(url, Throttler, ct: ct);
+            return await api.CallAPI_Json<List<AccSaberDifficulty>>(url, Throttler, ct: ct);
         }
 
         internal async Task<(bool friends, bool rivals)> ExposeRelations()
         {
-            string? dataStr = await CallAPI_String(string.Format(APAPI_AUTH_GET_SETTINGS, "privacy"), Throttler).ConfigureAwait(false);
+            string? dataStr = await api.CallAPI_String(string.Format(APAPI_AUTH_GET_SETTINGS, "privacy"), Throttler).ConfigureAwait(false);
 
             if (string.IsNullOrEmpty(dataStr))
             {
@@ -1301,7 +1300,7 @@ namespace AccSaber.API
                     _ => throw new NotImplementedException()
                 };
 #else
-                IPlatformUserModel platformUserModel = Plugin.Container.TryResolve<IPlatformUserModel>();
+                IPlatformUserModel platformUserModel = container.TryResolve<IPlatformUserModel>();
                 PlatformUserAuthTokenData authToken = await platformUserModel.GetUserAuthToken();
                 UserInfo userInfo = await platformUserModel.GetUserInfo();
                 UserInfo.Platform platform = userInfo.platform;
@@ -1340,7 +1339,7 @@ namespace AccSaber.API
                 StringContent sc = new(JsonConvert.SerializeObject(jsonValues), System.Text.Encoding.UTF8, "application/json");
                 HttpRequestMessage request = new(HttpMethod.Post, APAPI_AUTH) { Content = sc };
 
-                (bool success, HttpContent? content) = await CallAPI(request, Throttler, maxRetries: 1).ConfigureAwait(false);
+                (bool success, HttpContent? content) = await api.CallAPI(request, Throttler, maxRetries: 1).ConfigureAwait(false);
 
                 if (success)
                 {
@@ -1355,7 +1354,7 @@ namespace AccSaber.API
 
                     if (outp is not null)
                     {
-                        SetAuthForClient(outp);
+                        api.SetAuthForClient(outp);
                         SetLoginState(LoginState.Success);
                         return outp;
                     }

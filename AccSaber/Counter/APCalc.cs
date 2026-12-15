@@ -4,12 +4,15 @@ using System.Threading.Tasks;
 using AccSaber.API;
 using AccSaber.Models;
 using UnityEngine;
+using Zenject;
 
 namespace AccSaber.Counter
 {
     /// <summary>Loads AccSaber scoring curves and calculates performance points and accuracy weights.</summary>
     internal class APCalc
     {
+        [Inject] private readonly APIHandler _api = null!;
+
         private List<Vector2> PointList = null!;
         private float scale, shift;
 
@@ -27,7 +30,7 @@ namespace AccSaber.Counter
             AccSaberCurve? curve;
             try
             {
-                curve = await APIHandler.CallAPI_Json<AccSaberCurve>(HelpfulPaths.APAPI_CURVE_AP, AccsaberAPI.Throttler);
+                curve = await _api.CallAPI_Json<AccSaberCurve>(HelpfulPaths.APAPI_CURVE_AP, AccsaberAPI.Throttler);
 
                 if (curve is not null && curve.Points is not null && curve.Scale is not null && curve.Shift is not null)
                 {
@@ -48,7 +51,7 @@ namespace AccSaber.Counter
 
             try
             {
-                curve = await APIHandler.CallAPI_Json<AccSaberCurve>(HelpfulPaths.APAPI_CURVE_WEIGHT, AccsaberAPI.Throttler);
+                curve = await _api.CallAPI_Json<AccSaberCurve>(HelpfulPaths.APAPI_CURVE_WEIGHT, AccsaberAPI.Throttler);
 
                 if (curve is not null && curve.XName is not null && curve.XVal is not null && curve.YName is not null && curve.YVal is not null && curve.ZName is not null && curve.ZVal is not null)
                 {

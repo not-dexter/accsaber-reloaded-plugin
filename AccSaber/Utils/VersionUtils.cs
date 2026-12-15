@@ -38,6 +38,7 @@ namespace AccSaber.Utils
 
             return new(platform, model.user.userId.ToString(), model.user.displayName);
         }
+
 #else
         public static async Task<UserInfo> GetUserInfo(this IPlatformUserModel model) => await model.GetUserInfo(default);
 
@@ -47,6 +48,7 @@ namespace AccSaber.Utils
         #endregion
 #if V41
         public static Task<Sprite> LoadSpriteAsync(string path) => Utilities.LoadSpriteAsync(Utilities.GetResourceAsync(Assembly.GetExecutingAssembly(), path).GetAwaiter().GetResult());
+
 #else
         public static Task<Sprite> LoadSpriteAsync(string path) => Utilities.LoadSpriteAsync(Utilities.GetResource(Assembly.GetExecutingAssembly(), path));
 

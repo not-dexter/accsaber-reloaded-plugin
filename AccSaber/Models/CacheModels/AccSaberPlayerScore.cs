@@ -91,17 +91,6 @@ namespace AccSaber.Models.CacheModels
 
         internal void SetValues(SerializationHandler handler, APCalc calc) =>
             SetValues(handler.GetDiffById(DifficultyId)!, calc);
-
-        internal void SetValues()
-        {
-            SerializationHandler? handler = Plugin.Container.TryResolve<SerializationHandler>();
-            APCalc? calc = Plugin.Container.TryResolve<APCalc>();
-
-            if (handler is null || calc is null)
-                throw new Exception("Cannot resolve util classes.");
-
-            SetValues(handler, calc);
-        }
     }
 
     [UsedImplicitly]

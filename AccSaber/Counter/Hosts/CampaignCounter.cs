@@ -7,7 +7,6 @@ using System.Text;
 using AccSaber.Configuration;
 using AccSaber.Models;
 using AccSaber.ScoreTracking;
-using AccSaber.UI.MenuButton.Campaigns.ViewControllers;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
 using BeatSaberMarkupLanguage;
@@ -29,11 +28,11 @@ namespace AccSaber.Counter.Hosts
 
         private object CanvasUtility = null!, Settings = null!;
 
-        private AccSaberCampaignViewController? campaignVC = null!;
         private AccSaberCampaignMap Map = null!;
         private AccSaberBasicDifficulty DiffInfo = null!;
-        private PluginConfig PluginSettings = null!;
-        private APCalc Calc = null!;
+        [Inject] private Utils.Misc.Interfaces.ICampaignCounterInfo campaignVC = null!;
+        [Inject] private PluginConfig PluginSettings = null!;
+        [Inject] private APCalc Calc = null!;
         [Inject] private readonly ScoreController sc = null!;
         [Inject] private readonly ComboController cc = null!;
         [Inject] private readonly ScoreCounter myScoreCounter = null!;
@@ -78,8 +77,6 @@ namespace AccSaber.Counter.Hosts
             {
                 CanvasUtility = Plugin.CounterGameContainer.TryResolve(CanvasUtilityType);
                 Settings = Plugin.CounterGameContainer.TryResolveId(SettingsType, "Accsaber Campaign");
-                campaignVC = Plugin.Container.TryResolve<AccSaberCampaignViewController>();
-                PluginSettings = Plugin.Container.TryResolve<PluginConfig>();
 
                 if (!campaignVC.MapStarted)
                     return;
@@ -119,7 +116,7 @@ namespace AccSaber.Counter.Hosts
 
                 RectTransform rt = go.AddComponent(DisplayText.rectTransform);
                 rt.sizeDelta = Vector2.one * (DisplayText.fontSize * PluginSettings.CampaignCounterCheckmarkScale);
-                DisplayText.rectTransform.anchoredPosition = new(DisplayText.rectTransform.anchoredPosition.x, DisplayText.rectTransform.anchoredPosition.y - rt.sizeDelta.y / 2f);
+                DisplayText.rectTransform.anchoredPosition = new(DisplayText.rectTransform.anchoredPosition.x, DisplayText.rectTransform.anchoredPosition.y - (rt.sizeDelta.y / 2f));
 
                 ImageView img = go.AddComponent<ImageView>();
                 img.transform.SetParent(go.transform, false);
@@ -165,8 +162,6 @@ namespace AccSaber.Counter.Hosts
                         lineData[i] = new(SelectContent(i, "{0:N2}% / {1:N2}%", "{0:N2}% <= {2:N2}%", "{1:N2}% <= {0:N2}% <= {2:N2}%", "{0:N2}% = {1:N2}%"), mult: 100f);
                         break;
                     case CampaignModel.CampaignRequirementType.AP:
-                        Calc = Plugin.Container.TryResolve<APCalc>();
-
                         action10 = ActionEvent1<ScoringElement>(ApCounter);
                         sc.scoringForNoteFinishedEvent += action10;
                         cleanupActions.Add(() => sc.scoringForNoteFinishedEvent -= action10);

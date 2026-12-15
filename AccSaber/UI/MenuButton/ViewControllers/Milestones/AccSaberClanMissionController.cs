@@ -4,7 +4,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using AccSaber.Managers;
 using AccSaber.Models;
-using AccSaber.UI.ViewControllers;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
 using AccsaberLeaderboard.UI.BSML_Addons.Components;
@@ -18,7 +17,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
     internal class AccSaberClanMissionController : AccSaberMissionClickHandler<AccSaberMissionCell>, IInitializable, IDisposable
     {
         [Inject] private readonly AccSaberMilestoneViewController _asmvc = null!;
-        [Inject] private readonly AccSaberLeaderboardViewController _aslvc = null!;
         [Inject] private readonly AccSaberStore _store = null!;
 
         private readonly AsyncLock _missionLock = new();

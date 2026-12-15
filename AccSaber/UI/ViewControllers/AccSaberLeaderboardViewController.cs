@@ -15,6 +15,7 @@ using AccSaber.UI.Cells;
 using AccSaber.UI.MenuButton.ClanWars.ViewControllers;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
+using AccSaber.Utils.Misc.Interfaces;
 using AccSaber.Utils.Safety;
 using AccsaberLeaderboard.UI.BSML_Addons.Components;
 using BeatSaberMarkupLanguage.Attributes;
@@ -92,7 +93,7 @@ namespace AccSaber.UI.ViewControllers
         {
             LeaderboardDisplayType.Global => null,
             LeaderboardDisplayType.Enemies => enemyDataCache.TryGetValue(clanWarsController.WarCacher.FirstOrDefault().Value?.War.Id ?? default, out Func<AccSaberLeaderboardEntry, bool>? outp) ? outp : null,
-            LeaderboardDisplayType.Country => currentPlayerScore is null ? null : api.CountryFilterMaker(currentPlayerScore.Country),
+            LeaderboardDisplayType.Country => currentPlayerScore is null ? null : accApi.CountryFilterMaker(currentPlayerScore.Country),
             _ => token => playerInfo.GetIds_Internal(DisplayType)!.Contains(token.PlayerId) // GetIds Internal only returns null if input isn't a valid enum.
         };
 
@@ -127,8 +128,13 @@ namespace AccSaber.UI.ViewControllers
 
         #region Injects
 
+        [Inject] private readonly LeaderboardEntryDisplay.Factory entryFactory = null!;
+
+        [Inject] private readonly ILeaderboardCounterInfo counterInfo = null!;
+
         [Inject] private readonly PluginConfig PC = null!;
-        [Inject] private readonly AccsaberAPI api = null!;
+        [Inject] private readonly APIHandler api = null!;
+        [Inject] private readonly AccsaberAPI accApi = null!;
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
         [Inject] private readonly AccSaberStore store = null!;
         [Inject] private readonly AccSaberManager manager = null!;
@@ -173,8 +179,8 @@ namespace AccSaber.UI.ViewControllers
             {
                 IEnumerable<ICellDataSource> outp = scoreDatas;
                 if (currentPlayerScore is not null && !OnPlayerPage)
-                    return BelowPlayerPage ? [.. outp.Prepend(Spacer).Prepend(new LeaderboardEntryDisplay(currentPlayerScore, this))] :
-                        [.. outp.Append(Spacer).Append(new LeaderboardEntryDisplay(currentPlayerScore, this))];
+                    return BelowPlayerPage ? [.. outp.Prepend(Spacer).Prepend(entryFactory.Create(currentPlayerScore))] :
+                        [.. outp.Append(Spacer).Append(entryFactory.Create(currentPlayerScore))];
                 return [.. outp];
             }
         }
@@ -502,7 +508,7 @@ namespace AccSaber.UI.ViewControllers
 
         internal void OnGameRefresh()
         {
-            api.InvalidateCache();
+            accApi.InvalidateCache();
 
             Interlocked.Increment(ref refreshVersion);
 
@@ -527,6 +533,18 @@ namespace AccSaber.UI.ViewControllers
                 {
                     Plugin.Log.Error(e);
                 }
+            }
+
+            if (counterInfo.ForceShow)
+            {
+                ForceShowLeaderboard();
+                counterInfo.ForceShow = false;
+            }
+
+            if (counterInfo.ScoreBeaten)
+            {
+                (bool, TimeSpan) args = counterInfo.ScoreBeatenInfo.Value;
+                LoadUntilNextRefresh(args.Item1, args.Item2);
             }
 
             TryUpdateCurrentMap();
@@ -772,7 +790,7 @@ namespace AccSaber.UI.ViewControllers
                     if (hash is null)
                         return false;
 
-                    AccSaberBasicDifficulty? newDifficultyInfo = api.GetLeaderboard(hash, diff); // just a dictionary lookup
+                    AccSaberBasicDifficulty? newDifficultyInfo = accApi.GetLeaderboard(hash, diff); // just a dictionary lookup
                     bool ranked = newDifficultyInfo is not null;
 
                     if (version != refreshVersion)
@@ -900,11 +918,11 @@ namespace AccSaber.UI.ViewControllers
                 if (displayType == LeaderboardDisplayType.Country)
                 {
                     string country = (await store.GetCurrentUserAsync()).Country;
-                    gotCachedData = api.ScoreDataCached(difficultyId, requestedPage, country);
+                    gotCachedData = accApi.ScoreDataCached(difficultyId, requestedPage, country);
                 }
                 else
                 {
-                    gotCachedData = api.ScoreDataCached(difficultyId, requestedPage, filter, relationLen);
+                    gotCachedData = accApi.ScoreDataCached(difficultyId, requestedPage, filter, relationLen);
                 }
 
                 MainThreadDispatcher.EnqueueAction(() =>
@@ -959,7 +977,7 @@ namespace AccSaber.UI.ViewControllers
 
                 ShowLoading();
 
-                AccSaberLeaderboardEntry? playerScore = await api.GetScoreData(playerId, hash, diff);
+                AccSaberLeaderboardEntry? playerScore = await accApi.GetScoreData(playerId, hash, diff);
 
                 if (version != refreshVersion || CurrentHash != hash || !CurrentDiff.Equals(diff))
                     return;
@@ -1012,21 +1030,21 @@ namespace AccSaber.UI.ViewControllers
                 AccSaberLeaderboardEntry[]? scores = null;
 
                 if ((requestedDisplayType & LeaderboardDisplayType.Relations) > 0 && (await playerInfo.GetLastUpdatedAsync(requestedDisplayType)) > lastUpdated)
-                    api.InvalidateCache(difficultyId.Value);
+                    accApi.InvalidateCache(difficultyId.Value);
 
                 switch (requestedDisplayType)
                 {
                     case LeaderboardDisplayType.Global:
-                        scores = await api.GetScoreData(requestedPage, difficultyId.Value);
+                        scores = await accApi.GetScoreData(requestedPage, difficultyId.Value);
                         break;
 
                     case LeaderboardDisplayType.Relations:
-                        scores = await api.GetScoreData(requestedPage, difficultyId.Value, RelationType.follower, RelationType.rival);
+                        scores = await accApi.GetScoreData(requestedPage, difficultyId.Value, RelationType.follower, RelationType.rival);
                         break;
 
                     case LeaderboardDisplayType.Followed:
                     case LeaderboardDisplayType.Rivals:
-                        scores = await api.GetScoreData(requestedPage, difficultyId.Value, requestedDisplayType.Convert());
+                        scores = await accApi.GetScoreData(requestedPage, difficultyId.Value, requestedDisplayType.Convert());
                         break;
 
                     case LeaderboardDisplayType.Enemies:
@@ -1048,7 +1066,7 @@ namespace AccSaber.UI.ViewControllers
                         {
                             foreach (Guid otherClanId in otherClanIds)
                             {
-                                AccSaberPagedContent<AccSaberPlayer>? enemies = await APIHandler.CallAPI_Json<AccSaberPagedContent<AccSaberPlayer>>(
+                                AccSaberPagedContent<AccSaberPlayer>? enemies = await api.CallAPI_Json<AccSaberPagedContent<AccSaberPlayer>>(
                                     string.Format(HelpfulPaths.APAPI_CLAN_MEMBERS, otherClanId, 0, 50), AccsaberAPI.Throttler);
                                 if (enemies is null || enemies.Content is null)
                                     continue;
@@ -1062,7 +1080,7 @@ namespace AccSaber.UI.ViewControllers
 
                         string repString = string.Format(HelpfulPaths.APAPI_CLAN_WAR_SCORES, difficultyId, war.Id, "{0}", "{1}");
 
-                        (scores, currentNextPage) = await api.GetScoreData(requestedPage, difficultyId.Value, filter, LeaderboardDisplayType.Enemies, pageMult: 2, overrideCall: repString);
+                        (scores, currentNextPage) = await accApi.GetScoreData(requestedPage, difficultyId.Value, filter, LeaderboardDisplayType.Enemies, pageMult: 2, overrideCall: repString);
                         ++currentNextPage;
 
                         if (currentPlayerPage == 0 && scores.Any(score => score.PlayerId.Equals(player.PlayerId)))
@@ -1071,7 +1089,7 @@ namespace AccSaber.UI.ViewControllers
 
                     case LeaderboardDisplayType.Country:
                         string country = (await store.GetCurrentUserAsync()).Country;
-                        scores = await api.GetScoreData(requestedPage, difficultyId.Value, country);
+                        scores = await accApi.GetScoreData(requestedPage, difficultyId.Value, country);
                         break;
 
                     default:
@@ -1108,7 +1126,7 @@ namespace AccSaber.UI.ViewControllers
                         scoreDatas.Clear();
 
                         if (scores is not null)
-                            scoreDatas.AddRange(scores.Select(score => new LeaderboardEntryDisplay(score, this)));
+                            scoreDatas.AddRange(scores.Select(entryFactory.Create));
 
                         SetSelectorButtonSelectability(currentPlayerPage > 0 || (currentPlayerPage == 0 && AttemptToSetPlayerPage()));
 
@@ -1171,7 +1189,7 @@ namespace AccSaber.UI.ViewControllers
         {
             if (OnPlayerPage)
                 currentPlayerPage = page;
-            else if (api.TryGetRankWithFilter(DifficultyId!.Value, playerInfo.PlayerID!, CurrentFilter, out int rank))
+            else if (accApi.TryGetRankWithFilter(DifficultyId!.Value, playerInfo.PlayerID!, CurrentFilter, out int rank))
                 currentPlayerPage = (int)Math.Ceiling(rank / (float)PAGE_LENGTH);
             else return false;
             return true;
@@ -1186,7 +1204,7 @@ namespace AccSaber.UI.ViewControllers
             AccSaberLeaderboardEntry? score = currentPlayerScore;
 
             if (overrideLastScore || score is null || playerScoreVersion != version)
-                score = await api.GetScoreData(playerInfo.PlayerID!, hash, diff);
+                score = await accApi.GetScoreData(playerInfo.PlayerID!, hash, diff);
 
             if (version != refreshVersion)
                 return -1;

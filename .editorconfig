@@ -78,6 +78,13 @@ max_line_length = 120
 rulers = unset
 csharp_preserve_single_line_statements = true
 
+# IDE0001/IDE0002: Name can be simplified
+dotnet_diagnostic.IDE0001.severity = warning
+dotnet_diagnostic.IDE0002.severity = warning
+
+# IDE0004: Remove unneeded cast
+dotnet_diagnostic.IDE0004.severity = warning
+
 # IDE0078: Use pattern matching
 dotnet_diagnostic.IDE0078.severity = warning
 
@@ -94,6 +101,9 @@ dotnet_diagnostic.IDE0062.severity = warning
 # IDE0305: Simplify collection initialization
 dotnet_style_prefer_collection_expression = true:warning
 dotnet_diagnostic.IDE0305.severity = warning
+
+# IDE0370: Remove unnecessary suppression
+dotnet_diagnostic.IDE0370.severity = warning
 
 # Prefer compound assignments:
 # value = value + 1 -> value += 1

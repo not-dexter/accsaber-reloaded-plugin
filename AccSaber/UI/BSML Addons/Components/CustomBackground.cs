@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
+using AccSaber.API;
 using BeatSaberMarkupLanguage;
 using BeatSaberMarkupLanguage.Components;
 using HMUI;
@@ -48,9 +49,9 @@ namespace AccsaberLeaderboard.UI.Components
         public void Apply(string src, Color tint = default) =>
             ApplyInternal(GetSprite(src), tint);
 
-        public async System.Threading.Tasks.Task ApplyUrl(string url, Color tint = default)
+        internal async System.Threading.Tasks.Task ApplyUrl(string url, APIHandler api, Color tint = default)
         {
-            Sprite? s = await AccSaber.Utils.MiscUtils.GetImage(url);
+            Sprite? s = await AccSaber.Utils.MiscUtils.GetImage(url, api);
 
             if (s is not null)
                 ApplyInternal(s, tint);

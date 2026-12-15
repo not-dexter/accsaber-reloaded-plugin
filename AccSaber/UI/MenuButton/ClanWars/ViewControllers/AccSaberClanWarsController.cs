@@ -31,6 +31,7 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
         private readonly AsyncLock loadWarsLock = new();
         private readonly AsyncLock buttonLock = new();
 
+        [Inject] private readonly APIHandler _api = null!;
         [Inject] private readonly AccSaberStore _store = null!;
         [Inject] private readonly AccSaberClanWarFightersController _fightersController = null!;
         [Inject] private readonly LevelUtils _levelUtils = null!;
@@ -156,7 +157,7 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
             {
                 AccSaberPlayer player = await _store.GetCurrentUserAsync();
 
-                warDetails = await APIHandler.CallAPI_Json<AccSaberClanWarDetails>(
+                warDetails = await _api.CallAPI_Json<AccSaberClanWarDetails>(
                     string.Format(HelpfulPaths.APAPI_CLAN_WAR_DETAILS, warId, player.PlayerId), AccsaberAPI.Throttler);
 
                 if (warDetails is not null)
@@ -192,7 +193,7 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
 
 #if DEBUG
             // For debugging purposes, just get the first active war.
-            AccSaberPagedContent<AccSaberClanWar>? activeWar = await APIHandler.CallAPI_Json<AccSaberPagedContent<AccSaberClanWar>>(
+            AccSaberPagedContent<AccSaberClanWar>? activeWar = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberClanWar>>(
                 HelpfulPaths.APAPI + "clans/wars?page=0&size=1&open=true", AccsaberAPI.Throttler);
 
             if (activeWar is null || activeWar.Content is null)
@@ -206,7 +207,7 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
             PlayerClan = player.Clan.Id;
 #endif
 
-            AccSaberPagedContent<AccSaberClanWar>? wars = await APIHandler.CallAPI_Json<AccSaberPagedContent<AccSaberClanWar>>(
+            AccSaberPagedContent<AccSaberClanWar>? wars = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberClanWar>>(
                 string.Format(HelpfulPaths.APAPI_CLAN_WARS, PlayerClan, 0, 20), AccsaberAPI.Throttler);
 
             if (wars is null || wars.Content is null)
@@ -225,7 +226,7 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
             {
                 if (!WarCacher.ContainsKey(war.Id))
                 {
-                    AccSaberClanWarDetails? warDetails = await APIHandler.CallAPI_Json<AccSaberClanWarDetails>(
+                    AccSaberClanWarDetails? warDetails = await _api.CallAPI_Json<AccSaberClanWarDetails>(
                         string.Format(HelpfulPaths.APAPI_CLAN_WAR_DETAILS, war.Id, player.PlayerId), AccsaberAPI.Throttler);
 
                     if (warDetails is not null)

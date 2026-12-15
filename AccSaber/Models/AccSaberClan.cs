@@ -42,7 +42,7 @@ namespace AccSaber.Models
         [JsonIgnore]
         protected readonly AsyncLock _membersLock = new();
 
-        public async Task<IReadOnlyCollection<AccSaberPlayer>> GetMembers()
+        public async Task<IReadOnlyCollection<AccSaberPlayer>> GetMembers(APIHandler api)
         {
             if (_members.Count > 0)
                 return _members;
@@ -51,7 +51,7 @@ namespace AccSaber.Models
 
             using (locker)
             {
-                AccSaberPagedContent<AccSaberPlayer>? players = await APIHandler.CallAPI_Json<AccSaberPagedContent<AccSaberPlayer>>(
+                AccSaberPagedContent<AccSaberPlayer>? players = await api.CallAPI_Json<AccSaberPagedContent<AccSaberPlayer>>(
                                     string.Format(HelpfulPaths.APAPI_CLAN_MEMBERS, Id, 0, 50), AccsaberAPI.Throttler);
 
                 if (players is null || players.Content is null)
@@ -70,7 +70,7 @@ namespace AccSaber.Models
     {
         private static readonly ObjectCacher<Guid, List<AccSaberWarringClanMember>> _warMembers = [];
 
-        public async Task<IReadOnlyCollection<AccSaberWarringClanMember>> GetWarringMembers(Guid warId, string playerId)
+        public async Task<IReadOnlyCollection<AccSaberWarringClanMember>> GetWarringMembers(Guid warId, string playerId, APIHandler api)
         {
             bool isCached = _warMembers.TryGetCachedItem(warId, out List<AccSaberWarringClanMember> warMembers);
 
@@ -86,7 +86,7 @@ namespace AccSaber.Models
 
             using (locker)
             {
-                AccSaberPagedContent<AccSaberWarringClanMember>? players = await APIHandler.CallAPI_Json<AccSaberPagedContent<AccSaberWarringClanMember>>(
+                AccSaberPagedContent<AccSaberWarringClanMember>? players = await api.CallAPI_Json<AccSaberPagedContent<AccSaberWarringClanMember>>(
                                     string.Format(HelpfulPaths.APAPI_CLAN_WAR_PARTICIPANTS, warId, playerId, 0, 50), AccsaberAPI.Throttler);
 
                 if (players is null || players.Content is null)

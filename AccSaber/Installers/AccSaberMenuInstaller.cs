@@ -1,6 +1,7 @@
-using AccSaber.Configuration;
 using AccSaber.Managers;
+using AccSaber.Models;
 using AccSaber.UI;
+using AccSaber.UI.Cells;
 using AccSaber.UI.MenuButton;
 using AccSaber.UI.MenuButton.Campaigns;
 using AccSaber.UI.MenuButton.Campaigns.ViewControllers;
@@ -14,25 +15,15 @@ using AccSaber.Utils.Misc;
 using AccSaber.Utils.Safety;
 using AccsaberLeaderboard.UI.BSML_Addons;
 using Zenject;
+using static AccSaber.UI.MenuButton.Campaigns.ViewControllers.AccSaberCampaignMapViewController;
 
 namespace AccSaber.Installers
 {
 #pragma warning disable IDE0290
     internal sealed class AccSaberMenuInstaller : Installer
     {
-        private readonly PluginConfig _pluginConfig;
-
-        public AccSaberMenuInstaller(PluginConfig pluginConfig)
-        {
-            _pluginConfig = pluginConfig;
-        }
-
         public override void InstallBindings()
         {
-            Plugin.Container = Container;
-
-            Container.BindInstance(_pluginConfig).AsSingle();
-
             Container.BindInterfacesTo<PlayerSocialLife>().FromResolve();
 
             Container.BindInterfacesAndSelfTo<PlaylistUtils>().AsSingle();
@@ -80,6 +71,9 @@ namespace AccSaber.Installers
             Container.BindInterfacesAndSelfTo<LeaderboardSettingsModalController>().AsSingle();
 
             Container.BindInterfacesAndSelfTo<AddonAdder>().AsSingle();
+
+            Container.BindFactory<AccSaberLeaderboardEntry, LeaderboardEntryDisplay, LeaderboardEntryDisplay.Factory>().AsSingle();
+            Container.BindFactory<AccSaberCampaignMap, string, AccSaberCampaignOffsetData, CampaignMapNode, CampaignMapNode.Factory>().AsSingle();
         }
     }
 }

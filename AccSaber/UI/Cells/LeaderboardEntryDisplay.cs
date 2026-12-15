@@ -11,6 +11,7 @@ using AccsaberLeaderboard.UI.BSML_Addons.Components;
 using AccsaberLeaderboard.UI.Components;
 using BeatSaberMarkupLanguage.Attributes;
 using UnityEngine;
+using Zenject;
 using static AccSaber.UI.ViewControllers.AccSaberLeaderboardViewController;
 using static AccSaber.Utils.ColorUtils;
 
@@ -32,12 +33,12 @@ namespace AccSaber.UI.Cells
         private readonly PlayerSocialLife PlayerInfo;
         private readonly PluginConfig Config;
 
-        internal LeaderboardEntryDisplay(AccSaberLeaderboardEntry data, AccSaberLeaderboardViewController parent)
+        internal LeaderboardEntryDisplay(AccSaberLeaderboardEntry data, AccSaberLeaderboardViewController parent, PlayerSocialLife playerInfo, PluginConfig config)
         {
             ScoreData = data;
             Parent = parent;
-            PlayerInfo = Plugin.Container.TryResolve<PlayerSocialLife>();
-            Config = Plugin.Container.TryResolve<PluginConfig>();
+            PlayerInfo = playerInfo;
+            Config = config;
         }
 
         [UIComponent(nameof(Container))] public readonly CustomBackground Container = null!;
@@ -110,7 +111,7 @@ namespace AccSaber.UI.Cells
             {
                 bool hasCombo = ShowCombo, hasStreak = ShowStreak;
                 float spacingNum = 5f;
-                float subtractNum = containerWidth - rankWidth - apWidth - accWidth - scoreWidth - timeSetWidth - containerPadding * 2f;
+                float subtractNum = containerWidth - rankWidth - apWidth - accWidth - scoreWidth - timeSetWidth - (containerPadding * 2f);
 
                 if (hasCombo)
                 {
@@ -124,7 +125,7 @@ namespace AccSaber.UI.Cells
                     subtractNum -= streakWidth;
                 }
 
-                return subtractNum - elementSpacing * spacingNum;
+                return subtractNum - (elementSpacing * spacingNum);
             }
         }
 
@@ -202,5 +203,7 @@ namespace AccSaber.UI.Cells
         {
             Config.PropertyChanged -= OnSettingsUpdate;
         }
+
+        internal sealed class Factory : PlaceholderFactory<AccSaberLeaderboardEntry, LeaderboardEntryDisplay>;
     }
 }

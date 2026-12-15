@@ -36,6 +36,8 @@ namespace AccSaber.ScoreTracking
             TimeSpan.FromMinutes(5);
 #endif
 
+        [Inject] private readonly APIHandler api = null!;
+
         private readonly Queue<AccSaberScore> scoresToSubmit = new();
         private readonly HashSet<Task> activeSubmissionTasks = [];
 
@@ -49,7 +51,6 @@ namespace AccSaber.ScoreTracking
 
         private volatile bool isDisposingOrDisposed;
 
-        private bool queueHasChanges;
         private readonly DateTime lastWrite = DateTime.MinValue;
         private DateTime lastChecked = DateTime.UtcNow;
 
@@ -228,7 +229,6 @@ namespace AccSaber.ScoreTracking
             lock (queueStateLock)
             {
                 scoresToSubmit.Enqueue(score);
-                queueHasChanges = true;
             }
         }
 
@@ -394,7 +394,7 @@ namespace AccSaber.ScoreTracking
                 await SubmitThrottler.Call(ct).ConfigureAwait(false);
                 bool success = true;
 #else
-                (bool success, HttpContent? _) = await APIHandler.CallAPI(
+                (bool success, HttpContent? _) = await api.CallAPI(
                         request,
                         SubmitThrottler,
                         maxRetries: 1,
@@ -482,8 +482,6 @@ namespace AccSaber.ScoreTracking
                 {
                     if (!scoresToSubmit.TryDequeue(out score))
                         break;
-
-                    queueHasChanges = true;
                 }
 
                 Plugin.Log.Debug(JsonConvert.SerializeObject(score));

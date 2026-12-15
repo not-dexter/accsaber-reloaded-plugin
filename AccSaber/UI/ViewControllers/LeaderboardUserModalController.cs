@@ -100,7 +100,8 @@ namespace AccSaber.UI.ViewControllers
         [Inject] private readonly MainFlowCoordinator _mainFlowCoordinator = null!;
         [Inject] private readonly LevelUtils _levelUtils = null!;
         [Inject] private readonly PlayerSocialLife _playerData = null!;
-        [Inject] private readonly AccsaberAPI _api = null!;
+        [Inject] private readonly APIHandler _api = null!;
+        [Inject] private readonly AccsaberAPI _accApi = null!;
 
         #region UI Values
 
@@ -424,11 +425,11 @@ namespace AccSaber.UI.ViewControllers
                 if (_user is null)
                 {
                     IsLoading = true;
-                    _user = await _api.GetPlayerInfo(_userId, true, false, ct);
+                    _user = await _accApi.GetPlayerInfo(_userId, true, false, ct);
                 }
 
                 if (_user is not null)
-                    await SetUserInfo(_user, _user.Statistics!.First(stat => stat.Category == _categoryValue), ct);
+                    await SetUserInfo(_user, _user.Statistics.First(stat => stat.Category == _categoryValue), ct);
             }
             catch (TaskCanceledException) when (ct.IsCancellationRequested) { }
             catch (Exception e)
@@ -481,7 +482,7 @@ namespace AccSaber.UI.ViewControllers
             {
                 MainThreadDispatcher.AssertOnMainThread();
 
-                if (stats.StatDiffs is null && !await stats.LoadStatDiff(ct))
+                if (stats.StatDiffs is null && !await stats.LoadStatDiff(_api, ct))
                     return;
 
                 // this stat diff positioning fix is so lazy LMAO
@@ -498,7 +499,7 @@ namespace AccSaber.UI.ViewControllers
                 if (titleRoutine is not null)
                     _mainThreadDispatcher.StopCoroutine(titleRoutine);
 
-                await userInfo.LoadItems;
+                await userInfo.LoadItems(_api);
 
                 IEnumerator WaitThenUpdate()
                 {

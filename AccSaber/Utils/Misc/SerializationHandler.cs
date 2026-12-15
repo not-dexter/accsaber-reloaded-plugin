@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
 using AccSaber.API;
@@ -14,7 +15,8 @@ namespace AccSaber.Utils.Misc
 {
     internal sealed class SerializationHandler
     {
-        [Inject] private readonly AccsaberAPI api = null!;
+        [Inject] private readonly APIHandler api = null!;
+        [Inject] private readonly AccsaberAPI accApi = null!;
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
         [Inject] private readonly APCalc calc = null!;
 
@@ -104,7 +106,7 @@ namespace AccSaber.Utils.Misc
 
             AccSaberSerializedCache<AccSaberMission> newCache = ((await LoadMissionCache(MissionPool.Clan, true)) as AccSaberSerializedCache<AccSaberMission>)!;
 
-            AccSaberPagedContent<AccSaberMission>? missions = await APIHandler.CallAPI_Json<AccSaberPagedContent<AccSaberMission>>(
+            AccSaberPagedContent<AccSaberMission>? missions = await api.CallAPI_Json<AccSaberPagedContent<AccSaberMission>>(
                         string.Format(HelpfulPaths.APAPI_CLAN_MISSIONS, clanId, 0, 10), AccsaberAPI.Throttler);
 
             if (missions is not null && missions.Content is not null)
@@ -315,13 +317,16 @@ namespace AccSaber.Utils.Misc
 
         public async Task<(AccSaberBasicDifficulty? Diff, int Loads)> GetDiffByIdAsync(Guid id, int loads, bool printWarning = false)
         {
+            if (!InitTask.IsCompleted)
+                await InitTask;
+
             if (cachedDifficulties.TryGetValue(id, out AccSaberBasicDifficulty diff))
                 return (diff, loads);
 
             if (printWarning)
                 Plugin.Log.Warn($"The map difficulty of id \"{id}\" was not found in cache, manually loading it...");
 
-            AccSaberDifficulty? fullDiff = await APIHandler.CallAPI_Json<AccSaberDifficulty>(string.Format(HelpfulPaths.APAPI_DIFF_ID, id), AccsaberAPI.Throttler);
+            AccSaberDifficulty? fullDiff = await api.CallAPI_Json<AccSaberDifficulty>(string.Format(HelpfulPaths.APAPI_DIFF_ID, id), AccsaberAPI.Throttler);
             // if an api call happens, then we have reached a different frame, so set load counter to -1 to indicate this.
 
             if (fullDiff is null)
@@ -332,16 +337,19 @@ namespace AccSaber.Utils.Misc
             return (cachedDifficulties[fullDiff.DifficultyId], -1);
         }
 
-        public AccSaberBasicDifficulty? GetDiffById(Guid id) => cachedDifficulties[id];
+        public AccSaberBasicDifficulty? GetDiffById(Guid id) => cachedDifficulties?.TryGetValue(id, out AccSaberBasicDifficulty? val) ?? false ? val : null;
 
-        public void SetDiffWithId(Guid id, AccSaberBasicDifficulty diff) => cachedDifficulties[id] = diff;
+        public void SetDiffWithId(Guid id, AccSaberBasicDifficulty diff) => cachedDifficulties?[id] = diff;
 
         public async Task<AccSaberBasicMap?> GetMapByHashAsync(string hash)
         {
+            if (!InitTask.IsCompleted)
+                await InitTask;
+
             if (cachedMaps.TryGetValue(hash, out AccSaberBasicMap map))
                 return map;
 
-            AccSaberRankedMap? fullMap = await APIHandler.CallAPI_Json<AccSaberRankedMap>(string.Format(HelpfulPaths.APAPI_HASH, hash), AccsaberAPI.Throttler);
+            AccSaberRankedMap? fullMap = await api.CallAPI_Json<AccSaberRankedMap>(string.Format(HelpfulPaths.APAPI_HASH, hash), AccsaberAPI.Throttler);
 
             if (fullMap is null)
                 return null;
@@ -356,12 +364,15 @@ namespace AccSaber.Utils.Misc
 
         public async Task<AccSaberBasicMap?> GetMapByMapIdOrSongNameAsync(Guid id, string songName)
         {
+            if (!InitTask.IsCompleted)
+                await InitTask;
+
             AccSaberBasicMap? map = CachedMaps.FirstOrDefault(map => songName.Equals(map.SongName));
 
             if (map is not null)
                 return map;
 
-            AccSaberRankedMap? fullMap = await APIHandler.CallAPI_Json<AccSaberRankedMap>(string.Format(HelpfulPaths.APAPI_MAP_ID, id), AccsaberAPI.Throttler);
+            AccSaberRankedMap? fullMap = await api.CallAPI_Json<AccSaberRankedMap>(string.Format(HelpfulPaths.APAPI_MAP_ID, id), AccsaberAPI.Throttler);
 
             if (fullMap is null)
                 return null;
@@ -384,9 +395,13 @@ namespace AccSaber.Utils.Misc
             return await GetMapByHashAsync(diff.Hash);
         }
 
-        public AccSaberBasicMap? GetMapByHash(string hash) => cachedMaps[hash];
+        public AccSaberBasicMap? GetMapByHash(string hash) => cachedMaps?[hash];
 
-        public bool TryGetMapByHash(string hash, out AccSaberBasicMap map) => cachedMaps.TryGetValue(hash, out map);
+        public bool TryGetMapByHash(string hash, [NotNullWhen(true)] out AccSaberBasicMap? map)
+        {
+            map = null;
+            return cachedMaps?.TryGetValue(hash, out map) ?? false;
+        }
 
         public AccSaberBasicMap? GetMapByDiffId(Guid id)
         {
@@ -398,7 +413,7 @@ namespace AccSaber.Utils.Misc
             return GetMapByHash(diff.Hash);
         }
 
-        public void SetMapWithHash(string hash, AccSaberBasicMap map) => cachedMaps[hash] = map;
+        public void SetMapWithHash(string hash, AccSaberBasicMap map) => cachedMaps?[hash] = map;
 
         internal void OnPlayerScoreUpdated(AccSaberLeaderboardEntry entry)
         {
@@ -485,7 +500,7 @@ namespace AccSaber.Utils.Misc
             if (TotalMaps > -1)
                 return TotalMaps == mapCount;
 
-            AccSaberPagedContent? response = await APIHandler.CallAPI_Json<AccSaberPagedContent>(string.Format(HelpfulPaths.APAPI_DIFF, "RANKED", 0, 1), AccsaberAPI.Throttler);
+            AccSaberPagedContent? response = await api.CallAPI_Json<AccSaberPagedContent>(string.Format(HelpfulPaths.APAPI_DIFF, "RANKED", 0, 1), AccsaberAPI.Throttler);
 
             if (response is null)
                 return true; // If we don't get a good response from the API, then we can't invalidate it, so might as well use what we have.
@@ -497,7 +512,7 @@ namespace AccSaber.Utils.Misc
 
         private async Task<AccSaberSerializedCache> LoadMapCache()
         {
-            List<AccSaberBasicMap> maps = await api.LoadAllBasicDiffs();
+            List<AccSaberBasicMap> maps = await accApi.LoadAllBasicDiffs();
 
             return new AccSaberSerializedCache<AccSaberBasicMap>()
             {
@@ -512,7 +527,7 @@ namespace AccSaber.Utils.Misc
 
             await playerInfo.LoadTask;
 
-            AccSaberPagedContent<AccSaberLeaderboardEntry>? response = await APIHandler.CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(
+            AccSaberPagedContent<AccSaberLeaderboardEntry>? response = await api.CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(
                 string.Format(HelpfulPaths.APAPI_SCORES, playerInfo.PlayerID!, 0, 1) + "&sort=timeSet,desc", AccsaberAPI.Throttler);
 
             if (response is null)
@@ -545,7 +560,7 @@ namespace AccSaber.Utils.Misc
 
         private async Task<AccSaberSerializedCache> LoadPlayerScoreCache()
         {
-            List<AccSaberPlayerScore> scores = [.. (await api.LoadAllPlayerScores()).Select(score => new AccSaberPlayerScore(score))];
+            List<AccSaberPlayerScore> scores = [.. (await accApi.LoadAllPlayerScores()).Select(score => new AccSaberPlayerScore(score))];
 
             return new AccSaberSerializedCache<AccSaberPlayerScore>()
             {
@@ -572,7 +587,7 @@ namespace AccSaber.Utils.Misc
 
             await playerInfo.LoadTask;
 
-            List<AccSaberMission>? missions = await APIHandler.CallAPI_Json<List<AccSaberMission>>(url, AccsaberAPI.Throttler);
+            List<AccSaberMission>? missions = await api.CallAPI_Json<List<AccSaberMission>>(url, AccsaberAPI.Throttler);
 
             if (missions is null)
                 return keepCurrentMissions ?
@@ -628,7 +643,7 @@ namespace AccSaber.Utils.Misc
 
             string call = string.Format(HelpfulPaths.APAPI_EVENT_MISSIONS_ME, currentEvent.Event.Id);
 
-            List<AccSaberEventMe>? eventMissions = await APIHandler.CallAPI_Json<List<AccSaberEventMe>>(call, AccsaberAPI.Throttler);
+            List<AccSaberEventMe>? eventMissions = await api.CallAPI_Json<List<AccSaberEventMe>>(call, AccsaberAPI.Throttler);
 
             if (eventMissions is null)
                 goto ExitBad;
@@ -658,7 +673,7 @@ namespace AccSaber.Utils.Misc
 
         private async Task<AccSaberEventResponse?> LoadCurrentEvent()
         {
-            List<AccSaberEvent>? liveEvents = await APIHandler.CallAPI_Json<List<AccSaberEvent>>(HelpfulPaths.APAPI_EVENTS_LIVE, AccsaberAPI.Throttler);
+            List<AccSaberEvent>? liveEvents = await api.CallAPI_Json<List<AccSaberEvent>>(HelpfulPaths.APAPI_EVENTS_LIVE, AccsaberAPI.Throttler);
 
             if (liveEvents is null || liveEvents.Count == 0)
             {
@@ -668,7 +683,7 @@ namespace AccSaber.Utils.Misc
 
             AccSaberEvent currentEvent = liveEvents.Aggregate(MiscUtils.Min);
 
-            CurrentEvent = await APIHandler.CallAPI_Json<AccSaberEventResponse>(string.Format(HelpfulPaths.APAPI_EVENT, currentEvent.Id), AccsaberAPI.Throttler);
+            CurrentEvent = await api.CallAPI_Json<AccSaberEventResponse>(string.Format(HelpfulPaths.APAPI_EVENT, currentEvent.Id), AccsaberAPI.Throttler);
 
             if (CurrentEvent is null)
                 Plugin.Log.Warn("There are no event missions currently.");

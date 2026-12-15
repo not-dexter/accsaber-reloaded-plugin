@@ -8,30 +8,33 @@ using System.Threading.Tasks;
 using AccSaber.Utils.Misc;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Zenject;
 
 namespace AccSaber.API
 {
     /// <summary>Provides shared HTTP helpers for sending requests to AccSaber services.</summary>
-    internal static class APIHandler
+    internal class APIHandler
     {
-        private static readonly TimeSpan badHealthTimeout = TimeSpan.FromMinutes(10);
-        private static readonly ConcurrentDictionary<string, (DateTime lastFailedCheck, bool isHealthy)> serverHealthCache = [];
-        private static readonly AsyncLock serverHealthLock = new();
-        private static readonly HashSet<string> blockedEndpoints401 = [];
-        private static bool hasAuth = false;
+        [Inject] private readonly PlayerSocialLife playerInfo = null!;
 
-        internal static TimeSpan ClientTimeout
+        private readonly TimeSpan badHealthTimeout = TimeSpan.FromMinutes(10);
+        private readonly ConcurrentDictionary<string, (DateTime lastFailedCheck, bool isHealthy)> serverHealthCache = [];
+        private readonly AsyncLock serverHealthLock = new();
+        private readonly HashSet<string> blockedEndpoints401 = [];
+        private bool hasAuth = false;
+
+        internal TimeSpan ClientTimeout
         {
             get => client.Timeout; set => client.Timeout = value;
         }
 
-        private static HttpClient client = new()
+        private HttpClient client = new()
         {
             Timeout = TimeSpan.FromSeconds(5)
         };
 
         // Allows the test assembly to exercise the real request/retry code without network access.
-        internal static void SetHttpMessageHandlerForTests(HttpMessageHandler handler)
+        internal void SetHttpMessageHandlerForTests(HttpMessageHandler handler)
         {
             client.Dispose();
             client = new HttpClient(handler)
@@ -40,17 +43,17 @@ namespace AccSaber.API
             };
         }
 
-        public static event Action<string, bool>? OnHealthUpdated;
+        public event Action<string, bool>? OnHealthUpdated;
 
         /// <summary>
         /// Configures the shared HTTP client with authentication headers using the provided access and refresh tokens.
         /// </summary>
         /// <remarks>Sets the Authorization header to a Bearer token and adds a Cookie header containing
-        /// accessToken and refreshToken. Mutates the shared static HttpClient's DefaultRequestHeaders; calling
+        /// accessToken and refreshToken. Mutates the shared  HttpClient's DefaultRequestHeaders; calling
         /// repeatedly may append duplicate Cookie headers.</remarks>
         /// <param name="authInfo">Authentication information containing AccessToken and RefreshToken used to set the Authorization and Cookie
         /// headers.</param>
-        internal static void SetAuthForClient(AccsaberAPI.AuthInfo authInfo)
+        internal void SetAuthForClient(AccsaberAPI.AuthInfo authInfo)
         {
             client.DefaultRequestHeaders.Add("Cookie", $"accessToken={authInfo.AccessToken}; refreshToken={authInfo.RefreshToken}");
             client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", authInfo.AccessToken);
@@ -84,7 +87,7 @@ namespace AccSaber.API
         /// A tuple where <c>Success</c> is true when a successful HTTP response was received and <c>Content</c>
         /// contains the response content. On failure <c>Success</c> is false and <c>Content</c> is null.
         /// </returns>
-        private static async Task<(bool success, HttpResponseMessage? response)> CallAPI_Internal(HttpRequestMessage request, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
+        private async Task<(bool success, HttpResponseMessage? response)> CallAPI_Internal(HttpRequestMessage request, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
         {
             const int initialRetryDelayMs = 500;
             bool closeRequest = false;
@@ -163,14 +166,6 @@ namespace AccSaber.API
 
                         if (status == 401)
                         {
-                            PlayerSocialLife? playerInfo = Plugin.Container.TryResolve<PlayerSocialLife>();
-                            if (playerInfo is null)
-                            {
-                                Plugin.Log?.Critical("API request failed with 401 Unauthorized, but PlayerSocialLife is not available to handle re-authentication. Blocking endpoint until auth is back.");
-                                blockedEndpoints401.Add(endpoint);
-                                break;
-                            }
-
                             await playerInfo.LoadTask;
 
                             if (playerInfo.AuthInfo is not null && playerInfo.AuthInfo.ExpirationDate > DateTime.UtcNow)
@@ -277,7 +272,7 @@ namespace AccSaber.API
         /// A tuple where <c>Success</c> is true when a successful HTTP response was received and <c>Content</c>
         /// contains the response content. On failure <c>Success</c> is false and <c>Content</c> is null.
         /// </returns>
-        public static async Task<(bool Success, HttpContent? Content)> CallAPI(HttpRequestMessage request, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
+        public async Task<(bool Success, HttpContent? Content)> CallAPI(HttpRequestMessage request, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
         {
             if (!await CheckDomain(request.RequestUri.Host))
             {
@@ -289,27 +284,27 @@ namespace AccSaber.API
             return (success, success ? response!.Content : null);
         }
 
-        public static async Task<(bool Success, HttpContent? Content)> CallAPI(string path, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
+        public async Task<(bool Success, HttpContent? Content)> CallAPI(string path, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
         {
             HttpRequestMessage request = new(HttpMethod.Get, new Uri(path));
             return await CallAPI(request, throttler, quiet, maxRetries, ct);
         }
 
-        public static async Task<string?> CallAPI_String(string path, Throttler? t, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
+        public async Task<string?> CallAPI_String(string path, Throttler? t, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
         {
             (bool Success, HttpContent? Content) = await CallAPI(path, t, quiet, maxRetries, ct).ConfigureAwait(false);
             if (!Success) return null;
             return await Content!.ReadAsStringAsync().ConfigureAwait(false);
         }
 
-        public static async Task<(byte[]? data, HttpContentHeaders? headers)> CallAPI_Bytes(string path, Throttler? t, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
+        public async Task<(byte[]? data, HttpContentHeaders? headers)> CallAPI_Bytes(string path, Throttler? t, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
         {
             (bool Success, HttpContent? Content) = await CallAPI(path, t, quiet, maxRetries, ct).ConfigureAwait(false);
             if (!Success) return (null, null);
             return (await Content!.ReadAsByteArrayAsync().ConfigureAwait(false), Content.Headers);
         }
 
-        public static async Task<T?> CallAPI_Json<T>(string path, Throttler? t, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
+        public async Task<T?> CallAPI_Json<T>(string path, Throttler? t, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
         {
             string? dataStr = await CallAPI_String(path, t, quiet, maxRetries, ct).ConfigureAwait(false);
 
@@ -327,7 +322,7 @@ namespace AccSaber.API
             }
         }
 
-        private static async Task<bool> CheckServerHealth(string domain, int maxRetries = 3, int msDelay = 10000, CancellationToken ct = default)
+        private async Task<bool> CheckServerHealth(string domain, int maxRetries = 3, int msDelay = 10000, CancellationToken ct = default)
         {
             AsyncLock.Releaser releaser = await serverHealthLock.LockAsync(ct);
 
@@ -361,10 +356,10 @@ namespace AccSaber.API
             }
         }
 
-        public static async Task<bool> CheckDomain(string domain, CancellationToken ct = default)
+        public async Task<bool> CheckDomain(string domain, CancellationToken ct = default)
         {
             bool cached = serverHealthCache.TryGetValue(domain, out (DateTime lastFailedCheck, bool isHealthy) healthInfo);
-            if (!cached || !healthInfo.isHealthy && healthInfo.lastFailedCheck + badHealthTimeout < DateTime.UtcNow)
+            if (!cached || (!healthInfo.isHealthy && healthInfo.lastFailedCheck + badHealthTimeout < DateTime.UtcNow))
             {
 
                 bool isHealthy = await CheckServerHealth(domain, maxRetries: 2, ct: ct).ConfigureAwait(false);

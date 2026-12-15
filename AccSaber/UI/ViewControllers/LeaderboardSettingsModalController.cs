@@ -28,6 +28,7 @@ namespace AccSaber.UI.ViewControllers
         public event Action? OnCombineRelations;
 
         [Inject] private readonly PluginConfig PC = null!;
+        [Inject] private readonly AccsaberAPI api = null!;
 
         private void Parse(Transform parentTransform)
         {
@@ -91,7 +92,7 @@ namespace AccSaber.UI.ViewControllers
         }
 
         [UIAction("ClearCache")]
-        private void ClearCache() => Plugin.Container.TryResolve<AccsaberAPI>()?.InvalidateAllCache();
+        private void ClearCache() => api.InvalidateAllCache();
 
         public void ShowModal(Transform parentTransform)
         {

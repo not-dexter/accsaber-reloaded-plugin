@@ -1,13 +1,14 @@
 using LeaderboardCore.Interfaces;
+using Zenject;
 
 namespace AccSaber.Managers
 {
-    internal class AccSaberManager(AccSaberStore accSaberStore, BeatmapLevelsModel beatmapLevelsModel) : INotifyLeaderboardSet
+    internal class AccSaberManager : INotifyLeaderboardSet
     {
         public const string CUSTOM_LEVEL_HASH = "custom_level_";
 
-        private readonly AccSaberStore _accSaberStore = accSaberStore;
-        private readonly BeatmapLevelsModel _beatmapLevelsModel = beatmapLevelsModel;
+        [Inject] private readonly LazyInject<AccSaberStore> _accSaberStore = null!;
+        [Inject] private readonly BeatmapLevelsModel _beatmapLevelsModel = null!;
 
 #if NEW_VERSION
         public void OnLeaderboardSet(BeatmapKey beatmapKey)
@@ -22,8 +23,8 @@ namespace AccSaber.Managers
                     return;
                 }
 
-                _accSaberStore.SetMapFromBasicInfo(hash, beatmapKey.difficulty);
-                _accSaberStore.SetCurrentMap(beatmapKey, level);
+                _accSaberStore.Value.SetMapFromBasicInfo(hash, beatmapKey.difficulty);
+                _accSaberStore.Value.SetCurrentMap(beatmapKey, level);
             }
             catch (System.Exception e)
             {

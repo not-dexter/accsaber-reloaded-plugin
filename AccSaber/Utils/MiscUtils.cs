@@ -249,7 +249,7 @@ namespace AccSaber.Utils
                         throw new ArgumentException($"Cannot combine item \"{item}\", it is not of type {typeof(T).FullName}!");
         }
 
-        public static async Task LoadCoverImage(this Image image, string hash, string? coverUrl, CancellationToken ct = default)
+        internal static async Task LoadCoverImage(this Image image, string hash, string? coverUrl, APIHandler api, CancellationToken ct = default)
         {
             try
             {
@@ -274,7 +274,7 @@ namespace AccSaber.Utils
                     image.sprite = s;
 
                 else if (coverUrl is not null)
-                    await LoadImage(image, coverUrl, ct);
+                    await LoadImage(image, coverUrl, api, ct);
 
                 else
                     image.sprite = SongCore.Loader.defaultCoverImage;
@@ -332,11 +332,11 @@ namespace AccSaber.Utils
                 image.sprite = SongCore.Loader.defaultCoverImage;
         }
 
-        public static async Task LoadImage(this Image image, string url, CancellationToken ct = default)
+        internal static async Task LoadImage(this Image image, string url, APIHandler api, CancellationToken ct = default)
         {
             try
             {
-                Sprite? s = await GetImage(url, ct);
+                Sprite? s = await GetImage(url, api, ct);
 
                 if (s is not null && image.gameObject.activeSelf)
                     image.sprite = s;
@@ -440,7 +440,7 @@ namespace AccSaber.Utils
             }
         }
 
-        public static async Task<Sprite?> GetImage(string url, CancellationToken ct = default)
+        internal static async Task<Sprite?> GetImage(string url, APIHandler api, CancellationToken ct = default)
         {
             try
             {
@@ -453,7 +453,7 @@ namespace AccSaber.Utils
                 {
                     byte[]? data = null;
 
-                    yield return Task.Run(async () => { (byte[]? bytes, _) = await APIHandler.CallAPI_Bytes(url, null, ct: ct); return bytes; }, ct).WaitWithRoutine(bytes => data = bytes);
+                    yield return Task.Run(async () => { (byte[]? bytes, _) = await api.CallAPI_Bytes(url, null, ct: ct); return bytes; }, ct).WaitWithRoutine(bytes => data = bytes);
 
                     if (data is null)
                         yield break;

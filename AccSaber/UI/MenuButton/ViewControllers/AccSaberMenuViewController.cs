@@ -143,7 +143,8 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [Inject] private readonly AccSaberNotificationModal asnm = null!;
         [Inject] private readonly PluginConfig PC = null!;
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
-        [Inject] private readonly AccsaberAPI api = null!;
+        [Inject] private readonly APIHandler api = null!;
+        [Inject] private readonly AccsaberAPI accApi = null!;
         [Inject] private readonly AccSaberStore accSaberStore = null!;
         [Inject] private readonly SerializationHandler serialHandler = null!;
 
@@ -677,7 +678,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                 if (user is null)
                     return;
 
-                _user = await api.GetPlayerInfo(user, true, true);
+                _user = await accApi.GetPlayerInfo(user, true, true);
 
                 await SetUserInfo(_user!, _user!.Statistics!.First(stat => stat.Category == _categoryValue));
             }
@@ -760,7 +761,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             if (titleRoutine is not null)
                 StopCoroutine(titleRoutine);
 
-            await userInfo.LoadItems;
+            await userInfo.LoadItems(api);
 
             IEnumerator WaitThenUpdate()
             {
@@ -824,7 +825,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
                 try
                 {
-                    IEnumerable<AccSaberPlayerScore> content = await api.GetPlayerScores(PageNumber, 5, _categoryValue);
+                    IEnumerable<AccSaberPlayerScore> content = await accApi.GetPlayerScores(PageNumber, 5, _categoryValue);
 
                     _maxPage = (int)Math.Ceiling((_categoryValue == APCategory.Overall ? serialHandler.PlayerScoreLength : serialHandler.CategoryPlayerScores[(int)_categoryValue].Count) / 5f);
 
@@ -832,7 +833,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
                     foreach (AccSaberPlayerScore score in content)
                     {
-                        _scoreCells.Add(new ScoreCell(score, serialHandler.GetDiffById(score.DifficultyId)?.Hash ?? throw new Exception("Given diff id was not in cache!")));
+                        _scoreCells.Add(new ScoreCell(score, serialHandler.GetDiffById(score.DifficultyId)?.Hash ?? throw new Exception("Given diff id was not in cache!"), api));
                     }
 
                     _topScoresList.Data = _scoreCells;
@@ -879,7 +880,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                     int placement = 1;
                     foreach (AccSaberLeaderboardPlayer player in content)
                     {
-                        _playerCells.Add(new PlayerCell(player, Guid.Parse(_rankingCategory), _rankingScope, _rankingsPageNumber, placement));
+                        _playerCells.Add(new PlayerCell(player, Guid.Parse(_rankingCategory), _rankingScope, _rankingsPageNumber, placement, api));
                         placement++;
                     }
 
@@ -909,7 +910,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             parentCoordinator.OnHubDeactivated -= OnClose;
         }
 
-        internal class PlayerCell(AccSaberLeaderboardPlayer data, Guid category, RankingsScope scope, int page, int placement) : Utils.Safety.SafeNotifyPropertyChanged, ICellDataSource
+        internal class PlayerCell(AccSaberLeaderboardPlayer data, Guid category, RankingsScope scope, int page, int placement, APIHandler api) : Utils.Safety.SafeNotifyPropertyChanged, ICellDataSource
         {
             public string TemplatePath => ResourcePaths.ACC_SABER_MENU_PLAYER_CELL;
             public float CellSize => 9f;
@@ -947,13 +948,13 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             {
                 cover.material = ResourcePaths.BORDER_MATERIAL;
 
-                _ = cover.LoadImage(Data.AvatarUrl, tokenSource.Token);
+                _ = cover.LoadImage(Data.AvatarUrl, api, tokenSource.Token);
             }
 
             internal void CancelLoading() => tokenSource.Cancel();
         }
 
-        internal class ScoreCell(AccSaberPlayerScore data, string mapHash) : Utils.Safety.SafeNotifyPropertyChanged, ICellDataSource
+        internal class ScoreCell(AccSaberPlayerScore data, string mapHash, APIHandler api) : Utils.Safety.SafeNotifyPropertyChanged, ICellDataSource
         {
             public string TemplatePath => ResourcePaths.ACC_SABER_MENU_CELL;
             public float CellSize => 9f;
@@ -961,6 +962,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
             public readonly AccSaberPlayerScore Data = data;
             public readonly string MapHash = mapHash;
+            private readonly APIHandler api = api;
 
             private readonly CancellationTokenSource tokenSource = new();
 
@@ -1055,7 +1057,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             {
                 cover.material = ResourcePaths.BORDER_MATERIAL;
 
-                _ = cover.LoadCoverImage(MapHash, Data.CoverUrl, tokenSource.Token);
+                _ = cover.LoadCoverImage(MapHash, Data.CoverUrl, api, tokenSource.Token);
             }
 
             internal void CancelLoading() => tokenSource.Cancel();

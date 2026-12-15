@@ -4,13 +4,11 @@ using System.Linq;
 using System.Threading.Tasks;
 using AccSaber.Managers;
 using AccSaber.Models;
-using AccSaber.Models.PlayerModels;
 using AccSaber.Models.ScoreModels;
 using AccSaber.Patches;
-using AccSaber.UI.MenuButton.Campaigns.ViewControllers;
-using AccSaber.UI.ViewControllers;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
+using AccSaber.Utils.Misc.Interfaces;
 using Newtonsoft.Json;
 using UnityEngine;
 using Zenject;
@@ -38,17 +36,22 @@ namespace AccSaber.ScoreTracking
         [Inject] private readonly PlayerHeadAndObstacleInteraction wall = null!;
         [Inject] private readonly PauseController pause = null!;
         [Inject] private readonly ScoreSubmissionHandler submission = null!;
+
+        [Inject] private readonly SerializationHandler serialHandler = null!;
+        [Inject] private readonly AccSaberManager manager = null!;
+        [Inject] private readonly Configuration.PluginConfig config = null!;
+        [Inject] private readonly ICampaignCounterInfo campaignVC = null!;
+        [Inject] private readonly LazyInject<ILeaderboardCounterInfo> aslvc = null!;
+        [Inject] private readonly IScoreCounterStore store = null!;
+
         private StandardLevelScenesTransitionSetupDataSO? transition;
         private GameEnergyCounter? energy = null;
-        private IScoreCounterStore? store = null;
 
         private static readonly HashSet<string> AllowedModes = [with(StringComparer.Ordinal), "Solo", "Multiplayer"];
 
         private AccSaberScore score = null!;
         private AccSaberBasicDifficulty? currentMap;
-        private AccSaberLeaderboardViewController? aslvc;
-        private IScoreCounterCampaign? campaignVC = null!;
-        private Configuration.PluginConfig config = null!;
+
         private Task initTask = null!;
 
         private int current115Streak, combo, notes, totalNotes;
@@ -96,17 +99,13 @@ namespace AccSaber.ScoreTracking
 
             score = new();
 
-            store ??= ResolveStore();
-            campaignVC ??= ResolveCampaignController();
-            config ??= ResolveConfig()!;
-
             if (store is null || config is null)
             {
                 Plugin.Log.Error("A built in dependency is not able to be resolved. There is a bug in the code, please report this.");
                 return;
             }
 
-            if (store.CurrentRankedMap is null && !(ResolveCampaignController()?.MapStarted ?? false))
+            if (store.CurrentRankedMap is null && !campaignVC.MapStarted)
                 return;
 
             transition ??= ResolveTransition();
@@ -131,9 +130,6 @@ namespace AccSaber.ScoreTracking
             subscribed = true;
 
             currentMap = store.CurrentRankedMap ?? await store.GetCurrentMap();
-
-            if (currentMap is not null)
-                aslvc ??= ResolveLeaderboardController();
 
             if (disposing)
                 goto onDisposed;
@@ -170,49 +166,39 @@ namespace AccSaber.ScoreTracking
                 }
 #endif
 
-                PlatformLeaderboardViewController? viewController = Plugin.Container.TryResolve<PlatformLeaderboardViewController>();
-
-                if (viewController is not null)
-                {
 #if NEW_VERSION
-                    BeatmapKey key = transition.beatmapKey;
-                    viewController.SetData(in key);
+                BeatmapKey key = transition.beatmapKey;
 #else
-                    IDifficultyBeatmap key = transition.difficultyBeatmap;
-                    viewController.SetData(key);
+                IDifficultyBeatmap key = transition.difficultyBeatmap;
 #endif
 
-                    SerializationHandler? serialHandler = Plugin.Container.TryResolve<SerializationHandler>();
-                    AccSaberManager manager = Plugin.Container.TryResolve<AccSaberManager>();
+                bool failed = true;
 
-                    bool failed = true;
+                if (serialHandler is not null && manager is not null)
+                {
+                    string? hash = manager.GetHash(key);
 
-                    if (serialHandler is not null && manager is not null)
+                    if (hash is not null)
                     {
-                        string? hash = manager.GetHash(key);
+                        Models.CacheModels.AccSaberBasicMap? map = await serialHandler.GetMapByHashAsync(hash);
 
-                        if (hash is not null)
+                        if (disposing)
+                            goto onDisposed;
+
+                        if (map is not null)
                         {
-                            Models.CacheModels.AccSaberBasicMap? map = await serialHandler.GetMapByHashAsync(hash);
-
-                            if (disposing)
-                                goto onDisposed;
-
-                            if (map is not null)
+                            if (currentMap is null)
                             {
-                                if (currentMap is null)
-                                {
-                                    BeatmapDifficulty diff = key.difficulty;
-                                    currentMap = map.Difficulties.FirstOrDefault(basicDiff => basicDiff.Difficulty == diff);
-                                }
-                                else if (currentMap.ParentInfo is null)
-                                {
-                                    Plugin.Log.Warn("For some reason the difficulty was not linked to it's parent info, relinking.");
-                                    map.SetDiff(currentMap);
-                                }
-
-                                failed = false;
+                                BeatmapDifficulty diff = key.difficulty;
+                                currentMap = map.Difficulties.FirstOrDefault(basicDiff => basicDiff.Difficulty == diff);
                             }
+                            else if (currentMap.ParentInfo is null)
+                            {
+                                Plugin.Log.Warn("For some reason the difficulty was not linked to it's parent info, relinking.");
+                                map.SetDiff(currentMap);
+                            }
+
+                            failed = false;
                         }
                     }
 
@@ -238,7 +224,7 @@ namespace AccSaber.ScoreTracking
                     Plugin.Log.Warn("Current map was fixed.");
             }
 
-            score.MapDifficultyId = currentMap!.DifficultyId;
+            score.MapDifficultyId = currentMap.DifficultyId;
             score.Headset = (await store.GetCurrentUserAsync()).Headset;
 
             if (!disposing)
@@ -422,14 +408,6 @@ namespace AccSaber.ScoreTracking
 
         protected virtual StandardLevelScenesTransitionSetupDataSO? ResolveTransition() => Resources.FindObjectsOfTypeAll<StandardLevelScenesTransitionSetupDataSO>().FirstOrDefault();
 
-        protected virtual IScoreCounterStore? ResolveStore() => Plugin.Container.TryResolve<AccSaberStore>();
-
-        protected virtual AccSaberLeaderboardViewController? ResolveLeaderboardController() => Plugin.Container.TryResolve<AccSaberLeaderboardViewController>();
-
-        protected virtual IScoreCounterCampaign? ResolveCampaignController() => Plugin.Container.TryResolve<AccSaberCampaignViewController>();
-
-        protected virtual Configuration.PluginConfig? ResolveConfig() => Plugin.Container.TryResolve<Configuration.PluginConfig>();
-
         protected virtual void SubscribeToGameplayEvents()
         {
             transition!.didFinishEvent += OnTransitionSetupOnDidFinishEvent;
@@ -463,21 +441,6 @@ namespace AccSaber.ScoreTracking
                 currentHash = currentHash[AccSaberManager.CUSTOM_LEVEL_HASH.Length..];
             return !currentHash.Equals(map.ParentInfo?.Hash, StringComparison.OrdinalIgnoreCase) || transition.difficultyBeatmap.difficulty != map.Difficulty;
 #endif
-        }
-
-        internal interface IScoreCounterStore
-        {
-            AccSaberBasicDifficulty? CurrentRankedMap { get; }
-
-            Task<AccSaberBasicDifficulty?> GetCurrentMap();
-
-            Task<AccSaberPlayer> GetCurrentUserAsync();
-        }
-
-        internal interface IScoreCounterCampaign
-        {
-            bool MapStarted { get; }
-            bool CampaignSubmission { get; set; }
         }
 
         private bool MarkSubmitIfReady()
@@ -554,7 +517,7 @@ namespace AccSaber.ScoreTracking
                 bool scoreBeaten = false;
 
                 if (!mapIncomplete)
-                    scoreBeaten = aslvc!.LoadUntilNextRefreshIfScoreBeaten((int)score.Score, overridePlayerScore: true, TimeSpan.FromSeconds(7));
+                    scoreBeaten = aslvc.Value.LoadUntilNextRefreshIfScoreBeaten((int)score.Score, overridePlayerScore: true, TimeSpan.FromSeconds(7));
 
                 score.BeatPreviousScore = scoreBeaten;
 
@@ -564,7 +527,7 @@ namespace AccSaber.ScoreTracking
                 OnScoreSubmitCall?.Invoke(score, scoreBeaten, submitted);
 
                 if (!submitted && ScoreSubmissionHandler.CheckFullSubmissionFailure(score))
-                    aslvc!.ForceShowLeaderboard();
+                    aslvc.Value.ForceShow = true;
             }
             catch (Exception e)
             {

@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using AccSaber.API;
 using AccSaber.Configuration;
 using AccSaber.Consts;
 using AccSaber.Managers;
@@ -31,6 +32,8 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
     internal class AccSaberMilestoneViewController : Utils.Safety.BSMLSafeAutomaticViewController, AccSaberNotificationModal.IPopup
     {
         private static readonly Dictionary<Guid, AccSaberFullMilestone> MilestoneCache = [];
+
+        [Inject] private readonly APIHandler _api = null!;
 
         private IEnumerator? _updateTimeRoutine;
         private CancellationTokenSource? TimeUpdaterCanceller = null;
@@ -283,7 +286,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
                 {
                     if (!MilestoneCache.TryGetValue(cell.data.MilestoneId, out AccSaberFullMilestone? milestone))
                     {
-                        milestone = await API.APIHandler.CallAPI_Json<AccSaberFullMilestone>(string.Format(API.HelpfulPaths.APAPI_MILESTONE_ID, cell.data.MilestoneId), API.AccsaberAPI.Throttler);
+                        milestone = await _api.CallAPI_Json<AccSaberFullMilestone>(string.Format(HelpfulPaths.APAPI_MILESTONE_ID, cell.data.MilestoneId), API.AccsaberAPI.Throttler);
                         if (milestone is not null)
                             MilestoneCache.Add(cell.data.MilestoneId, milestone);
                     }
@@ -546,7 +549,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
                 ShowStatus = text is not null;
 
                 if (ShowStatus)
-                    StatusText.SetText(text!);
+                    StatusText.SetText(text);
             }
         }
     }

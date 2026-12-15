@@ -36,12 +36,13 @@ using BeatSaberMarkupLanguage;
 
 using static AccSaber.Managers.CampaignProgress;
 using static AccSaber.Models.CampaignModel;
+using AccSaber.Utils.Misc.Interfaces;
 
 namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 {
     [ViewDefinition("AccSaber.UI.MenuButton.Campaigns.Views.AccSaberCampaignView.bsml")]
     [HotReload(RelativePathToLayout = @"..\Views\AccSaberCampaignView.bsml")]
-    internal class AccSaberCampaignViewController : Utils.Safety.BSMLSafeAutomaticViewController, IInitializable, IDisposable, ScoreTracking.ScoreCounter.IScoreCounterCampaign
+    internal class AccSaberCampaignViewController : Utils.Safety.BSMLSafeAutomaticViewController, IInitializable, IDisposable
     {
         private static MethodInfo? RecordPlayMethod;
 
@@ -71,11 +72,16 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         public IDifficultyBeatmap? CurrentBeatMapLevel { get; set; }
 
 #endif
-        public AccSaberCampaignMap? CurrentMap;
+        public AccSaberCampaignMap? CurrentMap { get => _campaignCounterInfo.CurrentMap; private set => _campaignCounterInfo.CurrentMap = value; }
+
         public int CurrentMaxNoteCount;
 
-        public bool MapStarted { get; private set; } = false;
-        public bool CampaignSubmission { get; set; } = false;
+        public bool MapStarted
+        {
+            get => _campaignCounterInfo.MapStarted; private set => _campaignCounterInfo.MapStarted = value;
+        }
+
+        public bool CampaignSubmission { get => _campaignCounterInfo.CampaignSubmission; private set => _campaignCounterInfo.CampaignSubmission = value; }
         public AccSaberCampaign? CurrentCampaign => _currentCampaign;
 
         [UIObject("CampaignMapContainer")]
@@ -123,6 +129,8 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             Completed
         }
 
+        [Inject] private readonly ICampaignCounterInfo _campaignCounterInfo = null!;
+        [Inject] private readonly APIHandler _apiHandler = null!;
         [Inject] private readonly APCalc _calc = null!;
         [Inject] private readonly AccSaberStore _accSaberStore = null!;
         [Inject] private readonly SerializationHandler _serialHandler = null!;
@@ -807,8 +815,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 beforeSceneSwitchToGameplayCallback: null,
                 afterSceneSwitchToGameplayCallback: null,
                 levelFinishedCallback: LevelFinished,
-                levelRestartedCallback: null
-            );
+                levelRestartedCallback: null);
 #elif V41
             _menuTransitionsHelper.StartStandardLevel(
                 gameMode: "Solo",
@@ -1083,7 +1090,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             else
                 StartCoroutine(_campaignImage.LoadImageRoutine(campaign.IconUrl));
 
-            JObject? campaignObj = await APIHandler.CallAPI_Json<JObject>(string.Format(HelpfulPaths.APAPI_CAMPAIGN_PROGRESS, campaign.Id), AccsaberAPI.Throttler);
+            JObject? campaignObj = await _apiHandler.CallAPI_Json<JObject>(string.Format(HelpfulPaths.APAPI_CAMPAIGN_PROGRESS, campaign.Id), AccsaberAPI.Throttler);
 
             if (campaignObj is not null)
             {
@@ -1391,7 +1398,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             AccSaberBasicDifficulty? mapDiff = await _serialHandler.GetDiffByIdAsync(map.MapDifficultyId);
 
             if (mapDiff is not null)
-                _ = _missionImage.LoadCoverImage(mapDiff.Hash, map.CoverUrl);
+                _ = _missionImage.LoadCoverImage(mapDiff.Hash, map.CoverUrl, _apiHandler);
 
             CurrentMap = map;
 

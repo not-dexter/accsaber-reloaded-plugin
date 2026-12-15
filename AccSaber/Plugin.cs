@@ -26,7 +26,10 @@ namespace AccSaber
 
         internal static Assembly CounterAssembly { get; private set; } = null!;
 
-        internal static DiContainer Container = null!, CounterGameContainer = null!;
+        internal static DiContainer CounterGameContainer = null!;
+
+        internal static DiContainer Container { private get; set; } = null!;
+
         internal static IPALogger Log = null!;
         internal static Harmony harmony = null!;
 
@@ -49,8 +52,8 @@ namespace AccSaber
                 Log.Error("There was an exception handling counters+ interop!\n" + e);
             }
 
-            zenjector.Install<AccSaberMenuInstaller>(Location.Menu, config.Generated<PluginConfig>());
-            zenjector.Install<AccSaberAppInstaller>(Location.App);
+            zenjector.Install<AccSaberAppInstaller>(Location.App, config.Generated<PluginConfig>());
+            zenjector.Install<AccSaberMenuInstaller>(Location.Menu);
             zenjector.Install<AccSaberGameInstaller>(Location.StandardPlayer);
 
             harmony = new("AccSaber.Leaderboard");
