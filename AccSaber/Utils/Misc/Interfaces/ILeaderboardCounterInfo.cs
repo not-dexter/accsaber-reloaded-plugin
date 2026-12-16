@@ -5,6 +5,8 @@ namespace AccSaber.Utils.Misc.Interfaces
 {
     internal interface ILeaderboardCounterInfo
     {
+        public bool ForceShow { get; }
+
         public int CurrentScore { get; set; }
 
         [MemberNotNullWhen(true, nameof(ScoreBeatenInfo))]
@@ -14,6 +16,8 @@ namespace AccSaber.Utils.Misc.Interfaces
 
         bool LoadUntilNextRefreshIfScoreBeaten(int score, bool overridePlayerScore, TimeSpan timeout = default);
 
-        public bool ForceShow { get; set; }
+        void RaiseForceShowFlag();
+
+        void ClearFlags();
     }
 }

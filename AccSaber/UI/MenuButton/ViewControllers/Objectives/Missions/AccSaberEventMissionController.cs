@@ -6,6 +6,7 @@ using AccSaber.Consts;
 using AccSaber.Managers;
 using AccSaber.Models;
 using AccSaber.Utils;
+using AccSaber.Utils.Abstract;
 using AccSaber.Utils.Misc;
 using BeatSaberMarkupLanguage;
 using BeatSaberMarkupLanguage.Attributes;
@@ -15,7 +16,7 @@ using IPA.Utilities;
 using TMPro;
 using Zenject;
 
-namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
+namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Missions
 {
     [ViewDefinition(ResourcePaths.ACC_SABER_EVENT_MISSION_SCREEN)]
     [HotReload(RelativePathToLayout = @"..\Views\AccSaberEventMissionView.bsml")]
@@ -29,20 +30,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
 
         private bool _parsed = false;
         private DateTime _lastUpdate = DateTime.UtcNow;
-
-        [UIValue("active")]
-        private bool Active
-        {
-            get;
-            set
-            {
-                if (field == value)
-                    return;
-
-                field = value;
-                NotifyPropertyChanged(nameof(Active));
-            }
-        } = false;
 
         [UIComponent("event-description")]
         private readonly TextMeshProUGUI _eventDescriptionText = null!;
@@ -187,7 +174,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
                 field = value;
                 WeekPagnation = $"{value}/{CurrentEvent?.Event.TotalWeeks}";
                 WeekCurrent = $"Week {value}";
-                _ = SetEventMissions(false);
+                _ = SetMissions(false);
             }
         }
 
@@ -289,15 +276,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
             }
         }
 
-        public void HideMissions() => Active = false;
-
-        public void ShowMissions()
-        {
-            Active = true;
-            _ = SetEventMissions(false);
-        }
-
-        private async Task SetEventMissions(bool forceNewContent)
+        protected override async Task SetMissions(bool forceNewContent)
         {
             AsyncLock.Releaser? locker = await _eventLock.TryLockAsync();
 

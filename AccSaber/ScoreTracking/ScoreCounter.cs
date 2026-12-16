@@ -20,13 +20,7 @@ namespace AccSaber.ScoreTracking
         /// <summary>
         /// Called whenever the ScoreCounter tries to submit a score.
         /// </summary>
-        /// <remarks>
-        /// The variables are: <br/>
-        /// 1. The score that was attempted to be submitted.<br/>
-        /// 2. Whether or not the score beat the currently saved score.<br/>
-        /// 3. Whether or not the submission attempt was successful.
-        /// </remarks>
-        public static event Action<AccSaberScore, bool, bool>? OnScoreSubmitCall;
+        public static event Action<AccSaberScoreResults>? OnScoreSubmitCall;
 
         [Inject] private readonly IReadonlyBeatmapData beatmapData = null!;
 
@@ -524,10 +518,10 @@ namespace AccSaber.ScoreTracking
                 bool submitted = await submission.AttemptSubmitScore(score);
                 SerializationHandler.LastScoreTime = DateTime.UtcNow;
 
-                OnScoreSubmitCall?.Invoke(score, scoreBeaten, submitted);
+                OnScoreSubmitCall?.Invoke(new(score, scoreBeaten, submitted));
 
                 if (!submitted && ScoreSubmissionHandler.CheckFullSubmissionFailure(score))
-                    aslvc.Value.ForceShow = true;
+                    aslvc.Value.RaiseForceShowFlag();
             }
             catch (Exception e)
             {

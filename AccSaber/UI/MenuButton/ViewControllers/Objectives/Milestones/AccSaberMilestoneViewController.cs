@@ -11,6 +11,7 @@ using AccSaber.Consts;
 using AccSaber.Managers;
 using AccSaber.Models;
 using AccSaber.Models.PlayerModels;
+using AccSaber.UI.MenuButton.ViewControllers.Objectives.Missions;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
 using AccsaberLeaderboard.UI.Components;
@@ -25,7 +26,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using Zenject;
 
-namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
+namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Milestones
 {
     [ViewDefinition(ResourcePaths.ACC_SABER_MILESTONE_VIEW)]
     [HotReload(RelativePathToLayout = @"..\Views\AccSaberMilestoneView.bsml")]
@@ -198,8 +199,11 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
             async Task UpdateEventTab()
             {
                 await _serialHandler.InitTask;
-                NotifyPropertyChanged(nameof(IsMissionEventsTab));
-                _container.SetActive(true);
+                _mainThreadDispatcher.EnqueueAction(() =>
+                {
+                    NotifyPropertyChanged(nameof(IsMissionEventsTab));
+                    _container.SetActive(true);
+                });
             }
 
             async Task CheckForClan()
@@ -286,7 +290,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
                 {
                     if (!MilestoneCache.TryGetValue(cell.data.MilestoneId, out AccSaberFullMilestone? milestone))
                     {
-                        milestone = await _api.CallAPI_Json<AccSaberFullMilestone>(string.Format(HelpfulPaths.APAPI_MILESTONE_ID, cell.data.MilestoneId), API.AccsaberAPI.Throttler);
+                        milestone = await _api.CallAPI_Json<AccSaberFullMilestone>(string.Format(HelpfulPaths.APAPI_MILESTONE_ID, cell.data.MilestoneId), AccsaberAPI.Throttler);
                         if (milestone is not null)
                             MilestoneCache.Add(cell.data.MilestoneId, milestone);
                     }
@@ -308,6 +312,10 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
 
         public void UpdateTabs()
         {
+#if DEBUG
+            Plugin.Log.Info("Tabs updated");
+#endif
+
             switch (CurrentTab)
             {
                 case CategoryTab.Milestones:
@@ -398,25 +406,28 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
             {
                 IsLoading = true;
 
-                _milestoneCells.Clear();
-                _milestonesList.Data().Clear();
-                await playerInfo.LoadTask;
-
-                if (playerInfo.PlayerID is null)
+                try
                 {
-                    return;
+                    _milestoneCells.Clear();
+                    _milestonesList.Data().Clear();
+
+                    _milestones = await accSaberStore.GetUserMilestones(tab == MilestoneTab.Completed);
+
+                    foreach (AccSaberMilestone milestone in _milestones)
+                    {
+                        _milestoneCells.Add(new MilestoneCell(milestone));
+                    }
+
+                    _milestonesList.TableView().ReloadData();
                 }
-
-                _milestones = await accSaberStore.GetUserMilestones(tab == MilestoneTab.Completed);
-
-                foreach (AccSaberMilestone milestone in _milestones)
+                catch (Exception e)
                 {
-                    _milestoneCells.Add(new MilestoneCell(milestone));
+                    Plugin.Log.Error("There was an error loading the milestones!\n" + e);
                 }
-
-                _milestonesList.TableView().ReloadData();
-
-                IsLoading = false;
+                finally
+                {
+                    IsLoading = false;
+                }
             }
         }
 

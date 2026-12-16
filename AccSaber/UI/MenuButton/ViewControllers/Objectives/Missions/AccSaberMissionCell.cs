@@ -1,6 +1,7 @@
 using AccSaber.Consts;
 using AccSaber.Models;
 using AccSaber.Utils;
+using AccSaber.Utils.Misc.Interfaces;
 using AccSaber.Utils.Safety;
 using AccsaberLeaderboard.UI.BSML_Addons.Components;
 using BeatSaberMarkupLanguage.Attributes;
@@ -9,7 +10,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
+namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Missions
 {
     internal class AccSaberMissionCell(AccSaberMission data, AccSaberBasicDifficulty? targetDiff) : SafeNotifyPropertyChanged, ICellDataSource, IMissionCell
     {

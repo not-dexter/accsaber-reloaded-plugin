@@ -37,6 +37,7 @@ using BeatSaberMarkupLanguage;
 using static AccSaber.Managers.CampaignProgress;
 using static AccSaber.Models.CampaignModel;
 using AccSaber.Utils.Misc.Interfaces;
+using AccSaber.ScoreTracking;
 
 namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 {
@@ -1499,20 +1500,20 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             }
         }
 
-        private async void OnPlayerScoreSubmit(AccSaberScore score, bool scoreBeaten, bool scoreSubmitted)
+        private async void OnPlayerScoreSubmit(AccSaberScoreResults results)
         {
             if (CurrentMap is not null && _currentCampaign is not null && _currentCampaign.Difficulties is not null)
             {
-                List<AccSaberCampaignMap> otherMaps = [.. GetAllMapsOfDiffId(score.MapDifficultyId).Where(map => map.Id != CurrentMap.Id)];
+                List<AccSaberCampaignMap> otherMaps = [.. GetAllMapsOfDiffId(results.Score.MapDifficultyId).Where(map => map.Id != CurrentMap.Id)];
 
-                _ = OnPlayerScoreSubmit(score, scoreBeaten, CurrentMap, doUpdates: otherMaps.Count == 0);
+                _ = OnPlayerScoreSubmit(results.Score, results.PreviousScoreBeaten, CurrentMap, doUpdates: otherMaps.Count == 0);
 
 #if DEBUG
                 Plugin.Log.Info("Other map ids: " + otherMaps.Select(map => map.Id).Print());
 #endif
 
                 for (int i = 0; i < otherMaps.Count; i++)
-                    _ = OnPlayerScoreSubmit(score, scoreBeaten, otherMaps[i], setMap: false, doUpdates: i == otherMaps.Count - 1);
+                    _ = OnPlayerScoreSubmit(results.Score, results.PreviousScoreBeaten, otherMaps[i], setMap: false, doUpdates: i == otherMaps.Count - 1);
             }
         }
 
@@ -1716,7 +1717,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         public void Initialize()
         {
             AccSaberStore.OnPlayerScoreUpdated += OnPlayerScore;
-            ScoreTracking.ScoreCounter.OnScoreSubmitCall += OnPlayerScoreSubmit;
+            ScoreCounter.OnScoreSubmitCall += OnPlayerScoreSubmit;
 
             _config.PropertyChanged += OnPluginConfigChanged;
 
@@ -1739,7 +1740,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         public void Dispose()
         {
             AccSaberStore.OnPlayerScoreUpdated -= OnPlayerScore;
-            ScoreTracking.ScoreCounter.OnScoreSubmitCall -= OnPlayerScoreSubmit;
+            ScoreCounter.OnScoreSubmitCall -= OnPlayerScoreSubmit;
 
             _config.PropertyChanged -= OnPluginConfigChanged;
         }

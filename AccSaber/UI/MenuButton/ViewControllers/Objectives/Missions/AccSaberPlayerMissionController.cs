@@ -5,8 +5,10 @@ using System.Threading.Tasks;
 using AccSaber.Consts;
 using AccSaber.Managers;
 using AccSaber.Models;
+using AccSaber.UI.MenuButton.ViewControllers.Objectives.Milestones;
 using AccSaber.UI.ViewControllers;
 using AccSaber.Utils;
+using AccSaber.Utils.Abstract;
 using AccSaber.Utils.Misc;
 using AccSaber.Utils.Safety;
 using AccsaberLeaderboard.UI.BSML_Addons.Components;
@@ -14,7 +16,7 @@ using BeatSaberMarkupLanguage.Attributes;
 using TMPro;
 using Zenject;
 
-namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
+namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Missions
 {
 
     [ViewDefinition(ResourcePaths.ACC_SABER_PLAYER_MISSION_SCREEN)]
@@ -29,20 +31,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
         private readonly AsyncLock _missionLock = new();
 
         public DateTime DailyRefreshDate => _dailyRefreshDate;
-
-        [UIValue("active")]
-        private bool Active
-        {
-            get;
-            set
-            {
-                if (field == value)
-                    return;
-
-                field = value;
-                NotifyPropertyChanged(nameof(Active));
-            }
-        } = false;
 
         [UIComponent("daily-list")]
         private readonly MyCustomCellListTableData _dailyList = null!;
@@ -143,21 +131,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
 #endif
         }
 
-        public void HideMissions() => Active = false;
-
-        public void ShowMissions()
-        {
-            Active = true;
-            _ = SetMissions(false);
-        }
-
-        private void ForceShowMissions()
-        {
-            Active = true;
-            _ = SetMissions(true);
-        }
-
-        private async Task SetMissions(bool forceNewContent)
+        protected override async Task SetMissions(bool forceNewContent)
         {
             AsyncLock.Releaser? locker = await _missionLock.TryLockAsync();
 

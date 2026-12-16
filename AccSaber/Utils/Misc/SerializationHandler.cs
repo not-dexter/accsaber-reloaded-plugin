@@ -81,10 +81,10 @@ namespace AccSaber.Utils.Misc
                     return;
             }
 
+            AccSaberSerializedCache<AccSaberMission> newCache = ((await LoadMissionCache(pool, poolNotNull && !invalidateMissions)) as AccSaberSerializedCache<AccSaberMission>)!;
+
             if (invalidateMissions)
                 invalidateMissions = false;
-
-            AccSaberSerializedCache<AccSaberMission> newCache = ((await LoadMissionCache(pool, poolNotNull)) as AccSaberSerializedCache<AccSaberMission>)!;
 
             _missions.LastUpdated = newCache.LastUpdated;
             _missions.MaxLength = newCache.MaxLength;
@@ -101,10 +101,10 @@ namespace AccSaber.Utils.Misc
                 return;
             }
 
+            AccSaberSerializedCache<AccSaberMission> newCache = ((await LoadMissionCache(MissionPool.Clan, !invalidateMissions)) as AccSaberSerializedCache<AccSaberMission>)!;
+
             if (invalidateMissions)
                 invalidateMissions = false;
-
-            AccSaberSerializedCache<AccSaberMission> newCache = ((await LoadMissionCache(MissionPool.Clan, true)) as AccSaberSerializedCache<AccSaberMission>)!;
 
             AccSaberPagedContent<AccSaberMission>? missions = await api.CallAPI_Json<AccSaberPagedContent<AccSaberMission>>(
                         string.Format(HelpfulPaths.APAPI_CLAN_MISSIONS, clanId, 0, 10), AccsaberAPI.Throttler);
@@ -117,7 +117,11 @@ namespace AccSaber.Utils.Misc
             _missions.Content = newCache.Content;
         }
 
-        public void InvalidateMissionCache() => _missions?.LastUpdated = DateTime.MinValue;
+        public void InvalidateMissionCache()
+        {
+            _missions?.LastUpdated = DateTime.MinValue;
+            invalidateMissions = true;
+        }
 
         public async Task RevalidateEvents(bool forceRefresh = false)
         {
@@ -135,7 +139,11 @@ namespace AccSaber.Utils.Misc
             _eventMissions.Content = newCache.Content;
         }
 
-        public void InvalidatEventsCache() => _eventMissions?.LastUpdated = DateTime.MinValue;
+        public void InvalidateEventsCache()
+        {
+            _eventMissions?.LastUpdated = DateTime.MinValue;
+            invalidateEvents = true;
+        }
 
         public SerializationHandler()
         {
@@ -418,7 +426,7 @@ namespace AccSaber.Utils.Misc
         internal void OnPlayerScoreUpdated(AccSaberLeaderboardEntry entry)
         {
             InvalidateMissionCache();
-            InvalidatEventsCache();
+            InvalidateEventsCache();
 
             int categoryIndex = (int)EnumUtils.ReloadedCategoryIdToCategory(entry.CategoryId);
             List<AccSaberPlayerScore> categoryScores = playerCategoryScores[categoryIndex];

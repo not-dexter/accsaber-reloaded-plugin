@@ -53,11 +53,20 @@ namespace AccSaber.UI.ViewControllers
 
         #region Instance Variables & Fields
 
+        private AccSaberLeaderboardEntry? currentPlayerScore
+        {
+            get;
+            set
+            {
+                field = value;
+                counterInfo.CurrentScore = value?.Score ?? 0;
+            }
+        }
+
         private readonly Dictionary<Guid, Func<AccSaberLeaderboardEntry, bool>> enemyDataCache = [];
         private readonly Stack<int> previousPages = [];
         private readonly List<LeaderboardEntryDisplay> scoreDatas = [];
         private int page, nextPage, currentPage = -1, currentPlayerPage;
-        private AccSaberLeaderboardEntry? currentPlayerScore;
         private readonly AsyncLock loadLeaderboardLock = new(), forceRefreshLock = new(), swapCategoriesLock = new();
         private Color selectorDefaultColor, defaultPageTopColor, defaultPageUpColor, defaultPageYouColor, defaultPageDownColor;
         private Color highlightPageTopColor, highlightPageYouColor;
@@ -538,14 +547,16 @@ namespace AccSaber.UI.ViewControllers
             if (counterInfo.ForceShow)
             {
                 ForceShowLeaderboard();
-                counterInfo.ForceShow = false;
             }
 
             if (counterInfo.ScoreBeaten)
             {
                 (bool, TimeSpan) args = counterInfo.ScoreBeatenInfo.Value;
+                store.InvalidateCurrentMapCache();
                 LoadUntilNextRefresh(args.Item1, args.Item2);
             }
+
+            counterInfo.ClearFlags();
 
             TryUpdateCurrentMap();
             MainThreadDispatcher.EnqueueRoutine(WaitUntilValidUpdate());
@@ -843,18 +854,6 @@ namespace AccSaber.UI.ViewControllers
             }
 
             return true;
-        }
-
-        public bool LoadUntilNextRefreshIfScoreBeaten(int score, bool overridePlayerScore, TimeSpan timeout = default)
-        {
-            if ((currentPlayerScore?.Score ?? -1) < score)
-            {
-                store.InvalidateCurrentMapCache();
-                LoadUntilNextRefresh(overridePlayerScore, timeout);
-                return true;
-            }
-
-            return false;
         }
 
         public void LoadUntilNextRefresh(bool overridePlayerScore, TimeSpan timeout = default)

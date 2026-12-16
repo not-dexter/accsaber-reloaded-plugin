@@ -4,13 +4,15 @@ using System.Linq;
 using System.Threading.Tasks;
 using AccSaber.Managers;
 using AccSaber.Models;
+using AccSaber.UI.MenuButton.ViewControllers.Objectives.Milestones;
 using AccSaber.Utils;
+using AccSaber.Utils.Abstract;
 using AccSaber.Utils.Misc;
 using AccsaberLeaderboard.UI.BSML_Addons.Components;
 using BeatSaberMarkupLanguage.Attributes;
 using Zenject;
 
-namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
+namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Missions
 {
     [ViewDefinition(Consts.ResourcePaths.ACC_SABER_CLAN_MISSION_SCREEN)]
     [HotReload(RelativePathToLayout = @"..\Views\AccSaberClanMissionView.bsml")]
@@ -29,20 +31,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
 
         [UIComponent("personal-clan-list")]
         private readonly MyCustomCellListTableData _personalClanList = null!;
-
-        [UIValue("active")]
-        private bool Active
-        {
-            get;
-            set
-            {
-                if (field == value)
-                    return;
-
-                field = value;
-                NotifyPropertyChanged();
-            }
-        } = false;
 
         [UIValue("is-loading")]
         private bool IsLoading
@@ -87,21 +75,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
 
         private void TimerUpdate() => ClanTime = $"<color={ColorUtils.GREY}>Resets {_experation.ToRelativeTime(2).ToLower()}</color>";
 
-        private void ForceShowMissions()
-        {
-            Active = true;
-            _ = SetMissions(true);
-        }
-
-        public void HideMissions() => Active = false;
-
-        public void ShowMissions()
-        {
-            Active = true;
-            _ = SetMissions(false);
-        }
-
-        private async Task SetMissions(bool forceNewContent)
+        protected override async Task SetMissions(bool forceNewContent)
         {
             AsyncLock.Releaser? locker = await _missionLock.TryLockAsync();
 

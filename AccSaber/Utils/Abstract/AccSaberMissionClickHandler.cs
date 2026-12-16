@@ -4,15 +4,17 @@ using System.Threading.Tasks;
 using AccSaber.API;
 using AccSaber.Configuration;
 using AccSaber.Models;
-using AccSaber.Utils;
+using AccSaber.UI.MenuButton;
+using AccSaber.UI.MenuButton.ViewControllers;
 using AccSaber.Utils.Misc;
+using AccSaber.Utils.Misc.Interfaces;
 using AccSaber.Utils.Safety;
 using AccsaberLeaderboard.UI.BSML_Addons.Components;
 using BeatSaberMarkupLanguage.Attributes;
 using UnityEngine;
 using Zenject;
 
-namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
+namespace AccSaber.Utils.Abstract
 {
     internal abstract class AccSaberMissionClickHandler<T> : SafeNotifyPropertyChanged, AccSaberNotificationModal.IPopup where T : IMissionCell
     {
@@ -27,6 +29,20 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
 
         [UIObject("container")]
         protected readonly GameObject _container = null!;
+
+        [UIValue("active")]
+        protected bool Active
+        {
+            get;
+            set
+            {
+                if (field == value)
+                    return;
+
+                field = value;
+                NotifyPropertyChanged(nameof(Active));
+            }
+        } = false;
 
         public void PopupSuccess(object cell)
         {
@@ -122,5 +138,21 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
                     // CAMPAIGN_COMPLETE_N (cannot generate a playlist for a campaign)
             }
         }
+
+        public void HideMissions() => Active = false;
+
+        public void ShowMissions()
+        {
+            Active = true;
+            _ = SetMissions(false);
+        }
+
+        protected void ForceShowMissions()
+        {
+            Active = true;
+            _ = SetMissions(true);
+        }
+
+        protected abstract Task SetMissions(bool forceNewContent);
     }
 }

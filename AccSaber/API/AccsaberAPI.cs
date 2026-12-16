@@ -1292,7 +1292,7 @@ namespace AccSaber.API
                 SetLoginState(LoginState.InProgress);
 
 #if V41
-                IPlatform platformUserModel = Plugin.Container.TryResolve<IPlatform>();
+                IPlatform platformUserModel = container.TryResolve<IPlatform>();
                 UserInfo.Platform platform = platformUserModel.vendor switch
                 {
                     Vendor.Valve => UserInfo.Platform.Steam,

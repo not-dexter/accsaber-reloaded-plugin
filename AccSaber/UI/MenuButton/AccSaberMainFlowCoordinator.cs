@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using AccSaber.UI.MenuButton.ViewControllers;
-using AccSaber.UI.MenuButton.ViewControllers.Milestones;
+using AccSaber.UI.MenuButton.ViewControllers.Objectives.Milestones;
 using HMUI;
 using Zenject;
 

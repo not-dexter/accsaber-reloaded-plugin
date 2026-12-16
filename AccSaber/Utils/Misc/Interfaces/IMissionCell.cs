@@ -1,6 +1,6 @@
 using AccSaber.Models;
 
-namespace AccSaber.UI.MenuButton.ViewControllers.Milestones
+namespace AccSaber.Utils.Misc.Interfaces
 {
     internal interface IMissionCell
     {

@@ -29,7 +29,7 @@ namespace AccSaber.Managers
     internal sealed class AccSaberStore : IInitializable, IDisposable
     {
 #if V41
-        [Inject] private readonly IPlatform _platformUserModel;
+        [Inject] private readonly IPlatform _platformUserModel = null!;
         private UserInfo? _userInfo = null;
 #else
         [Inject] private readonly IPlatformUserModel _platformUserModel = null!;
@@ -143,9 +143,9 @@ namespace AccSaber.Managers
             return [];
         }
 
-        public async Task<List<AccSaberMission>> GetMissions(MissionPool pool = MissionPool.Daily, bool allPools = true, bool overrideCache = false)
+        public async Task<List<AccSaberMission>> GetMissions(MissionPool? pool = null, bool allPools = true, bool overrideCache = false)
         {
-            if (pool == MissionPool.Clan)
+            if (pool is MissionPool.Clan)
             {
                 AccSaberPlayer player = await GetCurrentUserAsync();
 
@@ -171,7 +171,10 @@ namespace AccSaber.Managers
             List<AccSaberMission> outp = [.. _serialHandler.Missions];
 
             if (!allPools)
+            {
+                pool ??= MissionPool.Daily;
                 outp = [.. outp.Where(mission => mission.MissionPool == pool)];
+            }
 
             // This is to make sure that the missions are always in the same order (first by pool, then alphabetically by name) since the API doesn't guarantee any order and it can be a bit jarring to have them switch around every time we fetch them.
             outp.Sort((a, b) => a.MissionPool == b.MissionPool ? a.Name.CompareTo(b.Name) : a.MissionPool.CompareTo(b.MissionPool));
