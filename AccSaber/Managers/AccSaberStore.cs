@@ -19,6 +19,7 @@ using Newtonsoft.Json.Linq;
 using Zenject;
 using static AccSaber.Managers.CampaignProgress;
 using static AccSaber.UI.MenuButton.ViewControllers.AccSaberMenuViewController;
+using AccSaber.ScoreTracking;
 
 #if V41
 using OculusStudios.Platform.Core;
@@ -50,9 +51,9 @@ namespace AccSaber.Managers
         public event Action<IDifficultyBeatmap>? OnLeaderboardUpdated;
 
 #endif
-        public static event Action<AccSaberLeaderboardEntry>? OnScoreUpdated;
+        public event Action<AccSaberLeaderboardEntry>? OnScoreUpdated;
 
-        public static event Action<AccSaberLeaderboardEntry>? OnPlayerScoreUpdated;
+        public event Action<AccSaberLeaderboardEntry>? OnPlayerScoreUpdated;
 
         public event Action? OnUpdatingFromAccSaberAPI
         {
@@ -64,6 +65,12 @@ namespace AccSaber.Managers
         {
             add => _counterStore.OnUpdatedFromAccSaberAPI += value;
             remove => _counterStore.OnUpdatedFromAccSaberAPI -= value;
+        }
+
+        public event Action<AccSaberScoreResults>? OnScoreSubmitCall
+        {
+            add => _counterStore.OnScoreSubmitCall += value;
+            remove => _counterStore.OnScoreSubmitCall -= value;
         }
 
 #if NEW_VERSION

@@ -1716,8 +1716,8 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
         public void Initialize()
         {
-            AccSaberStore.OnPlayerScoreUpdated += OnPlayerScore;
-            ScoreCounter.OnScoreSubmitCall += OnPlayerScoreSubmit;
+            _accSaberStore.OnPlayerScoreUpdated += OnPlayerScore;
+            _accSaberStore.OnScoreSubmitCall += OnPlayerScoreSubmit;
 
             _config.PropertyChanged += OnPluginConfigChanged;
 
@@ -1739,8 +1739,8 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
         public void Dispose()
         {
-            AccSaberStore.OnPlayerScoreUpdated -= OnPlayerScore;
-            ScoreCounter.OnScoreSubmitCall -= OnPlayerScoreSubmit;
+            _accSaberStore.OnPlayerScoreUpdated -= OnPlayerScore;
+            _accSaberStore.OnScoreSubmitCall -= OnPlayerScoreSubmit;
 
             _config.PropertyChanged -= OnPluginConfigChanged;
         }

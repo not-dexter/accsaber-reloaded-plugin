@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using AccSaber.API;
 using AccSaber.Models;
 using AccSaber.Models.PlayerModels;
+using AccSaber.ScoreTracking;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
 using AccSaber.Utils.Misc.Interfaces;
@@ -20,6 +21,8 @@ namespace AccSaber.Managers.Helpers
         public event Action? OnUpdatingFromAccSaberAPI;
 
         public event Action<bool>? OnUpdatedFromAccSaberAPI;
+
+        public event Action<AccSaberScoreResults>? OnScoreSubmitCall;
 
 #if NEW_VERSION
         public BeatmapKey CurrentKey { get; set; }
@@ -108,5 +111,7 @@ namespace AccSaber.Managers.Helpers
 
             return CurrentUser!;
         }
+
+        void IScoreCounterStore.RaiseScoreSubmitCall(AccSaberScoreResults results) => OnScoreSubmitCall?.Invoke(results);
     }
 }

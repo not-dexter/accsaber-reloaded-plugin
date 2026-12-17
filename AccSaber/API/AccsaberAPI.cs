@@ -202,7 +202,11 @@ namespace AccSaber.API
                     }
                 }
             }
+
+            playerInfoCacher.RemoveItem(playerId);
         }
+
+        public bool RemovePlayerFromPlayerCache(string playerId) => playerInfoCacher.RemoveItem(playerId);
 
         private void CacheScoreData(
             Guid diffId,
@@ -1101,6 +1105,23 @@ namespace AccSaber.API
 
                 return outp;
             }
+        }
+
+        public async Task<AccSaberPlayer?> UpdatePlayerXp(string userId, CancellationToken ct = default)
+        {
+            if (!playerInfoCacher.TryGetCachedItem(userId, out AccSaberPlayer? player))
+                return await GetPlayerInfo(userId, false, false, ct);
+
+            AccSaberPlayer? newData = await api.CallAPI_Json<AccSaberPlayer>(string.Format(APAPI_PLAYERID, userId, false.ToString().ToLower()), Throttler, ct: ct);
+
+            if (newData is null)
+            {
+                Plugin.Log.Warn($"Failed to update the player info for user: {userId}");
+                return player;
+            }
+
+            player.LevelData = newData.LevelData;
+            return player;
         }
 
         /*public async Task<IEnumerable<AccSaberPlayerScore>?> GetPlayerScores(int page, int pageLength, APCategory category = APCategory.Overall, CancellationToken ct = default)

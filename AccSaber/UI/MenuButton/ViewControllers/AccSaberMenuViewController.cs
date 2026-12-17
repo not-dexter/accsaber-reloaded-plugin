@@ -894,18 +894,22 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             }
         }
 
-        private void OnAccSaberPlayerUpdated(AccSaberLeaderboardEntry entry) => _user = null;
+        private void OnAccSaberPlayerUpdated(AccSaberLeaderboardEntry entry)
+        {
+            _user = null;
+            accApi.RemovePlayerFromPlayerCache(entry.PlayerId);
+        }
 
         public void Initialize()
         {
-            AccSaberStore.OnPlayerScoreUpdated += OnAccSaberPlayerUpdated;
+            accSaberStore.OnPlayerScoreUpdated += OnAccSaberPlayerUpdated;
             parentCoordinator.OnHubActivated += OnOpen;
             parentCoordinator.OnHubDeactivated += OnClose;
         }
 
         public void Dispose()
         {
-            AccSaberStore.OnPlayerScoreUpdated -= OnAccSaberPlayerUpdated;
+            accSaberStore.OnPlayerScoreUpdated -= OnAccSaberPlayerUpdated;
             parentCoordinator.OnHubActivated -= OnOpen;
             parentCoordinator.OnHubDeactivated -= OnClose;
         }

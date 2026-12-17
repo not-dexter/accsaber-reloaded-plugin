@@ -13,6 +13,9 @@ trim_trailing_whitespace = true
 
 # StyleCop Settings
 
+# Disable SA0001, XML comment analysis, because it is annoying me
+dotnet_diagnostic.SA0001.severity = none
+
 # Disable all StyleCop rule categories by default
 dotnet_analyzer_diagnostic.category-StyleCop.CSharp.SpecialRules.severity = none
 dotnet_analyzer_diagnostic.category-StyleCop.CSharp.SpacingRules.severity = warning

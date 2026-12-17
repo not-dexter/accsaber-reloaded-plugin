@@ -32,7 +32,7 @@ namespace AccSaber.UI.ViewControllers
 {
     [ViewDefinition("AccSaber.UI.Views.AccSaberLeaderboardView.bsml")]
     [HotReload(RelativePathToLayout = @"..\UI\Views\AccSaberLeaderboardView.bsml")]
-    internal sealed class AccSaberLeaderboardViewController : BSMLSafeAutomaticViewController
+    internal sealed class AccSaberLeaderboardViewController : BSMLSafeAutomaticViewController, IInitializable, IDisposable
     {
 #pragma warning disable IDE0044, IDE0051
 
@@ -495,24 +495,6 @@ namespace AccSaber.UI.ViewControllers
 
                 titlePanelTitle = null;
             }
-        }
-
-        private void Awake()
-        {
-            store.OnLeaderboardUpdated += OnUpdateDiff;
-            aspvc?.OnSettingsClicked += OnSettingsClicked;
-            AccSaberStore.OnPlayerScoreUpdated += OnPlayerScoreUpdated;
-            lbsmc?.OnCombineRelations += ToggleCombinedIcons;
-        }
-
-        private new void OnDestroy()
-        {
-            base.OnDestroy();
-
-            store.OnLeaderboardUpdated -= OnUpdateDiff;
-            aspvc?.OnSettingsClicked -= OnSettingsClicked;
-            AccSaberStore.OnPlayerScoreUpdated -= OnPlayerScoreUpdated;
-            lbsmc?.OnCombineRelations -= ToggleCombinedIcons;
         }
 
         internal void OnGameRefresh()
@@ -1219,6 +1201,22 @@ namespace AccSaber.UI.ViewControllers
                 LeaderboardDisplayType.Global or LeaderboardDisplayType.Enemies => (int)Math.Ceiling(currentPlayerScore.Rank / (float)PAGE_LENGTH),
                 _ => 0 // At this point, we do not have the information needed to get the rank of any other display type.
             };
+        }
+
+        void IInitializable.Initialize()
+        {
+            store.OnLeaderboardUpdated += OnUpdateDiff;
+            aspvc.OnSettingsClicked += OnSettingsClicked;
+            store.OnPlayerScoreUpdated += OnPlayerScoreUpdated;
+            lbsmc.OnCombineRelations += ToggleCombinedIcons;
+        }
+
+        void IDisposable.Dispose()
+        {
+            store.OnLeaderboardUpdated -= OnUpdateDiff;
+            aspvc.OnSettingsClicked -= OnSettingsClicked;
+            store.OnPlayerScoreUpdated -= OnPlayerScoreUpdated;
+            lbsmc.OnCombineRelations -= ToggleCombinedIcons;
         }
         #endregion
 

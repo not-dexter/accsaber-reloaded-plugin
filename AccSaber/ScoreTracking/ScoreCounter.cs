@@ -17,11 +17,6 @@ namespace AccSaber.ScoreTracking
 {
     internal class ScoreCounter : IInitializable, IDisposable
     {
-        /// <summary>
-        /// Called whenever the ScoreCounter tries to submit a score.
-        /// </summary>
-        public static event Action<AccSaberScoreResults>? OnScoreSubmitCall;
-
         [Inject] private readonly IReadonlyBeatmapData beatmapData = null!;
 
         [Inject] private readonly GameplayModifiers? mods = null;
@@ -518,7 +513,7 @@ namespace AccSaber.ScoreTracking
                 bool submitted = await submission.AttemptSubmitScore(score);
                 SerializationHandler.LastScoreTime = DateTime.UtcNow;
 
-                OnScoreSubmitCall?.Invoke(new(score, scoreBeaten, submitted));
+                store.RaiseScoreSubmitCall(new(score, scoreBeaten, submitted));
 
                 if (!submitted && ScoreSubmissionHandler.CheckFullSubmissionFailure(score))
                     aslvc.Value.RaiseForceShowFlag();
