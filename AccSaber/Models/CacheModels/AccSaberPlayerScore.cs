@@ -2,6 +2,7 @@ using System;
 using AccSaber.Counter;
 using AccSaber.Models.Base;
 using AccSaber.Utils;
+using AccSaber.Utils.JsonConverters;
 using AccSaber.Utils.Misc;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
@@ -41,10 +42,10 @@ namespace AccSaber.Models.CacheModels
         [JsonProperty("timeSet")]
         public DateTime TimeSet { get; set; }
 
-        [JsonProperty("difficulty")]
+        [JsonProperty("difficulty"), JsonConverter(typeof(EnumJsonConverter<BeatmapDifficulty>))]
         public BeatmapDifficulty? Difficulty { get; set; } = null;
 
-        [JsonProperty("category")]
+        [JsonProperty("category"), JsonConverter(typeof(EnumJsonConverter<APCategory>))]
         public APCategory? Category { get; set; } = null;
 
         public AccSaberPlayerScore() { }
@@ -60,7 +61,7 @@ namespace AccSaber.Models.CacheModels
             AP = score.AP;
             WeightedAp = score.WeightedAp;
             TimeSet = score.TimeSet;
-            Difficulty = EnumUtils.ReloadedDiffToDiff((ReloadedDifficulty?)MiscUtils.ParseEnumGeneric<ReloadedDifficulty>(score.Difficulty));
+            Difficulty = EnumUtils.ReloadedDiffToDiff(Enum.TryParse(score.Difficulty, out ReloadedDifficulty result) ? result : null);
             Category = EnumUtils.ReloadedCategoryIdToCategory(score.CategoryId);
         }
 

@@ -32,12 +32,12 @@ namespace AccSaber.Models
         public string Type { get; set; } = null!;
 
         [JsonIgnore]
-        public RelationType Relation { get; set; }
+        public RelationType? Relation { get; set; }
 
         [JsonProperty("createdAt")]
         public DateTime CreatedAt { get; set; }
 
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context) => Relation = Enum.TryParse(Type, out RelationType typeEnum) ? typeEnum : default;
+        private void OnDeserialized(StreamingContext context) => Relation = Enum.TryParse(Type, out RelationType typeEnum) ? typeEnum : null;
     }
 }

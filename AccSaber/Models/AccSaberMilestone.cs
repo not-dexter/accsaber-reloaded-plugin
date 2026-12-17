@@ -2,6 +2,7 @@ using System;
 using System.Runtime.Serialization;
 using AccSaber.Models.Base;
 using AccSaber.Utils;
+using AccSaber.Utils.JsonConverters;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
 using UnityEngine;
@@ -80,7 +81,7 @@ namespace AccSaber.Models
 
                 float progPercent = needsShifting ? (progress - shiftAmount) / (target - shiftAmount) : progress / target;
 
-                float exp = expMultSquared * progPercent - expMultSquared;
+                float exp = (expMultSquared * progPercent) - expMultSquared;
 
                 return Mathf.Pow(baseNum, exp);
             }
@@ -94,8 +95,8 @@ namespace AccSaber.Models
         [JsonProperty("blExclusive")]
         public bool BlExclusive { get; set; }
 
-        [JsonProperty("comparison")]
-        public ComparisonType Comparison { get; set; }
+        [JsonProperty("comparison"), JsonConverter(typeof(EnumJsonConverter<ComparisonType>))]
+        public ComparisonType? Comparison { get; set; }
 
         [JsonProperty("id")]
         public Guid Id { get => MilestoneId; set => MilestoneId = value; }

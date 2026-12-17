@@ -3,6 +3,7 @@ using System.Runtime.Serialization;
 using AccSaber.Models.Base;
 using AccSaber.Models.CacheModels;
 using AccSaber.Utils;
+using AccSaber.Utils.JsonConverters;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
 
@@ -23,8 +24,8 @@ namespace AccSaber.Models
         [JsonProperty("songName")]
         public string SongName { get; set; } = null!;
 
-        [JsonProperty("difficulty")]
-        public ReloadedDifficulty ReloadedDifficulty { get; set; }
+        [JsonProperty("difficulty"), JsonConverter(typeof(EnumJsonConverter<ReloadedDifficulty>))]
+        public ReloadedDifficulty? ReloadedDifficulty { get; set; }
 
         [JsonProperty("characteristic")]
         public string Characteristic { get; set; } = string.Empty;

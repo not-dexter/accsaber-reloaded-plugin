@@ -4,6 +4,7 @@ using System.Linq;
 using System.Runtime.Serialization;
 using AccSaber.Models.Base;
 using AccSaber.Utils;
+using AccSaber.Utils.JsonConverters;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -56,8 +57,8 @@ namespace AccSaber.Models
     [UsedImplicitly]
     internal class AccSaberQuerySelect : IModel
     {
-        [JsonProperty("function")]
-        public FunctionType Function { get; set; }
+        [JsonProperty("function"), JsonConverter(typeof(EnumJsonConverter<FunctionType>))]
+        public FunctionType? Function { get; set; }
 
         [JsonProperty("column")]
         public string Column { get; set; } = null!;
@@ -65,7 +66,7 @@ namespace AccSaber.Models
         [JsonProperty("operator")]
         public string? Operator { get; set; }
 
-        public IEnumerable<IComparable> Select<T>(IEnumerable<T> items, float targetValue = default) where T : notnull => Function.Execute(Column, items, targetValue);
+        public IEnumerable<IComparable> Select<T>(IEnumerable<T> items, float targetValue = default) where T : notnull => Function?.Execute(Column, items, targetValue) ?? [];
 
     }
 

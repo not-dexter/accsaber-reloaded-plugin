@@ -778,12 +778,15 @@ namespace AccSaber.API
 
                 foreach (AccSaberRelation token in response.Content)
                 {
-                    RelationType rt = token.Relation;
+                    RelationType? rt = token.Relation;
                     string userId = token.TargetPlayerId;
                     Guid relationId = token.Id;
 
-                    outp[rt].userIds.Add(userId);
-                    outp[rt].relations.Add(userId, relationId);
+                    if (rt is null)
+                        continue;
+
+                    outp[rt.Value].userIds.Add(userId);
+                    outp[rt.Value].relations.Add(userId, relationId);
                 }
             }
             while (callsLeft-- > 0);
