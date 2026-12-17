@@ -900,7 +900,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         {
             MapStarted = false;
 
-            if (_currentCampaign is not null)
+            if (_currentCampaign is not null && results.levelEndStateType == LevelCompletionResults.LevelEndStateType.Cleared)
             {
                 _ = UpdateTabs();
 
@@ -1502,6 +1502,9 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
         private async void OnPlayerScoreSubmit(AccSaberScoreResults results)
         {
+            if (results.Score.UncompletedMap ?? true)
+                return;
+
             if (CurrentMap is not null && _currentCampaign is not null && _currentCampaign.Difficulties is not null)
             {
                 List<AccSaberCampaignMap> otherMaps = [.. GetAllMapsOfDiffId(results.Score.MapDifficultyId).Where(map => map.Id != CurrentMap.Id)];

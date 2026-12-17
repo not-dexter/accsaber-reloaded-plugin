@@ -282,7 +282,7 @@ namespace AccSaber.ScoreTracking
 
             NoteData currentNote = scoringElement.noteData;
 
-            // score.NoteInfo.Add(new(scoringElement));
+            score.NoteInfo.Add(new(scoringElement));
 
             if (currentNote.gameplayType == NoteData.GameplayType.Bomb)
                 return;
@@ -371,6 +371,7 @@ namespace AccSaber.ScoreTracking
             {
                 LevelCompletionResults.LevelEndAction.Restart => AccSaberScore.EndType.Restart,
                 LevelCompletionResults.LevelEndAction.Quit => AccSaberScore.EndType.Quit,
+                LevelCompletionResults.LevelEndAction.None when results.levelEndStateType == LevelCompletionResults.LevelEndStateType.Failed => AccSaberScore.EndType.Failed,
                 _ => AccSaberScore.EndType.Completed
             };
 
@@ -459,14 +460,14 @@ namespace AccSaber.ScoreTracking
 
                 bool mapIncomplete = score.UncompletedMap!.Value;
 
-                if ((!config.SubmitOnIncompletePlay || campaignVC!.CampaignSubmission) && mapIncomplete)
+                if ((!config.SubmitOnIncompletePlay || campaignVC.CampaignSubmission) && mapIncomplete)
                 {
                     Plugin.Log.Info("No score submit: Incomplete score submission has been disabled.");
-                    campaignVC!.CampaignSubmission = false;
+                    campaignVC.CampaignSubmission = false;
                     return;
                 }
 
-                campaignVC!.CampaignSubmission = false;
+                campaignVC.CampaignSubmission = false;
 
                 if (totalNotes < minNotesInMap || notes > totalNotes)
                 {
@@ -483,6 +484,8 @@ namespace AccSaber.ScoreTracking
                 if (completion < completionPercent)
                 {
                     score.UncompletedMap = true;
+                    if (!config.SubmitOnIncompletePlay || campaignVC.CampaignSubmission)
+                        return;
                 }
 
                 if (gamemode is null || !AllowedModes.Contains(gamemode))

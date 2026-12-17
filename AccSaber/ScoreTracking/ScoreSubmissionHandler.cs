@@ -21,8 +21,6 @@ namespace AccSaber.ScoreTracking
             TimeSpan.FromMilliseconds(500);
 
 #if TEST_SUBMISSION
-        // Fake values for faster testing.
-        private static readonly Throttler SubmitThrottler = new(1, 8);
         private static readonly TimeSpan LoopDelayThreshold =
             TimeSpan.FromMinutes(0.1);
 
@@ -31,7 +29,6 @@ namespace AccSaber.ScoreTracking
 
         private Task testSubmissionTask = Task.CompletedTask;
 #else
-        private static readonly Throttler SubmitThrottler = new(1, 60);
         private static readonly TimeSpan LoopDelayThreshold =
             TimeSpan.FromMinutes(5);
 #endif
@@ -339,7 +336,7 @@ namespace AccSaber.ScoreTracking
                 loopCancelToken?.Token ?? CancellationToken.None;
 
             TimeSpan wait =
-                SubmitThrottler.EstimatedWaitTime(extraVirtualScores: 1);
+                AccsaberAPI.Throttler.EstimatedWaitTime(extraVirtualScores: 1);
 
 #if TEST_SUBMISSION
             Plugin.Log.Info($"Current wait: {wait}");
@@ -396,7 +393,7 @@ namespace AccSaber.ScoreTracking
 #else
                 (bool success, HttpContent? _) = await api.CallAPI(
                         request,
-                        SubmitThrottler,
+                        AccsaberAPI.Throttler,
                         maxRetries: 1,
                         ct: ct)
                     .ConfigureAwait(false);
@@ -467,7 +464,7 @@ namespace AccSaber.ScoreTracking
 
             Plugin.Log.Info(
                 $"Current wait time to submit: " +
-                $"{SubmitThrottler.EstimatedWaitTime()}");
+                $"{AccsaberAPI.Throttler.EstimatedWaitTime()}");
 
             // Only process the scores that were present at the beginning of this
             // batch. A score requeued during this pass must wait until the next

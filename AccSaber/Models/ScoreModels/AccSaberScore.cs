@@ -72,7 +72,7 @@ namespace AccSaber.Models.ScoreModels
 
         public enum EndType
         {
-            Completed, Restart, Quit
+            Completed, Restart, Quit, Failed
         }
 
     }
