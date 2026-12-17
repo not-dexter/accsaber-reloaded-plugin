@@ -64,6 +64,9 @@ namespace AccSaber.Models.ScoreModels
         [JsonProperty("noteInfo")]
         public List<AccSaberNoteInfo> NoteInfo { get; set; } = [];
 
+        [JsonProperty("wallInfo")]
+        public List<AccSaberWallHit> WallInfo { get; set; } = [];
+
         [JsonIgnore]
         public int Mistakes => Misses + BadCuts + BombHits + WallHits;
 

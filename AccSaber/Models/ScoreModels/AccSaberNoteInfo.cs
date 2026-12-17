@@ -47,7 +47,7 @@ namespace AccSaber.Models.ScoreModels
                 NoteCutDirection.UpRight => Direction.UpRight,
                 NoteCutDirection.Right => Direction.Right,
                 NoteCutDirection.DownRight => Direction.DownRight,
-                NoteCutDirection.Any => Direction.Any,
+                NoteCutDirection.Any or NoteCutDirection.None => Direction.Any,
                 _ => throw new ArgumentException("Invalid note cut direction")
             };
         }

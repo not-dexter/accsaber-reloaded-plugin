@@ -24,6 +24,7 @@ namespace AccSaber.ScoreTracking
         [Inject] private readonly BeatmapObjectManager bomb = null!;
         [Inject] private readonly PlayerHeadAndObstacleInteraction wall = null!;
         [Inject] private readonly PauseController pause = null!;
+        [Inject] private readonly AudioTimeSyncController audio = null!;
         [Inject] private readonly ScoreSubmissionHandler submission = null!;
 
         [Inject] private readonly SerializationHandler serialHandler = null!;
@@ -282,9 +283,12 @@ namespace AccSaber.ScoreTracking
 
             NoteData currentNote = scoringElement.noteData;
 
-            score.NoteInfo.Add(new(scoringElement));
+            bool isBomb = currentNote.gameplayType == NoteData.GameplayType.Bomb;
 
-            if (currentNote.gameplayType == NoteData.GameplayType.Bomb)
+            if (!isBomb || scoringElement is BadCutScoringElement)
+                score.NoteInfo.Add(new(scoringElement));
+
+            if (isBomb)
                 return;
 
             if (currentNote.gameplayType == NoteData.GameplayType.BurstSliderElement)
@@ -347,6 +351,7 @@ namespace AccSaber.ScoreTracking
 
             ResetCombo();
             score.WallHits++;
+            score.WallInfo.Add(new(oc.obstacleData, audio.songTime));
 
             OnMistake?.Invoke();
         }
