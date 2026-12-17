@@ -21,10 +21,10 @@ namespace AccSaber.Models.ScoreModels
 
         public AccSaberWallHit(ObstacleData wall, float songTime)
         {
-            Beat = wall.beat;
 #if NEW_VERSION
-            if (wall.duration > 0f)
-                Beat += (songTime - wall.time) / wall.duration * (wall.endBeat - wall.beat);
+            Beat = wall.endBeat;
+#else
+            Beat = wall.time;
 #endif
             PosX = wall.lineIndex;
             PosY = (int)wall.lineLayer;

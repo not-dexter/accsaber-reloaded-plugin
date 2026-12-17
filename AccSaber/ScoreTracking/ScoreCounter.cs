@@ -283,13 +283,12 @@ namespace AccSaber.ScoreTracking
 
             NoteData currentNote = scoringElement.noteData;
 
-            bool isBomb = currentNote.gameplayType == NoteData.GameplayType.Bomb;
-
-            if (!isBomb || scoringElement is BadCutScoringElement)
-                score.NoteInfo.Add(new(scoringElement));
-
-            if (isBomb)
+            if (currentNote.gameplayType == NoteData.GameplayType.Bomb)
                 return;
+
+#if !DEBUG
+            score.NoteInfo.Add(new(scoringElement));
+#endif
 
             if (currentNote.gameplayType == NoteData.GameplayType.BurstSliderElement)
                 return; // do not count burst slider elements as notes, they are not counted in the total notes either.
@@ -337,6 +336,10 @@ namespace AccSaber.ScoreTracking
         {
             if (disposing || nc.noteData.gameplayType != NoteData.GameplayType.Bomb || AtEndsOfMap)
                 return;
+
+#if !DEBUG
+            score.NoteInfo.Add(new(nc));
+#endif
 
             ResetCombo();
             score.BombHits++;
@@ -484,7 +487,9 @@ namespace AccSaber.ScoreTracking
 
                 Plugin.Log.Debug($"{notes} / {totalNotes} note(s) handled. Player completed {completion * 100f:N2}% of the map.");
 
+#if DEBUG
                 Plugin.Log.Debug(JsonConvert.SerializeObject(score));
+#endif
 
                 if (completion < completionPercent)
                 {

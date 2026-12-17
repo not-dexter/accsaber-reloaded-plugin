@@ -47,7 +47,8 @@ namespace AccSaber.Models.ScoreModels
                 NoteCutDirection.UpRight => Direction.UpRight,
                 NoteCutDirection.Right => Direction.Right,
                 NoteCutDirection.DownRight => Direction.DownRight,
-                NoteCutDirection.Any or NoteCutDirection.None => Direction.Any,
+                NoteCutDirection.Any => Direction.Any,
+                NoteCutDirection.None => Direction.None,
                 _ => throw new ArgumentException("Invalid note cut direction")
             };
         }
@@ -140,6 +141,21 @@ namespace AccSaber.Models.ScoreModels
 #endif
         }
 
+        public AccSaberNoteInfo(NoteController nc)
+        {
+            NoteData data = nc.noteData;
+
+            Score = 0u;
+            MaxScore = 0u;
+            CutInfo = new();
+            Beat = data.beat;
+            ScoreType = HitType.Bomb;
+            Hand = data.colorType == ColorType.ColorA ? HandType.Left : HandType.Right;
+            PosX = (Column)data.lineIndex;
+            PosY = FromNoteLineLayer(data.noteLineLayer);
+            DirectionNum = FromNoteCutDirection(data.cutDirection);
+        }
+
         public enum HitType
         {
             Normal, Miss, BadCut, Bomb
@@ -162,7 +178,7 @@ namespace AccSaber.Models.ScoreModels
 
         public enum Direction
         {
-            Any, Down, DownLeft, Left, UpLeft, Up, UpRight, Right, DownRight
+            Any, Down, DownLeft, Left, UpLeft, Up, UpRight, Right, DownRight, None
         }
     }
 }
