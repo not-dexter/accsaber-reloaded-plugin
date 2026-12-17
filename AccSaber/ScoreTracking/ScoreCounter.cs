@@ -282,7 +282,7 @@ namespace AccSaber.ScoreTracking
 
             NoteData currentNote = scoringElement.noteData;
 
-            score.NoteInfo.Add(new(scoringElement));
+            // score.NoteInfo.Add(new(scoringElement));
 
             if (currentNote.gameplayType == NoteData.GameplayType.Bomb)
                 return;
@@ -366,6 +366,13 @@ namespace AccSaber.ScoreTracking
             score.UncompletedMap = results.levelEndAction != LevelCompletionResults.LevelEndAction.None || results.levelEndStateType != LevelCompletionResults.LevelEndStateType.Cleared;
 
             gamemode = data.gameMode;
+
+            score.End = results.levelEndAction switch
+            {
+                LevelCompletionResults.LevelEndAction.Restart => AccSaberScore.EndType.Restart,
+                LevelCompletionResults.LevelEndAction.Quit => AccSaberScore.EndType.Quit,
+                _ => AccSaberScore.EndType.Completed
+            };
 
             bool shouldSubmit;
 
@@ -475,8 +482,7 @@ namespace AccSaber.ScoreTracking
 
                 if (completion < completionPercent)
                 {
-                    Plugin.Log.Debug($"No score submit, completion did not reach the threshold of {completionPercent * 100f:N2}%.");
-                    return;
+                    score.UncompletedMap = true;
                 }
 
                 if (gamemode is null || !AllowedModes.Contains(gamemode))

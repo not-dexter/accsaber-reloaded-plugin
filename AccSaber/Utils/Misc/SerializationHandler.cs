@@ -283,11 +283,21 @@ namespace AccSaber.Utils.Misc
 
                 int categoryIndex;
 
+                if (score.Category is null && score.PersonalRank >= 0)
+                    continue;
+
                 if (score.PersonalRank < 0)
                 {
                     AccSaberBasicDifficulty diff = cachedDifficulties[score.DifficultyId];
 
-                    categoryIndex = (int)diff.Category!.Value;
+                    if (diff.Category is null)
+                    {
+                        if (score.Category is not null)
+                            diff.Category = score.Category;
+                        else continue;
+                    }
+
+                    categoryIndex = (int)diff.Category.Value;
                     score.PersonalRank = playerCategoryScores[categoryIndex].Count;
 
                     score.SetValues(diff, calc);

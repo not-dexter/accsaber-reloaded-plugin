@@ -58,6 +58,9 @@ namespace AccSaber.Models.ScoreModels
         [JsonProperty("partial")]
         public bool? UncompletedMap { get; set; } = null;
 
+        [JsonProperty("endType")]
+        public EndType End { get; set; }
+
         [JsonProperty("noteInfo")]
         public List<AccSaberNoteInfo> NoteInfo { get; set; } = [];
 
@@ -66,5 +69,11 @@ namespace AccSaber.Models.ScoreModels
 
         [JsonIgnore]
         public bool BeatPreviousScore { get; set; } = false;
+
+        public enum EndType
+        {
+            Completed, Restart, Quit
+        }
+
     }
 }
