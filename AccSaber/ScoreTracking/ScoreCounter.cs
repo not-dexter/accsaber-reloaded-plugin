@@ -282,10 +282,10 @@ namespace AccSaber.ScoreTracking
 
             NoteData currentNote = scoringElement.noteData;
 
+            score.NoteInfo.Add(new(scoringElement));
+
             if (currentNote.gameplayType == NoteData.GameplayType.Bomb)
                 return;
-
-            // score.NoteInfo.Add(new(scoringElement)); // TODO: Re-enable this once I have confirmed it works with submissions.
 
             if (currentNote.gameplayType == NoteData.GameplayType.BurstSliderElement)
                 return; // do not count burst slider elements as notes, they are not counted in the total notes either.

@@ -24,19 +24,28 @@ namespace AccSaber.Models
         public string Description { get; set; } = null!;
 
         [JsonProperty("type")]
-        public MissionType Type { get; set; }
+        public string TypeStr { get; set; } = string.Empty;
+
+        [JsonIgnore]
+        public MissionType? Type { get; set; }
 
         [JsonProperty("pool")]
         public string Pool { get; set; } = null!; // Daily, Weekly, Event
 
         [JsonProperty("status")]
-        public MissionStatus Status { get; set; }
+        public string StatusStr { get; set; } = string.Empty;
+
+        [JsonIgnore]
+        public MissionStatus? Status { get; set; }
 
         [JsonIgnore]
         public bool Completed => Status == MissionStatus.completed;
 
         [JsonProperty("band")]
-        public MissionBand Band { get; set; }
+        public string BandStr { get; set; } = string.Empty;
+
+        [JsonIgnore]
+        public MissionBand? Band { get; set; }
 
         [JsonProperty("categoryId")]
         public Guid? CategoryId { get; set; }
@@ -105,12 +114,15 @@ namespace AccSaber.Models
         public DateTime CompletedAt { get; set; }
 
         [JsonIgnore]
-        public MissionPool MissionPool { get; set; }
+        public MissionPool? MissionPool { get; set; }
 
         [OnDeserialized]
         private void OnDeserialized(StreamingContext context)
         {
-            MissionPool = Enum.TryParse(Pool, true, out MissionPool pool) ? pool : MissionPool.Daily;
+            MissionPool = Enum.TryParse(Pool, true, out MissionPool pool) ? pool : null;
+            Type = Enum.TryParse(TypeStr, true, out MissionType type) ? type : null;
+            Band = Enum.TryParse(BandStr, out MissionBand band) ? band : null;
+            Status = Enum.TryParse(StatusStr, out MissionStatus status) ? status : null;
             Category = EnumUtils.ReloadedCategoryIdToCategory(CategoryId);
         }
     }
@@ -159,7 +171,10 @@ namespace AccSaber.Models
         public string CategoryId { get; set; } = null!;
 
         [JsonProperty("categoryCode")]
-        public ReloadedAPCategory CategoryCode { get; set; }
+        public string CategoryCodeStr { get; set; } = string.Empty;
+
+        [JsonIgnore]
+        public ReloadedAPCategory? CategoryCode { get; set; }
 
         [JsonProperty("targetMapDifficultyId")]
         public string TargetMapDifficultyId { get; set; } = null!;
@@ -169,6 +184,10 @@ namespace AccSaber.Models
 
         [JsonProperty("itemAwardedId")]
         public string ItemAwardedId { get; set; } = null!;
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context) =>
+            CategoryCode = Enum.TryParse(CategoryCodeStr, out ReloadedAPCategory category) ? category : null;
     }
 
 }

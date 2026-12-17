@@ -1,4 +1,5 @@
-﻿using AccSaber.Models.Base;
+using System;
+using AccSaber.Models.Base;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
 
@@ -15,6 +16,15 @@ namespace AccSaber.Models.ScoreModels
 
         [JsonProperty("beat")]
         public float Beat { get; set; }
+
+        [JsonProperty("cutInfo")]
+        public AccSaberNoteCutInfo CutInfo { get; set; }
+
+        [JsonProperty("scoreType")]
+        public HitType ScoreType { get; set; }
+
+        [JsonProperty("hand")]
+        public HandType Hand { get; set; }
 
         [JsonProperty("posX")]
         public Column PosX { get; set; }
@@ -37,7 +47,7 @@ namespace AccSaber.Models.ScoreModels
                 NoteCutDirection.UpRight => Direction.UpRight,
                 NoteCutDirection.Right => Direction.Right,
                 NoteCutDirection.DownRight => Direction.DownRight,
-                _ => throw new System.ArgumentException("Invalid note cut direction")
+                _ => throw new ArgumentException("Invalid note cut direction")
             };
         }
 
@@ -48,65 +58,110 @@ namespace AccSaber.Models.ScoreModels
                 NoteLineLayer.Base => Row.Bottom,
                 NoteLineLayer.Upper => Row.Middle,
                 NoteLineLayer.Top => Row.Top,
-                _ => throw new System.ArgumentException("Invalid note line layer")
+                _ => throw new ArgumentException("Invalid note line layer")
             };
         }
 
-        public AccSaberNoteInfo(uint score = 0, uint maxScore = 0, float beat = 0f, Column posX = Column.FarLeft, Row posY = Row.Bottom, Direction direction = Direction.Down)
+        private static HitType GetScoreType(ScoringElement scoring)
         {
-            Score = score;
-            MaxScore = maxScore;
+            if (scoring is GoodCutScoringElement)
+                return HitType.Normal;
+
+            if (scoring is MissScoringElement)
+                return HitType.Miss;
+
+            if (scoring is BadCutScoringElement)
+                return scoring.noteData.gameplayType == NoteData.GameplayType.Bomb ? HitType.Bomb : HitType.BadCut;
+
+            throw new ArgumentException("Invalid scoring element");
+        }
+
+        public AccSaberNoteInfo(AccSaberNoteCutInfo? cutInfo = null, float beat = 0f, HitType scoreType = HitType.Normal, HandType hand = HandType.Left, Column posX = Column.FarLeft, Row posY = Row.Bottom, Direction direction = Direction.Down)
+        {
+            cutInfo ??= new();
+
+            Score = cutInfo.TotalValue;
+            MaxScore = cutInfo.MaxValue;
+            CutInfo = cutInfo;
             Beat = beat;
+            ScoreType = scoreType;
+            Hand = hand;
             PosX = posX;
             PosY = posY;
             DirectionNum = direction;
         }
 
-        public AccSaberNoteInfo(uint score = 0, uint maxScore = 0, float beat = 0f, byte posX = 0, byte posY = 0, byte direction = 0)
+        public AccSaberNoteInfo(AccSaberNoteCutInfo? cutInfo = null, float beat = 0f, byte scoreType = 0, byte hand = 0, byte posX = 0, byte posY = 0, byte direction = 0)
         {
-            if (posX > 3)
-                throw new System.ArgumentException("PosX is out of bounds, must be in the range [0, 3]");
-            if (posY > 2)
-                throw new System.ArgumentException("PosY is out of bounds, must be in the range [0, 2]");
-            if (direction > 7)
-                throw new System.ArgumentException("Direction is out of bounds, must be in the range [0, 7]");
+            cutInfo ??= new();
 
-            Score = score;
-            MaxScore = maxScore;
+            if (scoreType > 3)
+                throw new ArgumentException("ScoreType is out of bounds, must be in the range [0, 3]");
+            if (hand > 1)
+                throw new ArgumentException("Hand is out of bounds, must be in the range [0, 1]");
+            if (posX > 3)
+                throw new ArgumentException("PosX is out of bounds, must be in the range [0, 3]");
+            if (posY > 2)
+                throw new ArgumentException("PosY is out of bounds, must be in the range [0, 2]");
+            if (direction > 7)
+                throw new ArgumentException("Direction is out of bounds, must be in the range [0, 7]");
+
+            Score = cutInfo.TotalValue;
+            MaxScore = cutInfo.MaxValue;
+            CutInfo = cutInfo;
             Beat = beat;
-            PosX = (Column)(posX + 1);
-            PosY = (Row)(posY + 1);
-            DirectionNum = (Direction)(direction + 1);
+            ScoreType = (HitType)scoreType;
+            Hand = (HandType)hand;
+            PosX = (Column)posX;
+            PosY = (Row)posY;
+            DirectionNum = (Direction)direction;
         }
 
         public AccSaberNoteInfo(ScoringElement scoring)
         {
             if (scoring.cutScore < 0 || scoring.maxPossibleCutScore < 0)
-                throw new System.ArgumentException("Scores must be non-negative");
+                throw new ArgumentException("Scores must be non-negative");
 
             NoteData data = scoring.noteData;
 
             Score = (uint)scoring.cutScore;
             MaxScore = (uint)scoring.maxPossibleCutScore;
+            CutInfo = new(scoring);
             Beat = data.beat;
+            ScoreType = GetScoreType(scoring);
+            Hand = data.colorType == ColorType.ColorA ? HandType.Left : HandType.Right;
             PosX = (Column)(data.lineIndex + 1);
             PosY = FromNoteLineLayer(data.noteLineLayer);
             DirectionNum = FromNoteCutDirection(data.cutDirection);
+
+#if DEBUG
+            Plugin.Log.Info(JsonConvert.SerializeObject(this));
+#endif
+        }
+
+        public enum HitType
+        {
+            Normal, Miss, BadCut, Bomb
+        }
+
+        public enum HandType
+        {
+            Left, Right
         }
 
         public enum Column
         {
-            FarLeft = 1, Left, Right, FarRight
+            FarLeft, Left, Right, FarRight
         }
 
         public enum Row
         {
-            Bottom = 1, Middle, Top
+            Bottom, Middle, Top
         }
 
         public enum Direction
         {
-            Down = 1, DownLeft, Left, UpLeft, Up, UpRight, Right, DownRight
+            Down, DownLeft, Left, UpLeft, Up, UpRight, Right, DownRight
         }
     }
 }

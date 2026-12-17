@@ -28,8 +28,6 @@ namespace AccSaber
 
         internal static DiContainer CounterGameContainer = null!;
 
-        internal static DiContainer Container { private get; set; } = null!;
-
         internal static IPALogger Log = null!;
         internal static Harmony harmony = null!;
 
