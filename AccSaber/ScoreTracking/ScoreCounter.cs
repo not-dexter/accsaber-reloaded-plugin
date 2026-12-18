@@ -9,7 +9,6 @@ using AccSaber.Patches;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
 using AccSaber.Utils.Misc.Interfaces;
-using Newtonsoft.Json;
 using UnityEngine;
 using Zenject;
 
@@ -383,6 +382,8 @@ namespace AccSaber.ScoreTracking
                 _ => AccSaberScore.EndType.Completed
             };
 
+            score.FinishedTime = (uint)Math.Round(results.endSongTime);
+
             bool shouldSubmit;
 
             lock (submitLock)
@@ -488,7 +489,7 @@ namespace AccSaber.ScoreTracking
                 Plugin.Log.Debug($"{notes} / {totalNotes} note(s) handled. Player completed {completion * 100f:N2}% of the map.");
 
 #if DEBUG
-                Plugin.Log.Debug(JsonConvert.SerializeObject(score));
+                Plugin.Log.Debug(Newtonsoft.Json.JsonConvert.SerializeObject(score));
 #endif
 
                 if (completion < completionPercent)

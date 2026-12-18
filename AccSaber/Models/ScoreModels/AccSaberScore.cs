@@ -58,6 +58,9 @@ namespace AccSaber.Models.ScoreModels
         [JsonProperty("partial")]
         public bool? UncompletedMap { get; set; } = null;
 
+        [JsonProperty("finishedTime")]
+        public uint FinishedTime { get; set; }
+
         [JsonProperty("endType")]
         public EndType End { get; set; }
 
