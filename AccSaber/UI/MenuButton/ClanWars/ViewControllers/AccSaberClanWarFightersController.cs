@@ -12,12 +12,21 @@ using BeatSaberMarkupLanguage.Attributes;
 using BeatSaberMarkupLanguage.Components;
 using Zenject;
 
+#if !DEBUG
+using AccSaber.Managers;
+using AccSaber.Models.PlayerModels;
+#endif
+
 namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
 {
     [ViewDefinition(ResourcePaths.CLAN_WARS_FIGHTER_VIEW)]
     [HotReload(RelativePathToLayout = @"..\Views\AccSaberClanWarFightersView.bsml")]
     internal class AccSaberClanWarFightersController : BSMLSafeAutomaticViewController
     {
+#if !DEBUG
+        [Inject] private readonly AccSaberStore store = null!;
+#endif
+
         [Inject] private readonly APIHandler api = null!;
 
         private readonly AsyncLock setWarDataLock = new();

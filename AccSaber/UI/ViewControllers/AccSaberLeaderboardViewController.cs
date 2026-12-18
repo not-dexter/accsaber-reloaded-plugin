@@ -1030,7 +1030,13 @@ namespace AccSaber.UI.ViewControllers
 
                     case LeaderboardDisplayType.Enemies:
                         AccSaberPlayer player = await store.GetCurrentUserAsync();
-                        Guid clanId = clanWarsController.PlayerClan;
+                        Guid? clanId = clanWarsController.PlayerClan;
+
+                        if (clanId is null)
+                        {
+                            Plugin.Log.Warn("Player is not in a clan. Cannot load enemies leaderboard.");
+                            break;
+                        }
 
                         AccSaberClanWar? war = clanWarsController.WarCacher.FirstOrDefault().Value?.War;
                         if (war is null)
@@ -1039,7 +1045,7 @@ namespace AccSaber.UI.ViewControllers
                             break;
                         }
 
-                        bool isPlayerClanAttacking = war.AttackingClanData.ClanIds.Contains(clanId);
+                        bool isPlayerClanAttacking = war.AttackingClanData.ClanIds.Contains(clanId.Value);
                         IEnumerable<Guid> otherClanIds = isPlayerClanAttacking ? war.DefendingClanData.ClanIds : war.AttackingClanData.ClanIds;
                         HashSet<string> enemyIds = [player.PlayerId];
 

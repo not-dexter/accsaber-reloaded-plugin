@@ -510,8 +510,11 @@ namespace AccSaber.Utils.Misc
 
         private async Task<bool> ValidateMapCache(AccSaberSerializedCache cache)
         {
-            if (cache is AccSaberSerializedCache<AccSaberBasicMap> mapCache && mapCache.Content.Aggregate(0, (total, map) => map.Difficulties.Count(diff => diff.RankedAt == default)) > cache.MaxLength / 2)
-                return false;
+            if (cache is AccSaberSerializedCache<AccSaberBasicMap> mapCache)
+            {
+                if (cache.MaxLength != mapCache.Content.Count || mapCache.Content.Aggregate(0, (total, map) => map.Difficulties.Count(diff => diff.RankedAt == default)) > cache.MaxLength / 2)
+                    return false;
+            }
 
             int mapCount = cache.MaxLength;
 

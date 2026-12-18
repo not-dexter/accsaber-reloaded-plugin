@@ -26,7 +26,7 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
     internal class AccSaberClanWarsController : BSMLSafeAutomaticViewController, IInitializable
     {
         public ObjectCacher<Guid, AccSaberClanWarDetails> WarCacher { get; } = new();
-        public Guid PlayerClan { get; private set; }
+        public Guid? PlayerClan { get; private set; }
 
         private readonly AsyncLock loadWarsLock = new();
         private readonly AsyncLock buttonLock = new();
@@ -204,7 +204,13 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
 
             PlayerClan = activeWar.Content.First().AttackingClanData.LeadClan.Id;
 #else
-            PlayerClan = player.Clan.Id;
+            PlayerClan = player.Clan?.Id;
+
+            if (PlayerClan is null)
+            {
+                Plugin.Log.Warn("Player is not in a clan.");
+                return;
+            }
 #endif
 
             AccSaberPagedContent<AccSaberClanWar>? wars = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberClanWar>>(

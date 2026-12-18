@@ -24,6 +24,8 @@ namespace AccSaber.UI
         protected override ViewController panelViewController => _accSaberPanelViewController;
         protected override ViewController leaderboardViewController => _accSaberLeaderboardViewController;
 
+        protected override string leaderboardId { get; } = "AccSaber.Leaderboard";
+
         public void Initialize() => _customLeaderboardManager.Register(this);
 
         public void Dispose() => _customLeaderboardManager.Unregister(this);
