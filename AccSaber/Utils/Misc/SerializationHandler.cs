@@ -433,8 +433,11 @@ namespace AccSaber.Utils.Misc
 
         public void SetMapWithHash(string hash, AccSaberBasicMap map) => cachedMaps?[hash] = map;
 
-        internal void OnPlayerScoreUpdated(AccSaberLeaderboardEntry entry)
+        internal async void OnPlayerScoreUpdated(AccSaberLeaderboardEntry entry)
         {
+            if (!InitTask.IsCompleted)
+                await InitTask;
+
             InvalidateMissionCache();
             InvalidateEventsCache();
 

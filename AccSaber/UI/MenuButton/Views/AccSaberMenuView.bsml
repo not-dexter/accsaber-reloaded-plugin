@@ -108,7 +108,7 @@
 	</vertical>
 
 	<button text='Campaigns' align='Right' anchor-pos-x='125' on-click='show-campaign'/>
-  <button text='Clan Wars' align='Right' anchor-pos-x='100' on-click='show-clan-wars'/>
+  <button text='Clan Wars' align='Right' anchor-pos-x='100' on-click='show-clan-wars' active='false'/>
 	<button text='View Playlists' align='Left' anchor-pos-x='38' on-click='show-playlist-modal'/>
 	<tab-selector tab-tag='menu-tabs' select-cell='menu-tab-selected' anchor-pos-y='-11'/>
 	<tab-selector tab-tag='rankings-tabs' select-cell='rankings-tab-selected' anchor-pos-y='-18' active='~is-rankings-tab'/>
