@@ -89,12 +89,12 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
             WarCells.OnAdd += () =>
             {
                 NotifyPropertyChanged(nameof(WarCells));
-                _mainThreadDispatcher.EnqueueAction(WarList.TableView.ReloadData);
+                _mainThreadDispatcher.EnqueueAction(WarList.TableView().ReloadData);
             };
             MapCells.OnAdd += () =>
             {
                 NotifyPropertyChanged(nameof(MapCells));
-                _mainThreadDispatcher.EnqueueAction(MapList.TableView.ReloadData);
+                _mainThreadDispatcher.EnqueueAction(MapList.TableView().ReloadData);
             };
         }
 

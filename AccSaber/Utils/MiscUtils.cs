@@ -311,7 +311,7 @@ namespace AccSaber.Utils
 #else
             CustomPreviewBeatmapLevel? level = SongCore.Loader.GetLevelByHash(hash);
 
-            if (level is not null) 
+            if (level is not null)
             {
                 Task<Sprite> task = level.GetCoverImageAsync(ct);
 
@@ -358,7 +358,7 @@ namespace AccSaber.Utils
             if (ImageCache.TryGetCachedItem(url, out Texture2D? val))
             {
                 if (!ct.IsCancellationRequested && image is not null && image.gameObject.activeInHierarchy)
-                    image.sprite = Sprite.Create(val, new(0, 0, val!.width, val.height), new Vector2(0.5f, 0.5f), val.width);
+                    image.sprite = Sprite.Create(val, new(0, 0, val.width, val.height), new Vector2(0.5f, 0.5f), val.width);
 
                 yield break;
             }
@@ -445,7 +445,7 @@ namespace AccSaber.Utils
             try
             {
                 if (ImageCache.TryGetCachedItem(url, out Texture2D? val))
-                    return Sprite.Create(val, new(0, 0, val!.width, val.height), new Vector2(0.5f, 0.5f), val.width);
+                    return Sprite.Create(val, new(0, 0, val.width, val.height), new Vector2(0.5f, 0.5f), val.width);
 
                 Sprite? outp = null;
 

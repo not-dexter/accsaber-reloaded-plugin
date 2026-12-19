@@ -6,7 +6,6 @@ using HMUI;
 using Zenject;
 
 #if !NEW_VERSION
-using BeatSaberMarkupLanguage;
 #endif
 
 namespace AccSaber.UI.MenuButton.Campaigns
@@ -77,6 +76,7 @@ namespace AccSaber.UI.MenuButton.Campaigns
             SetRightScreenViewController(_leaderboardController, ViewController.AnimationType.In);
             _leaderboardController.SetData(beatmapkey);
         }
+
 #endif
         public void HideLeaderboard(bool instant = false) => SetRightScreenViewController(null, instant ? ViewController.AnimationType.None : ViewController.AnimationType.Out);
 

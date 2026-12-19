@@ -81,10 +81,23 @@ namespace System.Diagnostics.CodeAnalysis
             Members = members;
         }
     }
+
+#if !NEW_VERSION
+    [AttributeUsage(AttributeTargets.Parameter, Inherited = false)]
+    internal sealed class NotNullWhenAttribute : Attribute
+    {
+        public NotNullWhenAttribute(bool returnValue)
+        {
+            ReturnValue = returnValue;
+        }
+
+        public bool ReturnValue { get; }
+    }
+#endif
 }
 
 #if !NEW_VERSION
-namespace System 
+namespace System
 {
     public readonly struct Index : IEquatable<Index>
     {
@@ -105,7 +118,10 @@ namespace System
         public static Index Start => new(0);
         public static Index End => new(~0);
 
-        public static implicit operator Index(int value) => new(value);
+        public static implicit operator Index(int value)
+        {
+            return new(value);
+        }
 
         public static Index FromStart(int value)
         {
@@ -133,8 +149,11 @@ namespace System
         }
 
         public bool Equals(Index other) => _value == other._value;
+
         public override bool Equals(object? obj) => obj is Index other && Equals(other);
+
         public override int GetHashCode() => _value;
+
         public override string ToString() => IsFromEnd ? "^" + Value.ToString() : Value.ToString();
     }
 
@@ -152,6 +171,7 @@ namespace System
         public static Range All => new(Index.Start, Index.End);
 
         public static Range StartAt(Index start) => new(start, Index.End);
+
         public static Range EndAt(Index end) => new(Index.Start, end);
 
         public (int Offset, int Length) GetOffsetAndLength(int length)
@@ -166,6 +186,7 @@ namespace System
         }
 
         public bool Equals(Range other) => Start.Equals(other.Start) && End.Equals(other.End);
+
         public override bool Equals(object? obj) => obj is Range other && Equals(other);
 
         public override int GetHashCode()
@@ -180,6 +201,7 @@ namespace System
         public override string ToString() => Start.ToString() + ".." + End.ToString();
     }
 }
+
 #endif
 namespace System.Numerics
 {

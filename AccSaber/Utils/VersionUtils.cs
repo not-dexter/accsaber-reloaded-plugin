@@ -108,20 +108,34 @@ namespace AccSaber.Utils
 
         #endregion
         public static async Task<Sprite> LoadSpriteAsync(string path) => Utilities.LoadSpriteRaw(Utilities.GetResource(Assembly.GetExecutingAssembly(), path));
+
         public static async Task<Sprite> LoadSpriteAsync(byte[] data, float PixelsPerUnit = 100) => Utilities.LoadSpriteRaw(data, PixelsPerUnit);
+
         public static async Task<Texture2D> LoadImageAsync(byte[] data) => Utilities.LoadTextureRaw(data);
+
         public static ref List<object> Data(this CustomCellListTableData ccltd) => ref ccltd.data;
+
         public static ref TableView TableView(this CustomCellListTableData ccltd) => ref ccltd.tableView;
+
         public static ref ScrollView ScrollView(this ScrollViewContent svc) => ref svc.scrollView;
+
         public static ref Image Background(this Backgroundable bg) => ref bg.background;
+
         public static ref Image Image(this ButtonIconImage bii) => ref bii.image;
+
         public static ref GameObject Handle(this FloatingScreen screen) => ref screen.handle;
+
         public static Component Component(this BSMLParser.ComponentTypeWithData ctwd) => ctwd.component;
+
         public static Dictionary<string, string> Data(this BSMLParser.ComponentTypeWithData ctwd) => ctwd.data;
+
         public static Dictionary<string, BSMLValue> Values(this BSMLParserParams _params) => _params.values;
+
         public static Dictionary<string, BSMLAction> Actions(this BSMLParserParams _params) => _params.actions;
+
         public static BSMLParser BSMLParser_Instance => BSMLParser.instance;
         public static MenuButtons MenuButtons_Instance => MenuButtons.instance;
+
 #endif
 #if V40
         public static bool IsShown(this ModalView view) => view.isShown;

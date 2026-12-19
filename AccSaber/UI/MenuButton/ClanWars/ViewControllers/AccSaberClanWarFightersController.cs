@@ -11,6 +11,7 @@ using AccSaber.Utils.Safety;
 using BeatSaberMarkupLanguage.Attributes;
 using BeatSaberMarkupLanguage.Components;
 using Zenject;
+using AccSaber.Utils;
 
 #if !DEBUG
 using AccSaber.Managers;
@@ -60,13 +61,13 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
             DefendingCells.OnAdd += () =>
             {
                 NotifyPropertyChanged(nameof(DefendingCells));
-                _mainThreadDispatcher.EnqueueAction(DefendingList.TableView.ReloadData);
+                _mainThreadDispatcher.EnqueueAction(DefendingList.TableView().ReloadData);
             };
 
             AttackingCells.OnAdd += () =>
             {
                 NotifyPropertyChanged(nameof(AttackingCells));
-                _mainThreadDispatcher.EnqueueAction(AttackingList.TableView.ReloadData);
+                _mainThreadDispatcher.EnqueueAction(AttackingList.TableView().ReloadData);
             };
         }
 

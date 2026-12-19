@@ -129,7 +129,13 @@ namespace AccSaber.Models.ScoreModels
             Score = (uint)scoring.cutScore;
             MaxScore = (uint)scoring.maxPossibleCutScore;
             CutInfo = new(scoring);
+
+#if NEW_VERSION
             Beat = data.beat;
+#else
+            Beat = data.time;
+#endif
+
             ScoreType = GetScoreType(scoring);
             Hand = data.colorType == ColorType.ColorA ? HandType.Left : HandType.Right;
             PosX = (Column)data.lineIndex;
@@ -148,7 +154,13 @@ namespace AccSaber.Models.ScoreModels
             Score = 0u;
             MaxScore = 0u;
             CutInfo = new();
+
+#if NEW_VERSION
             Beat = data.beat;
+#else
+            Beat = data.time;
+#endif
+
             ScoreType = HitType.Bomb;
             Hand = data.colorType == ColorType.ColorA ? HandType.Left : HandType.Right;
             PosX = (Column)data.lineIndex;

@@ -67,7 +67,7 @@ namespace AccSaber.Managers
 #else
         public void OnLeaderboardSet(IDifficultyBeatmap beatmapKey)
         {
-			try
+            try
             {
                 string? hash = GetHash(beatmapKey);
 
@@ -77,8 +77,8 @@ namespace AccSaber.Managers
                     return;
                 }
 
-                _accSaberStore.SetMapFromBasicInfo(hash, beatmapKey.difficulty);
-                _accSaberStore.SetCurrentMap(beatmapKey);
+                _accSaberStore.Value.SetMapFromBasicInfo(hash, beatmapKey.difficulty);
+                _accSaberStore.Value.SetCurrentMap(beatmapKey);
             }
             catch (System.Exception e)
             {

@@ -19,6 +19,7 @@ namespace AccsaberLeaderboard.UI.BSML_Addons
 
 #if !NEW_VERSION
         private static bool inited = false;
+
 #endif
         public void Initialize()
         {
