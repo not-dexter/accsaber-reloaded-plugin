@@ -1,11 +1,11 @@
-﻿using AccSaber.Models.Base;
+using System;
+using System.Collections.Generic;
+using AccSaber.Models.Base;
 using AccSaber.Utils;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
-using System;
-using System.Collections.Generic;
 
-namespace AccSaber.Models
+namespace AccSaber.Models.ScoreModels
 {
     [UsedImplicitly]
     internal class AccSaberScore : IModel
@@ -24,6 +24,9 @@ namespace AccSaber.Models
 
         [JsonProperty("maxCombo")]
         public int MaxCombo { get; set; } = 0;
+
+        [JsonProperty("totalNotes")]
+        public int TotalNotes { get; set; } = 0;
 
         [JsonProperty("badCuts")]
         public int BadCuts { get; set; } = 0;
@@ -55,11 +58,28 @@ namespace AccSaber.Models
         [JsonProperty("partial")]
         public bool? UncompletedMap { get; set; } = null;
 
+        [JsonProperty("finishedTime")]
+        public uint FinishedTime { get; set; }
+
+        [JsonProperty("endType")]
+        public EndType End { get; set; }
+
+        [JsonProperty("noteInfo")]
+        public List<AccSaberNoteInfo> NoteInfo { get; set; } = [];
+
+        [JsonProperty("wallInfo")]
+        public List<AccSaberWallHit> WallInfo { get; set; } = [];
 
         [JsonIgnore]
         public int Mistakes => Misses + BadCuts + BombHits + WallHits;
 
         [JsonIgnore]
         public bool BeatPreviousScore { get; set; } = false;
+
+        public enum EndType
+        {
+            Completed, Restart, Quit, Failed
+        }
+
     }
 }

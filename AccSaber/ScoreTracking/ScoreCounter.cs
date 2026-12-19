@@ -1,15 +1,14 @@
-﻿using AccSaber.Managers;
-using AccSaber.Models;
-using AccSaber.Patches;
-using AccSaber.UI.MenuButton.Campaigns.ViewControllers;
-using AccSaber.UI.ViewControllers;
-using AccSaber.Utils;
-using AccSaber.Utils.Misc;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using AccSaber.Managers;
+using AccSaber.Models;
+using AccSaber.Models.ScoreModels;
+using AccSaber.Patches;
+using AccSaber.Utils;
+using AccSaber.Utils.Misc;
+using AccSaber.Utils.Misc.Interfaces;
 using UnityEngine;
 using Zenject;
 
@@ -17,36 +16,31 @@ namespace AccSaber.ScoreTracking
 {
     internal class ScoreCounter : IInitializable, IDisposable
     {
-        /// <summary>
-        /// Called whenever the ScoreCounter tries to submit a score.
-        /// </summary>
-        /// <remarks>
-        /// The variables are: <br/>
-        /// 1. The score that was attempted to be submitted.<br/>
-        /// 2. Whether or not the score beat the currently saved score.<br/>
-        /// 3. Whether or not the submission attempt was successful.
-        /// </remarks>
-        public static event Action<AccSaberScore, bool, bool>? OnScoreSubmitCall;
-
         [Inject] private readonly IReadonlyBeatmapData beatmapData = null!;
 
-        [Inject] private readonly GameplayModifiers mods = null!;
+        [Inject] private readonly GameplayModifiers? mods = null;
         [Inject] private readonly ScoreController sc = null!;
         [Inject] private readonly BeatmapObjectManager bomb = null!;
         [Inject] private readonly PlayerHeadAndObstacleInteraction wall = null!;
         [Inject] private readonly PauseController pause = null!;
+        [Inject] private readonly AudioTimeSyncController audio = null!;
         [Inject] private readonly ScoreSubmissionHandler submission = null!;
-        private StandardLevelScenesTransitionSetupDataSO transition = null!;
+
+        [Inject] private readonly SerializationHandler serialHandler = null!;
+        [Inject] private readonly AccSaberManager manager = null!;
+        [Inject] private readonly Configuration.PluginConfig config = null!;
+        [Inject] private readonly ICampaignCounterInfo campaignVC = null!;
+        [Inject] private readonly LazyInject<ILeaderboardCounterInfo> aslvc = null!;
+        [Inject] private readonly IScoreCounterStore store = null!;
+
+        private StandardLevelScenesTransitionSetupDataSO? transition;
         private GameEnergyCounter? energy = null;
-        private AccSaberStore? store = null;
 
         private static readonly HashSet<string> AllowedModes = [with(StringComparer.Ordinal), "Solo", "Multiplayer"];
 
         private AccSaberScore score = null!;
         private AccSaberBasicDifficulty? currentMap;
-        private AccSaberLeaderboardViewController aslvc = null!;
-        private AccSaberCampaignViewController? campaignVC = null!;
-        private Configuration.PluginConfig config = null!;
+
         private Task initTask = null!;
 
         private int current115Streak, combo, notes, totalNotes;
@@ -63,6 +57,7 @@ namespace AccSaber.ScoreTracking
             disposing = false;
             initTask = InitializeInternalSafe();
         }
+
         private async Task InitializeInternalSafe()
         {
             try
@@ -74,7 +69,8 @@ namespace AccSaber.ScoreTracking
                 Plugin.Log.Error("ScoreCounter initialization failed:\n" + e);
             }
         }
-        private async Task InitializeInternal()
+
+        internal async Task InitializeInternal()
         {
             SubmissionPatch.EnableSubmissions();
 
@@ -92,17 +88,16 @@ namespace AccSaber.ScoreTracking
 
             score = new();
 
-            transition = Resources.FindObjectsOfTypeAll<StandardLevelScenesTransitionSetupDataSO>().FirstOrDefault();
-            store ??= Plugin.Container.TryResolve<AccSaberStore>();
-            aslvc ??= Plugin.Container.TryResolve<AccSaberLeaderboardViewController>();
-            campaignVC ??= Plugin.Container.TryResolve<AccSaberCampaignViewController>();
-            config ??= Plugin.Container.TryResolve<Configuration.PluginConfig>();
-
-            if (store is null || aslvc is null || config is null)
+            if (store is null || config is null)
             {
                 Plugin.Log.Error("A built in dependency is not able to be resolved. There is a bug in the code, please report this.");
                 return;
             }
+
+            if (store.CurrentRankedMap is null && !campaignVC.MapStarted)
+                return;
+
+            transition ??= ResolveTransition();
 
             if (transition is null)
             {
@@ -110,7 +105,7 @@ namespace AccSaber.ScoreTracking
                 return;
             }
 
-            if (mods.noFailOn0Energy)
+            if (mods?.noFailOn0Energy == true)
                 energy = Resources.FindObjectsOfTypeAll<GameEnergyCounter>().LastOrDefault(x => x.isActiveAndEnabled);
 
             if (transition.practiceSettings is not null)
@@ -119,16 +114,8 @@ namespace AccSaber.ScoreTracking
                 Plugin.Log.Debug($"Practice mode: start time = {transition.practiceSettings.startSongTime}, speed mult = {transition.practiceSettings.songSpeedMul}");
             }
 
-            //Plugin.Log.Info($"current map null? {store.CurrentRankedMap is null}");
-            if (store.CurrentRankedMap is null && (!Plugin.Container.TryResolve<AccSaberCampaignViewController>()?.MapStarted ?? true))
-                return;
-
-            transition.didFinishEvent += OnTransitionSetupOnDidFinishEvent;
-            sc.scoringForNoteFinishedEvent += NoteScoring;
-            bomb.noteWasCutEvent += OnBombHit;
-            wall.headDidEnterObstacleEvent += OnWallHit;
-            pause.didResumeEvent += OnUnpause;
-            energy?.gameEnergyDidReach0Event += OnFail;
+            // Plugin.Log.Info($"current map null? {store.CurrentRankedMap is null}");
+            SubscribeToGameplayEvents();
             subscribed = true;
 
             currentMap = store.CurrentRankedMap ?? await store.GetCurrentMap();
@@ -143,46 +130,10 @@ namespace AccSaber.ScoreTracking
                 return;
             }
 
-            totalNotes = beatmapData.cuttableNotesCount;
+            totalNotes = GetTotalNoteCount();
+            score.TotalNotes = totalNotes;
 
-            if (totalNotes == 0)
-                totalNotes = beatmapData.GetBeatmapDataItems<NoteData>(0).Count(noteData => noteData.gameplayType != NoteData.GameplayType.Bomb);
-
-#if NEW_VERSION
-            bool IsInvalidLevel()
-            {
-                if (transition.beatmapLevel is null)
-                {
-                    Plugin.Log.Critical("The beatmap transition beatmap level is somehow null, this should not be possible.");
-                    return true;
-                }
-
-                string currentHash = transition.beatmapLevel.levelID.ToLowerInvariant();
-                
-                if (currentHash.StartsWith(AccSaberManager.CUSTOM_LEVEL_HASH))
-                    currentHash = currentHash[AccSaberManager.CUSTOM_LEVEL_HASH.Length..];
-
-                return !currentHash.Equals(currentMap.ParentInfo?.Hash, StringComparison.OrdinalIgnoreCase) || transition.beatmapKey.difficulty != currentMap.Difficulty;
-            }
-#else
-            bool IsInvalidLevel()
-            {
-                if (transition.difficultyBeatmap is null)
-                {
-                    Plugin.Log.Critical("The beatmap transition beatmap level is somehow null, this should not be possible.");
-                    return true;
-                }
-
-                string currentHash = transition.difficultyBeatmap.level.levelID.ToLowerInvariant();
-
-                if (currentHash.StartsWith(AccSaberManager.CUSTOM_LEVEL_HASH))
-                    currentHash = currentHash[AccSaberManager.CUSTOM_LEVEL_HASH.Length..];
-
-                return !currentHash.Equals(currentMap.ParentInfo?.Hash, StringComparison.OrdinalIgnoreCase) || transition.difficultyBeatmap.difficulty != currentMap.Difficulty;
-            }
-#endif
-
-            if (IsInvalidLevel())
+            if (IsCurrentLevelInvalid(currentMap))
             {
                 Plugin.Log.Critical("What?? The current map is not equal to the recorded map!!! Attempting to recorrect...");
 
@@ -204,40 +155,39 @@ namespace AccSaber.ScoreTracking
                 }
 #endif
 
-                PlatformLeaderboardViewController? viewController = Plugin.Container.TryResolve<PlatformLeaderboardViewController>();
-
-                if (viewController is not null)
-                {
 #if NEW_VERSION
-                    BeatmapKey key = transition.beatmapKey;
-                    viewController.SetData(in key);
+                BeatmapKey key = transition.beatmapKey;
 #else
-                    IDifficultyBeatmap key = transition.difficultyBeatmap;
-                    viewController.SetData(key);
+                IDifficultyBeatmap key = transition.difficultyBeatmap;
 #endif
 
-                    SerializationHandler? serialHandler = Plugin.Container.TryResolve<SerializationHandler>();
-                    AccSaberManager manager = Plugin.Container.TryResolve<AccSaberManager>();
+                bool failed = true;
 
-                    bool failed = true;
+                if (serialHandler is not null && manager is not null)
+                {
+                    string? hash = manager.GetHash(key);
 
-                    if (serialHandler is not null && manager is not null)
+                    if (hash is not null)
                     {
-                        string? hash = manager.GetHash(key);
+                        Models.CacheModels.AccSaberBasicMap? map = await serialHandler.GetMapByHashAsync(hash);
 
-                        if (hash is not null)
+                        if (disposing)
+                            goto onDisposed;
+
+                        if (map is not null)
                         {
-                            Models.CacheModels.AccSaberBasicMap? map = await serialHandler.GetMapByHashAsync(hash);
-
-                            if (disposing)
-                                goto onDisposed;
-
-                            if (map is not null)
+                            if (currentMap is null)
                             {
                                 BeatmapDifficulty diff = key.difficulty;
                                 currentMap = map.Difficulties.FirstOrDefault(basicDiff => basicDiff.Difficulty == diff);
-                                failed = false;
                             }
+                            else if (currentMap.ParentInfo is null)
+                            {
+                                Plugin.Log.Warn("For some reason the difficulty was not linked to it's parent info, relinking.");
+                                map.SetDiff(currentMap);
+                            }
+
+                            failed = false;
                         }
                     }
 
@@ -252,7 +202,7 @@ namespace AccSaber.ScoreTracking
                     }
                 }
 
-                if (currentMap is null || IsInvalidLevel())
+                if (currentMap is null || IsCurrentLevelInvalid(currentMap))
                 {
                     Plugin.Log.Critical("Current map was still not updated correctly, score submission disabled for this map.");
                     currentMap = null;
@@ -274,6 +224,7 @@ namespace AccSaber.ScoreTracking
             currentMap = null;
             return;
         }
+
         public async void Dispose()
         {
             disposing = true;
@@ -290,7 +241,7 @@ namespace AccSaber.ScoreTracking
             if (currentMap is null)
                 return;
 
-            score.ModifierCodes = mods.ToModCodes(failed);
+            score.ModifierCodes = mods!.ToModCodes(failed);
 
             score.TimeSet = DateTime.UtcNow;
 
@@ -311,6 +262,7 @@ namespace AccSaber.ScoreTracking
             if (shouldSubmit)
                 _ = SubmitScore();
         }
+
         private void Unsubscribe()
         {
             transition?.didFinishEvent -= OnTransitionSetupOnDidFinishEvent;
@@ -332,6 +284,13 @@ namespace AccSaber.ScoreTracking
 
             if (currentNote.gameplayType == NoteData.GameplayType.Bomb)
                 return;
+
+#if !DEBUG
+            score.NoteInfo.Add(new(scoringElement));
+#endif
+
+            if (currentNote.gameplayType == NoteData.GameplayType.BurstSliderElement)
+                return; // do not count burst slider elements as notes, they are not counted in the total notes either.
 
             NoteData.ScoringType st = currentNote.scoringType;
 
@@ -363,7 +322,7 @@ namespace AccSaber.ScoreTracking
                 OnMistake?.Invoke();
                 return;
             }
-            else 
+            else
                 combo++;
 
             if (scoringElement.cutScore != 115)
@@ -371,16 +330,22 @@ namespace AccSaber.ScoreTracking
             else
                 current115Streak++;
         }
+
         private void OnBombHit(NoteController nc, in NoteCutInfo nci)
         {
             if (disposing || nc.noteData.gameplayType != NoteData.GameplayType.Bomb || AtEndsOfMap)
                 return;
+
+#if !DEBUG
+            score.NoteInfo.Add(new(nc));
+#endif
 
             ResetCombo();
             score.BombHits++;
 
             OnMistake?.Invoke();
         }
+
         private void OnWallHit(ObstacleController oc)
         {
             if (disposing || AtEndsOfMap)
@@ -388,9 +353,11 @@ namespace AccSaber.ScoreTracking
 
             ResetCombo();
             score.WallHits++;
+            score.WallInfo.Add(new(oc.obstacleData, audio.songTime));
 
             OnMistake?.Invoke();
         }
+
         private void OnUnpause()
         {
             if (disposing || AtEndsOfMap)
@@ -398,15 +365,24 @@ namespace AccSaber.ScoreTracking
 
             score.Pauses++;
         }
-        private void OnFail()
-        {
-            failed = true;
-        }
+
+        private void OnFail() => failed = true;
+
         private void OnTransitionSetupOnDidFinishEvent(StandardLevelScenesTransitionSetupDataSO data, LevelCompletionResults results)
         {
             score.UncompletedMap = results.levelEndAction != LevelCompletionResults.LevelEndAction.None || results.levelEndStateType != LevelCompletionResults.LevelEndStateType.Cleared;
 
             gamemode = data.gameMode;
+
+            score.End = results.levelEndAction switch
+            {
+                LevelCompletionResults.LevelEndAction.Restart => AccSaberScore.EndType.Restart,
+                LevelCompletionResults.LevelEndAction.Quit => AccSaberScore.EndType.Quit,
+                LevelCompletionResults.LevelEndAction.None when results.levelEndStateType == LevelCompletionResults.LevelEndStateType.Failed => AccSaberScore.EndType.Failed,
+                _ => AccSaberScore.EndType.Completed
+            };
+
+            score.FinishedTime = (uint)Math.Round(results.endSongTime);
 
             bool shouldSubmit;
 
@@ -427,12 +403,50 @@ namespace AccSaber.ScoreTracking
 
             ResetStreak();
         }
+
         private void ResetStreak()
         {
             if (current115Streak > 0)
                 score.Streak115 = Math.Max(current115Streak, score.Streak115);
 
             current115Streak = 0;
+        }
+
+        protected virtual StandardLevelScenesTransitionSetupDataSO? ResolveTransition() => Resources.FindObjectsOfTypeAll<StandardLevelScenesTransitionSetupDataSO>().FirstOrDefault();
+
+        protected virtual void SubscribeToGameplayEvents()
+        {
+            transition!.didFinishEvent += OnTransitionSetupOnDidFinishEvent;
+            sc.scoringForNoteFinishedEvent += NoteScoring;
+            bomb.noteWasCutEvent += OnBombHit;
+            wall.headDidEnterObstacleEvent += OnWallHit;
+            pause.didResumeEvent += OnUnpause;
+            energy?.gameEnergyDidReach0Event += OnFail;
+        }
+
+        protected virtual int GetTotalNoteCount()
+        {
+            int noteCount = beatmapData.cuttableNotesCount;
+            return noteCount != 0 ? noteCount : beatmapData.GetBeatmapDataItems<NoteData>(0).Count(noteData => noteData.gameplayType != NoteData.GameplayType.Bomb);
+        }
+
+        protected virtual bool IsCurrentLevelInvalid(AccSaberBasicDifficulty map)
+        {
+#if NEW_VERSION
+            if (transition!.beatmapLevel is null)
+                return true;
+            string currentHash = transition.beatmapLevel.levelID.ToLowerInvariant();
+            if (currentHash.StartsWith(AccSaberManager.CUSTOM_LEVEL_HASH))
+                currentHash = currentHash[AccSaberManager.CUSTOM_LEVEL_HASH.Length..];
+            return !currentHash.Equals(map.ParentInfo?.Hash, StringComparison.OrdinalIgnoreCase) || transition.beatmapKey.difficulty != map.Difficulty;
+#else
+            if (transition!.difficultyBeatmap is null)
+                return true;
+            string currentHash = transition.difficultyBeatmap.level.levelID.ToLowerInvariant();
+            if (currentHash.StartsWith(AccSaberManager.CUSTOM_LEVEL_HASH))
+                currentHash = currentHash[AccSaberManager.CUSTOM_LEVEL_HASH.Length..];
+            return !currentHash.Equals(map.ParentInfo?.Hash, StringComparison.OrdinalIgnoreCase) || transition.difficultyBeatmap.difficulty != map.Difficulty;
+#endif
         }
 
         private bool MarkSubmitIfReady()
@@ -445,6 +459,7 @@ namespace AccSaber.ScoreTracking
 
             return false;
         }
+
         private async Task SubmitScore()
         {
             try
@@ -454,14 +469,14 @@ namespace AccSaber.ScoreTracking
 
                 bool mapIncomplete = score.UncompletedMap!.Value;
 
-                if ((!config.SubmitOnIncompletePlay || campaignVC!.CampaignSubmission) && mapIncomplete)
+                if ((!config.SubmitOnIncompletePlay || campaignVC.CampaignSubmission) && mapIncomplete)
                 {
                     Plugin.Log.Info("No score submit: Incomplete score submission has been disabled.");
-                    campaignVC!.CampaignSubmission = false;
+                    campaignVC.CampaignSubmission = false;
                     return;
                 }
 
-                campaignVC!.CampaignSubmission = false;
+                campaignVC.CampaignSubmission = false;
 
                 if (totalNotes < minNotesInMap || notes > totalNotes)
                 {
@@ -473,12 +488,15 @@ namespace AccSaber.ScoreTracking
 
                 Plugin.Log.Debug($"{notes} / {totalNotes} note(s) handled. Player completed {completion * 100f:N2}% of the map.");
 
-                Plugin.Log.Debug(JsonConvert.SerializeObject(score));
+#if DEBUG
+                Plugin.Log.Debug(Newtonsoft.Json.JsonConvert.SerializeObject(score));
+#endif
 
                 if (completion < completionPercent)
                 {
-                    Plugin.Log.Debug($"No score submit, completion did not reach the threshold of {completionPercent * 100f:N2}%.");
-                    return;
+                    score.UncompletedMap = true;
+                    if (!config.SubmitOnIncompletePlay || campaignVC.CampaignSubmission)
+                        return;
                 }
 
                 if (gamemode is null || !AllowedModes.Contains(gamemode))
@@ -508,17 +526,17 @@ namespace AccSaber.ScoreTracking
                 bool scoreBeaten = false;
 
                 if (!mapIncomplete)
-                    scoreBeaten = aslvc.LoadUntilNextRefreshIfScoreBeaten((int)score.Score, overridePlayerScore: true, TimeSpan.FromSeconds(7));
+                    scoreBeaten = aslvc.Value.LoadUntilNextRefreshIfScoreBeaten((int)score.Score, overridePlayerScore: true, TimeSpan.FromSeconds(7));
 
                 score.BeatPreviousScore = scoreBeaten;
 
                 bool submitted = await submission.AttemptSubmitScore(score);
                 SerializationHandler.LastScoreTime = DateTime.UtcNow;
 
-                OnScoreSubmitCall?.Invoke(score, scoreBeaten, submitted);
+                store.RaiseScoreSubmitCall(new(score, scoreBeaten, submitted));
 
                 if (!submitted && ScoreSubmissionHandler.CheckFullSubmissionFailure(score))
-                    aslvc.ForceShowLeaderboard();
+                    aslvc.Value.RaiseForceShowFlag();
             }
             catch (Exception e)
             {

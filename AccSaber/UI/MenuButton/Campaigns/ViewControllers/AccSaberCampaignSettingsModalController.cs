@@ -1,4 +1,4 @@
-﻿using AccSaber.Configuration;
+using AccSaber.Configuration;
 using AccSaber.Consts;
 using AccSaber.Utils;
 using BeatSaberMarkupLanguage.Attributes;
@@ -14,7 +14,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         [UIValue(nameof(StickScrolling))]
         private bool StickScrolling
         {
-            get => config.StickScrolling; 
+            get => config.StickScrolling;
             set => config.StickScrolling = value;
         }
 
@@ -88,7 +88,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             set => config.CampaignMaxObjectLoadsPerFrame = value;
         }
 
-        protected override void FirstParse(Transform parent) => 
+        protected override void FirstParse(Transform parent) =>
             VersionUtils.Parse(ResourcePaths.ACC_SABER_CAMPAIGN_SETTINGS_MODAL, parent, this);
     }
 }

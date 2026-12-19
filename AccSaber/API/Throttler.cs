@@ -1,7 +1,7 @@
-﻿using AccSaber.Utils.Misc;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using AccSaber.Utils.Misc;
 
 namespace AccSaber.API
 {
@@ -20,7 +20,7 @@ namespace AccSaber.API
     ///   after the lock is released. This mirrors the upstream source and results in both a synchronous
     ///   block and an awaited delay of the computed duration.
     /// </remarks>
-    internal class Throttler(int callsPerCycle, int cycleLength) //Straight from here: https://github.com/IMightBeeAPerson/BLPPCounter/blob/master/BLPPCounter/Utils/API%20Handlers/Throttler.cs
+    internal class Throttler(int callsPerCycle, int cycleLength) // Straight from here: https://github.com/IMightBeeAPerson/BLPPCounter/blob/master/BLPPCounter/Utils/API%20Handlers/Throttler.cs
     {
         /// <summary>
         /// Maximum allowed calls per cycle.
@@ -32,13 +32,13 @@ namespace AccSaber.API
         /// </summary>
         public int CycleLength { get; } = cycleLength;
 
-        ///<summary>Time when the current cycle started (UTC).</summary>
+        /// <summary>Time when the current cycle started (UTC).</summary>
         private DateTime CycleStartTime = DateTime.UtcNow;
 
-        ///<summary>Number of calls that have occurred in the current cycle.</summary>
+        /// <summary>Number of calls that have occurred in the current cycle.</summary>
         private int CallsThisCycle = 0;
 
-        ///<summary>Lock to protect cycle state for concurrent callers.</summary>
+        /// <summary>Lock to protect cycle state for concurrent callers.</summary>
         private readonly AsyncLock locker = new();
 
         /// <summary>
@@ -185,7 +185,7 @@ namespace AccSaber.API
         /// - Use this for UI/monitoring to show expected delays; it is an approximation and may differ from the actual
         ///   delay experienced by a caller due to concurrent activity.
         /// </remarks>
-        public TimeSpan EstimatedWaitTime(int extraVirtualScores = 0) 
+        public TimeSpan EstimatedWaitTime(int extraVirtualScores = 0)
         {
             int currentCalls = CallsThisCycle, lineLength = locker.LineLength + extraVirtualScores;
             int totalCalls = currentCalls + lineLength;

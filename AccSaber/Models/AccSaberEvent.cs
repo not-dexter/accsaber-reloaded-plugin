@@ -1,9 +1,10 @@
-﻿using AccSaber.Models.Base;
+using System;
+using System.Collections.Generic;
+using System.Runtime.Serialization;
+using AccSaber.Models.Base;
 using AccSaber.Models.ItemModels;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
-using System;
-using System.Collections.Generic;
 
 namespace AccSaber.Models
 {
@@ -49,7 +50,6 @@ namespace AccSaber.Models
         [JsonProperty("totalWeeks")]
         public int TotalWeeks { get; set; }
 
-
         public int CompareTo(AccSaberEvent other) => StartsAt.CompareTo(other.StartsAt);
     }
 
@@ -74,13 +74,26 @@ namespace AccSaber.Models
         [JsonProperty("repeatable")]
         public bool Repeatable { get; set; }
 
+        [JsonProperty("endsWithWeek")]
+        public bool EndsWithWeek { get; set; } = false;
+
+        [JsonProperty("weekLocked")]
+        public bool WeekLocked { get; set; } = false;
+
         [JsonProperty("maxCompletions")]
         public int MaxCompletions { get; set; }
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context)
+        {
+            if (WeekLocked || EndsWithWeek)
+                WeekLocked = EndsWithWeek = true;
+        }
 
     }
 
     [UsedImplicitly]
-    internal class EventMissionTargets
+    internal class EventMissionTargets : IModel
     {
         [JsonProperty("categoryId")]
         public Guid CategoryId { get; set; }
@@ -92,7 +105,7 @@ namespace AccSaber.Models
         public string? PlayerID { get; set; } = null!;
 
         [JsonProperty("acc")]
-        public float? Acc {  get; set; }
+        public float? Acc { get; set; }
 
         [JsonProperty("ap")]
         public float? AP { get; set; }
@@ -113,9 +126,8 @@ namespace AccSaber.Models
         public int? Streak { get; set; }
     }
 
-
     [UsedImplicitly]
-    internal class AccSaberEventResponse
+    internal class AccSaberEventResponse : IModel
     {
         [JsonProperty("event")]
         public AccSaberEvent Event { get; set; } = null!;
@@ -134,7 +146,7 @@ namespace AccSaber.Models
         public AccSaberEventMission? Current { get; set; } = null;
 
         [JsonProperty("completions")]
-        public int Completions {  get; set; }
+        public int Completions { get; set; }
 
         [JsonProperty("completed")]
         public bool Completed { get; set; }
@@ -144,7 +156,7 @@ namespace AccSaber.Models
     }
 
     [UsedImplicitly]
-    internal class AccSaberEventBegun
+    internal class AccSaberEventBegun : IModel
     {
         [JsonProperty("begun")]
         public bool Begun { get; set; }

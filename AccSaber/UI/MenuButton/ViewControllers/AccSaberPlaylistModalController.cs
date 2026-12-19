@@ -1,4 +1,9 @@
-﻿using AccSaber.API;
+using System;
+using System.Collections;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using AccSaber.API;
 using AccSaber.Configuration;
 using AccSaber.Consts;
 using AccSaber.Models;
@@ -7,11 +12,6 @@ using AccSaber.Utils.Misc;
 using AccsaberLeaderboard.UI.BSML_Addons.Components;
 using BeatSaberMarkupLanguage.Attributes;
 using HMUI;
-using System;
-using System.Collections;
-using System.Linq;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using Zenject;
@@ -20,6 +20,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 {
     internal class AccSaberPlaylistModalController : Utils.Safety.SafeNotifyPropertyChanged, IInitializable, IDisposable
     {
+        [Inject] private readonly APIHandler api = null!;
         [Inject] private readonly AccSaberMainFlowCoordinator mainFlowCoordinator = null!;
         [Inject] private readonly LevelUtils levelUtils = null!;
         [Inject] private readonly PlaylistUtils playlistUtils = null!;
@@ -29,10 +30,10 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         private ButtonType buttonType;
         private bool _cellsLoading, parsed = false;
 
-        [UIComponent("modal")] 
+        [UIComponent("modal")]
         private readonly ModalView modal = null!;
 
-        [UIComponent("categoryModal")] 
+        [UIComponent("categoryModal")]
         private readonly ModalView categoryModal = null!;
 
         [UIComponent("overallButton")]
@@ -49,7 +50,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
         [UIComponent("batchList")]
         private readonly MyCustomCellListTableData batchList = null!;
-
 
         [UIValue("cellsLoading")]
         private bool CellsLoading
@@ -74,20 +74,19 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
         private Action? CloseMenu => GoToPlaylist ? mainFlowCoordinator.CloseToMainMenu : null;
 
-
         [UIAction("getBatchCells")]
         private async Task<CellPageSource> GetBatchCells(int page, int size)
         {
             SetLoading(true);
             try
             {
-                AccSaberPagedContent<AccSaberBatch>? content = await APIHandler.CallAPI_Json<AccSaberPagedContent<AccSaberBatch>>(string.Format(HelpfulPaths.APAPI_BATCHES, page, size), AccsaberAPI.Throttler);
+                AccSaberPagedContent<AccSaberBatch>? content = await api.CallAPI_Json<AccSaberPagedContent<AccSaberBatch>>(string.Format(HelpfulPaths.APAPI_BATCHES, page, size), AccsaberAPI.Throttler);
 
                 if (content is null || content.Content is null)
                     return default;
 
                 return new(content.Content.Select(batch => new BatchCell(batch)), content.LastPage);
-            } 
+            }
             catch (Exception e)
             {
                 Plugin.Log.Error("There was an issue loading the batch cells!\n" + e);
@@ -153,14 +152,10 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             parsed = true;
         }
 
-        public void Initialize()
-        {
-            mainFlowCoordinator.OnHubDeactivated += Hide;
-        }
-        public void Dispose()
-        {
-            mainFlowCoordinator.OnHubDeactivated -= Hide;
-        }
+        public void Initialize() => mainFlowCoordinator.OnHubDeactivated += Hide;
+
+        public void Dispose() => mainFlowCoordinator.OnHubDeactivated -= Hide;
+
         public void Show()
         {
             modal.Show(true);
@@ -168,10 +163,9 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             foreach (BatchCell cell in batchList.Data.Cast<BatchCell>())
                 cell.ShowStatus = false;
         }
-        private void ShowCategoryModal()
-        {
-            categoryModal.Show(true);
-        }
+
+        private void ShowCategoryModal() => categoryModal.Show(true);
+
         public void Hide(bool animated)
         {
             if (categoryModal.IsShown())
@@ -179,8 +173,8 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             else if (modal.IsShown())
                 modal.Hide(animated);
         }
-        public void Hide() => Hide(false);
 
+        public void Hide() => Hide(false);
 
         private void SetLoading(bool loading)
         {
@@ -190,8 +184,10 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
                 CellsLoading = loading;
             }
+
             mainFlowCoordinator.StartCoroutine(Update());
         }
+
         private Action<string?> GetTextSetter(TextMeshProUGUI text)
         {
             string original = text.text;
@@ -203,6 +199,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                     text.SetText(str);
             };
         }
+
         private void MakePlaylist(APCategory category, TextMeshProUGUI text)
         {
             Action<string?> setter = GetTextSetter(text);
@@ -217,6 +214,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                     break;
             }
         }
+
         private void FinishLoadPlaylist(Task loadPlaylist, Action<string?> textSetter)
         {
             if (GoToPlaylist)
@@ -240,6 +238,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         {
             Categorical, Missing
         }
+
         private sealed class BatchCell(AccSaberBatch data) : Utils.Safety.SafeNotifyPropertyChanged, ICellDataSource
         {
             public string TemplatePath => ResourcePaths.ACC_SABER_PLAYLIST_CELL;
@@ -270,7 +269,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                 get => _showStatus;
                 set
                 {
-                    if (_showStatus == value) 
+                    if (_showStatus == value)
                         return;
 
                     _showStatus = value;
@@ -282,24 +281,21 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             [UIValue("notShowStatus")]
             public bool NotShowStatus => !ShowStatus;
 
-
             [UIValue("grey")]
             private const string Grey = ColorUtils.GREY;
 
             [UIValue("darkGrey")]
             private const string DarkGrey = ColorUtils.GREY_DIM;
 
-
             [UIComponent("statusText")]
             public readonly TextMeshProUGUI StatusText = null!;
-
 
             internal void UpdateStatus(string? str)
             {
                 bool showStatus = str is not null;
 
                 if (showStatus)
-                    StatusText.SetText(str!);
+                    StatusText.SetText(str);
 
                 ShowStatus = showStatus;
             }

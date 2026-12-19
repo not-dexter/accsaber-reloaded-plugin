@@ -1,8 +1,8 @@
-﻿using AccSaber.Models.Base;
-using JetBrains.Annotations;
-using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Runtime.Serialization;
+using AccSaber.Models.Base;
+using JetBrains.Annotations;
+using Newtonsoft.Json;
 
 namespace AccSaber.Models.CacheModels
 {
@@ -18,16 +18,18 @@ namespace AccSaber.Models.CacheModels
         [JsonProperty("difficulties")]
         public virtual List<AccSaberBasicDifficulty> Difficulties { get; set; } = [];
 
-
         [OnDeserialized]
         private void OnDeserialized(StreamingContext context)
         {
             if (Difficulties is not null)
                 foreach (AccSaberBasicDifficulty difficulty in Difficulties)
-                {
-                    difficulty.Hash = Hash;
-                    difficulty.ParentInfo = this;
-                }
+                    SetDiff(difficulty);
+        }
+
+        public void SetDiff(AccSaberBasicDifficulty difficulty)
+        {
+            difficulty.Hash = Hash;
+            difficulty.ParentInfo = this;
         }
 
     }

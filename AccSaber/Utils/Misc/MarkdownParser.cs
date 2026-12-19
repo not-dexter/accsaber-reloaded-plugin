@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
@@ -27,7 +27,6 @@ namespace AccSaber.Utils.Misc
 
                 ref string line = ref lines[i];
                 char specialChar = line[0];
-                
 
                 switch (specialChar)
                 {
@@ -42,6 +41,7 @@ namespace AccSaber.Utils.Misc
 
             return lines.Aggregate((total, current) => total + current + '\n')[..^1];
         }
+
         private static void HandleHeader(ref string line)
         {
             const int headerSize = 200;
@@ -60,6 +60,7 @@ namespace AccSaber.Utils.Misc
             if (hashtags == 1)
                 line = $"<align=\"center\">{line}</align>";
         }
+
         private static void HandleStyle(MatchCollection matches, ref string content)
         {
             foreach (Match match in matches)
@@ -85,6 +86,7 @@ namespace AccSaber.Utils.Misc
                 }
             }
         }
+
         private static void HandleLink(MatchCollection matches, ref string content)
         {
             foreach (Match match in matches)

@@ -1,26 +1,30 @@
-﻿using AccSaber.API;
-using AccSaber.Configuration;
-using AccSaber.Consts;
-using AccSaber.Managers;
-using AccSaber.Models;
-using AccSaber.Utils;
-using AccSaber.Utils.Misc;
-using AccSaber.Utils.Safety;
-using AccsaberLeaderboard.UI.BSML_Addons.Components;
-using BeatSaberMarkupLanguage.Attributes;
-using BeatSaberMarkupLanguage.Components;
-using HMUI;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using AccSaber.API;
+using AccSaber.Configuration;
+using AccSaber.Consts;
+using AccSaber.Managers;
+using AccSaber.Models;
+using AccSaber.Models.PlayerModels;
+using AccSaber.Models.WarModels;
+using AccSaber.UI.Cells;
+using AccSaber.UI.MenuButton.ClanWars.ViewControllers;
+using AccSaber.Utils;
+using AccSaber.Utils.Misc;
+using AccSaber.Utils.Misc.Interfaces;
+using AccSaber.Utils.Safety;
+using AccsaberLeaderboard.UI.BSML_Addons.Components;
+using BeatSaberMarkupLanguage.Attributes;
+using BeatSaberMarkupLanguage.Components;
+using HMUI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Zenject;
-
 using static AccSaber.API.AccsaberAPI;
 using static AccSaber.Utils.ColorUtils;
 
@@ -28,7 +32,7 @@ namespace AccSaber.UI.ViewControllers
 {
     [ViewDefinition("AccSaber.UI.Views.AccSaberLeaderboardView.bsml")]
     [HotReload(RelativePathToLayout = @"..\UI\Views\AccSaberLeaderboardView.bsml")]
-    internal sealed class AccSaberLeaderboardViewController : BSMLSafeAutomaticViewController
+    internal sealed class AccSaberLeaderboardViewController : BSMLSafeAutomaticViewController, IInitializable, IDisposable
     {
 #pragma warning disable IDE0044, IDE0051
 
@@ -43,22 +47,34 @@ namespace AccSaber.UI.ViewControllers
         public const string RANKED_HEADER = "Accsaber";
         public const string UNRANKED_HEADER = "Not Accsaber";
 
-        private static TextSpacer Spacer = new();
+        private static readonly TextSpacer Spacer = new();
 
         #endregion Static Variables & Properties
 
         #region Instance Variables & Fields
 
+        private AccSaberLeaderboardEntry? currentPlayerScore
+        {
+            get;
+            set
+            {
+                field = value;
+                counterInfo.CurrentScore = value?.Score ?? 0;
+            }
+        }
+
+        private readonly Dictionary<Guid, Func<AccSaberLeaderboardEntry, bool>> enemyDataCache = [];
+        private readonly Stack<int> previousPages = [];
         private readonly List<LeaderboardEntryDisplay> scoreDatas = [];
         private int page, nextPage, currentPage = -1, currentPlayerPage;
-        private AccSaberLeaderboardEntry? currentPlayerScore;
-        private AsyncLock loadLeaderboardLock = new(), forceRefreshLock = new(), swapCategoriesLock = new();
+        private readonly AsyncLock loadLeaderboardLock = new(), forceRefreshLock = new(), swapCategoriesLock = new();
         private Color selectorDefaultColor, defaultPageTopColor, defaultPageUpColor, defaultPageYouColor, defaultPageDownColor;
         private Color highlightPageTopColor, highlightPageYouColor;
         private AccSaberBasicDifficulty? difficultyInfo;
         private bool loaded = false;
         private Requester refreshRequester, loadRequester;
         private int refreshVersion, playerScoreVersion;
+        private DateTime lastUpdated = DateTime.MinValue;
 
         private string? titlePanelTitle;
         private bool titlePanelRich;
@@ -69,7 +85,7 @@ namespace AccSaber.UI.ViewControllers
         public event Action<bool>? OnMapChanged; // bool == is map ranked or not.
 
         public string RankedHeader => $"{RANKED_HEADER} | <color={GetColor(CurrentCategory)}>{CurrentCategory}</color>";
-        public LeaderboardDisplayType DisplayType { get; private set; }
+        public LeaderboardDisplayType DisplayType { get; private set; } = LeaderboardDisplayType.Global;
         public Guid? DifficultyId => difficultyInfo?.DifficultyId;
         public bool ValidMapSelected => !string.IsNullOrEmpty(CurrentHash) && CurrentDiff != default;
         public string? CurrentHash { get; private set; }
@@ -82,25 +98,20 @@ namespace AccSaber.UI.ViewControllers
 
         public APCategory? CurrentCategory => difficultyInfo?.Category;
 
-        internal Func<AccSaberLeaderboardEntry, bool>? CurrentFilter
+        internal Func<AccSaberLeaderboardEntry, bool>? CurrentFilter => DisplayType switch
         {
-            get
-            {
-                return DisplayType switch
-                {
-                    LeaderboardDisplayType.Global => null,
-                    LeaderboardDisplayType.Country => currentPlayerScore is null ? null : api.CountryFilterMaker(currentPlayerScore.Country),
-                    _ => token => playerInfo.GetIds_Internal(DisplayType)!.Contains(token.PlayerId) //GetIds Internal only returns null if input isn't a valid enum.
-                };
-            }
-        }
+            LeaderboardDisplayType.Global => null,
+            LeaderboardDisplayType.Enemies => enemyDataCache.TryGetValue(clanWarsController.WarCacher.FirstOrDefault().Value?.War.Id ?? default, out Func<AccSaberLeaderboardEntry, bool>? outp) ? outp : null,
+            LeaderboardDisplayType.Country => currentPlayerScore is null ? null : accApi.CountryFilterMaker(currentPlayerScore.Country),
+            _ => token => playerInfo.GetIds_Internal(DisplayType)!.Contains(token.PlayerId) // GetIds Internal only returns null if input isn't a valid enum.
+        };
 
         public bool OnPlayerPage
         {
             get
             {
                 if (currentPlayerPage == -1) return true;
-                //Plugin.Log.Info($"current player page = {currentPlayerPage}, current page = {currentPage}, next page = {nextPage}");
+                // Plugin.Log.Info($"current player page = {currentPlayerPage}, current page = {currentPage}, next page = {nextPage}");
                 return DisplayType switch
                 {
                     LeaderboardDisplayType.Global => currentPage <= currentPlayerPage && (nextPage > currentPlayerPage || currentPage == nextPage),
@@ -122,18 +133,25 @@ namespace AccSaber.UI.ViewControllers
             }
         }
 
-#endregion Instance Variables & Fields
+        #endregion Instance Variables & Fields
 
         #region Injects
 
+        [Inject] private readonly LeaderboardEntryDisplay.Factory entryFactory = null!;
+
+        [Inject] private readonly ILeaderboardCounterInfo counterInfo = null!;
+
         [Inject] private readonly PluginConfig PC = null!;
-        [Inject] private readonly AccsaberAPI api = null!;
+        [Inject] private readonly APIHandler api = null!;
+        [Inject] private readonly AccsaberAPI accApi = null!;
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
         [Inject] private readonly AccSaberStore store = null!;
         [Inject] private readonly AccSaberManager manager = null!;
         [Inject] private readonly AccSaberPanelViewController aspvc = null!;
         [Inject] private readonly LeaderboardScoreModalController lsmc = null!;
         [Inject] private readonly LeaderboardSettingsModalController lbsmc = null!;
+        [Inject] private readonly AccSaberClanWarsController clanWarsController = null!;
+
         private MainThreadDispatcher MainThreadDispatcher => _mainThreadDispatcher;
 
         #endregion Injects
@@ -170,8 +188,8 @@ namespace AccSaber.UI.ViewControllers
             {
                 IEnumerable<ICellDataSource> outp = scoreDatas;
                 if (currentPlayerScore is not null && !OnPlayerPage)
-                    return BelowPlayerPage ? [.. outp.Prepend(Spacer).Prepend(new LeaderboardEntryDisplay(currentPlayerScore, this))] :
-                        [.. outp.Append(Spacer).Append(new LeaderboardEntryDisplay(currentPlayerScore, this))];
+                    return BelowPlayerPage ? [.. outp.Prepend(Spacer).Prepend(entryFactory.Create(currentPlayerScore))] :
+                        [.. outp.Append(Spacer).Append(entryFactory.Create(currentPlayerScore))];
                 return [.. outp];
             }
         }
@@ -196,9 +214,11 @@ namespace AccSaber.UI.ViewControllers
         [UIComponent("selectorContainer")] private LayoutElement selectorContainer = null!;
 
         private bool _loading, _unranked;
-        [UIValue("loading")] private bool Loading
+
+        [UIValue("loading")]
+        private bool Loading
         {
-            get => _loading; 
+            get => _loading;
             set
             {
                 _loading = value;
@@ -209,9 +229,11 @@ namespace AccSaber.UI.ViewControllers
                 NotifyPropertyChanged(nameof(Ranked));
             }
         }
-        [UIValue("unranked")] private bool Unranked
+
+        [UIValue("unranked")]
+        private bool Unranked
         {
-            get => _unranked; 
+            get => _unranked;
             set
             {
                 _unranked = value;
@@ -222,6 +244,7 @@ namespace AccSaber.UI.ViewControllers
                 NotifyPropertyChanged(nameof(Ranked));
             }
         }
+
         [UIValue("ranked")] private bool Ranked => !_unranked && !_loading;
 
         #endregion UI Values & Components
@@ -234,6 +257,7 @@ namespace AccSaber.UI.ViewControllers
             if (cell is LeaderboardEntryDisplay dataInfo && lsmc is not null)
                 lsmc.ShowModal(dataInfo.ScoreData);
         }
+
         [UIAction("OnCellHighlightChanged")]
         private void OnCellHighlightChanged(ICellDataSource cell, bool highlighted)
         {
@@ -282,7 +306,7 @@ namespace AccSaber.UI.ViewControllers
 
             if (dataInfo.AllowUnderline)
                 MainThreadDispatcher.EnqueueRoutine(highlighted ? FadeToColorUnderline(underlineHighlightedColor.Color()) : FadeToColorUnderline(LeaderboardEntryDisplay.DefaultUnderlineColor.Color()));
-            
+
             if (!dataInfo.BGColor.Equals(DIMMER))
                 MainThreadDispatcher.EnqueueRoutine(highlighted ? FadeToColorBackground(dataInfo.BGColor.DimColor(-4).Color()) : FadeToColorBackground(dataInfo.BGColor.Color()));
         }
@@ -305,7 +329,7 @@ namespace AccSaber.UI.ViewControllers
                     rivalsSelector.gameObject.SetActive(!PC.CombineRelations);
                     relationsSelector.gameObject.SetActive(PC.CombineRelations);
 
-                    selectorContainer.preferredHeight = PC.CombineRelations ? globeIconSize + iconSize * 2 + 3 : globeIconSize + iconSize * 3 + 3;
+                    selectorContainer.preferredHeight = PC.CombineRelations ? globeIconSize + (iconSize * 2) + 3 : globeIconSize + (iconSize * 3) + 3;
 
                     if (PC.CombineRelations)
                     {
@@ -324,6 +348,7 @@ namespace AccSaber.UI.ViewControllers
                     locker.Value.Dispose();
                 }
             }
+
             MainThreadDispatcher.EnqueueRoutine(UpdateUI());
         }
 
@@ -338,8 +363,7 @@ namespace AccSaber.UI.ViewControllers
 
             globalSelector.DefaultColor = GREY.Color();
             selectorDefaultColor = globalSelector.DefaultColor;
-            DisplayType = LeaderboardDisplayType.Global;
-            UpdateSelectors(LeaderboardDisplayType.Global);
+            UpdateSelectors(DisplayType);
 
             highlightPageTopColor = pageTopSelector.HighlightColor;
             highlightPageYouColor = pageYouSelector.HighlightColor;
@@ -381,7 +405,11 @@ namespace AccSaber.UI.ViewControllers
 
             Interlocked.Increment(ref refreshVersion);
 
-            --page;
+            if (DisplayType == LeaderboardDisplayType.Enemies && previousPages.Count > 0)
+                page = previousPages.Pop();
+            else
+                --page;
+
             ReloadLeaderboard();
         }
 
@@ -399,8 +427,11 @@ namespace AccSaber.UI.ViewControllers
         [UIAction("OnPageDown")]
         private void OnPageDown()
         {
-            if (scoreDatas.Count < PAGE_LENGTH || CurrentHash is null)
+            if (scoreDatas.Count < PAGE_LENGTH || CurrentHash is null || nextPage <= page)
                 return;
+
+            if (DisplayType == LeaderboardDisplayType.Enemies)
+                previousPages.Push(page);
 
             Interlocked.Increment(ref refreshVersion);
 
@@ -427,6 +458,20 @@ namespace AccSaber.UI.ViewControllers
 
         #region Methods
 
+        public void QueueFilterType(LeaderboardDisplayType type)
+        {
+            if (isActiveAndEnabled)
+            {
+                ChangeFilter(type);
+                return;
+            }
+
+            if (loaded)
+                UpdateSelectors(type);
+            else
+                DisplayType = type;
+        }
+
         internal AccSaberLeaderboardViewController()
         {
             refreshRequester = new(RefreshRequest, this);
@@ -438,6 +483,7 @@ namespace AccSaber.UI.ViewControllers
             UpdateHeaderTitle();
             DoEnableUpdate();
         }
+
         private void OnDisable()
         {
             if (titlePaneTitleText is not null)
@@ -450,25 +496,10 @@ namespace AccSaber.UI.ViewControllers
                 titlePanelTitle = null;
             }
         }
-        private void Awake()
-        {
-            store.OnLeaderboardUpdated += OnUpdateDiff;
-            aspvc?.OnSettingsClicked += OnSettingsClicked;
-            AccSaberStore.OnPlayerScoreUpdated += OnPlayerScoreUpdated;
-            lbsmc?.OnCombineRelations += ToggleCombinedIcons;
-        }
-        private new void OnDestroy()
-        {
-            base.OnDestroy();
 
-            store.OnLeaderboardUpdated -= OnUpdateDiff;
-            aspvc?.OnSettingsClicked -= OnSettingsClicked;
-            AccSaberStore.OnPlayerScoreUpdated -= OnPlayerScoreUpdated;
-            lbsmc?.OnCombineRelations -= ToggleCombinedIcons;
-        }
         internal void OnGameRefresh()
         {
-            api.InvalidateCache();
+            accApi.InvalidateCache();
 
             Interlocked.Increment(ref refreshVersion);
 
@@ -495,14 +526,30 @@ namespace AccSaber.UI.ViewControllers
                 }
             }
 
+            if (counterInfo.ForceShow)
+            {
+                ForceShowLeaderboard();
+            }
+
+            if (counterInfo.ScoreBeaten)
+            {
+                (bool, TimeSpan) args = counterInfo.ScoreBeatenInfo.Value;
+                store.InvalidateCurrentMapCache();
+                LoadUntilNextRefresh(args.Item1, args.Item2);
+            }
+
+            counterInfo.ClearFlags();
+
             TryUpdateCurrentMap();
             MainThreadDispatcher.EnqueueRoutine(WaitUntilValidUpdate());
         }
 
         private void RefreshRequest() => ForceRefresh(false);
+
         private bool LoadRequest() => !ShowLoading(true);
 
         private void OnSettingsClicked() => lbsmc?.ShowModal(leaderboardContainer.transform);
+
         private void OnPlayerScoreUpdated(AccSaberLeaderboardEntry token)
         {
             Plugin.Log.Info("Player score recieved");
@@ -527,11 +574,11 @@ namespace AccSaber.UI.ViewControllers
             HMUI.Screen screen = gameObject.GetComponentInParent<HMUI.Screen>();
             if (screen is null) return null;
 
-            //var leaderboardVC = screen.transform.FindChildRecursive("PlatformLeaderboardViewController");
+            // var leaderboardVC = screen.transform.FindChildRecursive("PlatformLeaderboardViewController");
             Transform leaderboardVC = screen.transform.Find("PlatformLeaderboardViewController");
             if (leaderboardVC is null) return null;
 
-            //GameObject header = leaderboardVC.transform.FindChildRecursive("HeaderPanel").gameObject;
+            // GameObject header = leaderboardVC.transform.FindChildRecursive("HeaderPanel").gameObject;
             return leaderboardVC.transform.Find("HeaderPanel")?.gameObject;
         }
 
@@ -563,6 +610,8 @@ namespace AccSaber.UI.ViewControllers
 
             Interlocked.Increment(ref refreshVersion);
 
+            previousPages.Clear();
+
             page = 1;
             currentPage = 0;
             UpdateSelectors(type);
@@ -583,18 +632,15 @@ namespace AccSaber.UI.ViewControllers
         {
             ClickableImage? ci = GetSelector(DisplayType);
 
-            if (ci is null)
-                return;
-
-            ci.DefaultColor = selectorDefaultColor;
+            ci?.DefaultColor = selectorDefaultColor;
 
             ci = GetSelector(newDisplayType);
 
-            if (ci is null)
-                return;
-
-            selectorDefaultColor = ci.DefaultColor;
-            ci.DefaultColor = ci.HighlightColor;
+            if (ci is not null)
+            {
+                selectorDefaultColor = ci.DefaultColor;
+                ci.DefaultColor = ci.HighlightColor;
+            }
 
             DisplayType = newDisplayType;
         }
@@ -621,10 +667,12 @@ namespace AccSaber.UI.ViewControllers
 
 #if NEW_VERSION
         private void OnUpdateDiff(BeatmapKey key, BeatmapLevel? beatmap) => UpdateDiff(beatmap, key);
+
         private bool UpdateDiff(BeatmapLevel? beatmap, BeatmapKey key)
         {
 #else
         private void OnUpdateDiff(IDifficultyBeatmap beatmap) => UpdateDiff(beatmap);
+
         private bool UpdateDiff(IDifficultyBeatmap beatmap)
         {
 #endif
@@ -647,7 +695,7 @@ namespace AccSaber.UI.ViewControllers
                 CurrentDiff = key.difficulty;
 #else
                 string? hash = manager.GetHash(beatmap);
-                
+
                 if (string.IsNullOrEmpty(hash))
                 {
                     Plugin.Log.Critical("Cannot update leaderboard, current hash is null!!!");
@@ -686,6 +734,7 @@ namespace AccSaber.UI.ViewControllers
             if (!gameObject.activeInHierarchy || !await DoRefresh(false))
                 refreshRequester.Request(false);
         }
+
         private void ForceRefresh(bool overridePlayerScore, int version = -1)
         {
             if (!gameObject.activeInHierarchy)
@@ -695,6 +744,7 @@ namespace AccSaber.UI.ViewControllers
 
             _ = ForceRefresh_Internal(overridePlayerScore, version);
         }
+
         private async Task ForceRefresh_Internal(bool overridePlayerScore, int version)
         {
             try
@@ -706,11 +756,12 @@ namespace AccSaber.UI.ViewControllers
                 Plugin.Log.Error(e);
             }
         }
+
         private async Task<bool> DoRefresh(bool overridePlayerScore, int version = -1)
         {
             AsyncLock.Releaser? theLock = await forceRefreshLock.LockAsync();
 
-            if (theLock is null) 
+            if (theLock is null)
                 return false;
 
             using (theLock.Value)
@@ -732,7 +783,7 @@ namespace AccSaber.UI.ViewControllers
                     if (hash is null)
                         return false;
 
-                    AccSaberBasicDifficulty? newDifficultyInfo = api.GetLeaderboard(hash, diff); // just a dictionary lookup
+                    AccSaberBasicDifficulty? newDifficultyInfo = accApi.GetLeaderboard(hash, diff); // just a dictionary lookup
                     bool ranked = newDifficultyInfo is not null;
 
                     if (version != refreshVersion)
@@ -740,7 +791,7 @@ namespace AccSaber.UI.ViewControllers
 
                     difficultyInfo = newDifficultyInfo;
 
-                    //Plugin.Log.Info($"ranked = {ranked}, diffId = {difficultyInfo?.DifficultyId}");
+                    // Plugin.Log.Info($"ranked = {ranked}, diffId = {difficultyInfo?.DifficultyId}");
 
                     OnMapChanged?.Invoke(ranked);
 
@@ -763,6 +814,7 @@ namespace AccSaber.UI.ViewControllers
                                 Plugin.Log.Error(e);
                             }
                         }
+
                         MainThreadDispatcher.EnqueueRoutine(ShowBad());
                         return true;
                     }
@@ -775,26 +827,17 @@ namespace AccSaber.UI.ViewControllers
                         return false;
 
                     await LoadLeaderboardAsync();
-                } 
+                }
                 catch (Exception e)
                 {
                     Plugin.Log.Error(e);
                     return false;
                 }
             }
+
             return true;
         }
 
-        public bool LoadUntilNextRefreshIfScoreBeaten(int score, bool overridePlayerScore, TimeSpan timeout = default)
-        {
-            if ((currentPlayerScore?.Score ?? -1) < score)
-            {
-                store.InvalidateCurrentMapCache();
-                LoadUntilNextRefresh(overridePlayerScore, timeout);
-                return true;
-            }
-            return false;
-        }
         public void LoadUntilNextRefresh(bool overridePlayerScore, TimeSpan timeout = default)
         {
             if (!ShowLoading(true))
@@ -806,6 +849,7 @@ namespace AccSaber.UI.ViewControllers
             if (timeout > TimeSpan.Zero)
                 refreshRequester.RequestIn(timeout);
         }
+
         private bool ShowLoading(bool forceLoad = false)
         {
             if (!gameObject.activeInHierarchy)
@@ -835,8 +879,7 @@ namespace AccSaber.UI.ViewControllers
                 requestedPage,
                 displayType,
                 filter,
-                relationLen
-            );
+                relationLen);
 
             return true;
         }
@@ -847,8 +890,7 @@ namespace AccSaber.UI.ViewControllers
                 int requestedPage,
                 LeaderboardDisplayType displayType,
                 Func<AccSaberLeaderboardEntry, bool>? filter,
-                int relationLen
-            )
+                int relationLen)
         {
             try
             {
@@ -857,11 +899,11 @@ namespace AccSaber.UI.ViewControllers
                 if (displayType == LeaderboardDisplayType.Country)
                 {
                     string country = (await store.GetCurrentUserAsync()).Country;
-                    gotCachedData = api.ScoreDataCached(difficultyId, requestedPage, country);
+                    gotCachedData = accApi.ScoreDataCached(difficultyId, requestedPage, country);
                 }
                 else
                 {
-                    gotCachedData = api.ScoreDataCached(difficultyId, requestedPage, filter, relationLen);
+                    gotCachedData = accApi.ScoreDataCached(difficultyId, requestedPage, filter, relationLen);
                 }
 
                 MainThreadDispatcher.EnqueueAction(() =>
@@ -896,10 +938,8 @@ namespace AccSaber.UI.ViewControllers
             }
         }
 
-        public void ForceShowLeaderboard()
-        {
-            MainThreadDispatcher.EnqueueAction(() => Unranked = false);
-        }
+        public void ForceShowLeaderboard() => MainThreadDispatcher.EnqueueAction(() => Unranked = false);
+
         public async void ShowPlayerPage(string playerId)
         {
             try
@@ -918,7 +958,7 @@ namespace AccSaber.UI.ViewControllers
 
                 ShowLoading();
 
-                AccSaberLeaderboardEntry? playerScore = await api.GetScoreData(playerId, hash, diff);
+                AccSaberLeaderboardEntry? playerScore = await accApi.GetScoreData(playerId, hash, diff);
 
                 if (version != refreshVersion || CurrentHash != hash || !CurrentDiff.Equals(diff))
                     return;
@@ -942,6 +982,7 @@ namespace AccSaber.UI.ViewControllers
                 Plugin.Log.Error("There was an error setting the leaderboard page to target!\n" + e);
             }
         }
+
         private async Task LoadLeaderboardAsync(bool force = false)
         {
             if ((page == currentPage || DifficultyId is null) && !force) return; // already on this page or no leaderboard selected, no need to reload
@@ -958,6 +999,7 @@ namespace AccSaber.UI.ViewControllers
                 Guid? difficultyId = DifficultyId;
                 int requestedPage = page;
                 LeaderboardDisplayType requestedDisplayType = DisplayType;
+                int currentNextPage = requestedPage + 1;
 
                 if (difficultyId is null)
                     return;
@@ -966,26 +1008,75 @@ namespace AccSaber.UI.ViewControllers
 
                 await playerInfo.LoadTask;
 
-                AccSaberLeaderboardEntry[]? scores;
+                AccSaberLeaderboardEntry[]? scores = null;
+
+                if ((requestedDisplayType & LeaderboardDisplayType.Relations) > 0 && (await playerInfo.GetLastUpdatedAsync(requestedDisplayType)) > lastUpdated)
+                    accApi.InvalidateCache(difficultyId.Value);
 
                 switch (requestedDisplayType)
                 {
                     case LeaderboardDisplayType.Global:
-                        scores = await api.GetScoreData(requestedPage, difficultyId.Value);
+                        scores = await accApi.GetScoreData(requestedPage, difficultyId.Value);
                         break;
 
                     case LeaderboardDisplayType.Relations:
-                        scores = await api.GetScoreData(requestedPage, difficultyId.Value, RelationType.follower, RelationType.rival);
+                        scores = await accApi.GetScoreData(requestedPage, difficultyId.Value, RelationType.follower, RelationType.rival);
                         break;
 
                     case LeaderboardDisplayType.Followed:
                     case LeaderboardDisplayType.Rivals:
-                        scores = await api.GetScoreData(requestedPage, difficultyId.Value, requestedDisplayType.Convert());
+                        scores = await accApi.GetScoreData(requestedPage, difficultyId.Value, requestedDisplayType.Convert());
+                        break;
+
+                    case LeaderboardDisplayType.Enemies:
+                        AccSaberPlayer player = await store.GetCurrentUserAsync();
+                        Guid? clanId = clanWarsController.PlayerClan;
+
+                        if (clanId is null)
+                        {
+                            Plugin.Log.Warn("Player is not in a clan. Cannot load enemies leaderboard.");
+                            break;
+                        }
+
+                        AccSaberClanWar? war = clanWarsController.WarCacher.FirstOrDefault().Value?.War;
+                        if (war is null)
+                        {
+                            Plugin.Log.Warn("No active clan war found for the player's clan. Cannot load enemies leaderboard.");
+                            break;
+                        }
+
+                        bool isPlayerClanAttacking = war.AttackingClanData.ClanIds.Contains(clanId.Value);
+                        IEnumerable<Guid> otherClanIds = isPlayerClanAttacking ? war.DefendingClanData.ClanIds : war.AttackingClanData.ClanIds;
+                        HashSet<string> enemyIds = [player.PlayerId];
+
+                        if (!enemyDataCache.TryGetValue(war.Id, out Func<AccSaberLeaderboardEntry, bool>? filter))
+                        {
+                            foreach (Guid otherClanId in otherClanIds)
+                            {
+                                AccSaberPagedContent<AccSaberPlayer>? enemies = await api.CallAPI_Json<AccSaberPagedContent<AccSaberPlayer>>(
+                                    string.Format(HelpfulPaths.APAPI_CLAN_MEMBERS, otherClanId, 0, 50), AccsaberAPI.Throttler);
+                                if (enemies is null || enemies.Content is null)
+                                    continue;
+
+                                enemyIds.UnionWith(enemies.Content.Select(player => player.PlayerId));
+                            }
+
+                            filter = entry => enemyIds.Contains(entry.PlayerId);
+                            enemyDataCache.Add(war.Id, filter);
+                        }
+
+                        string repString = string.Format(HelpfulPaths.APAPI_CLAN_WAR_SCORES, difficultyId, war.Id, "{0}", "{1}");
+
+                        (scores, currentNextPage) = await accApi.GetScoreData(requestedPage, difficultyId.Value, filter, LeaderboardDisplayType.Enemies, pageMult: 2, overrideCall: repString);
+                        ++currentNextPage;
+
+                        if (currentPlayerPage == 0 && scores.Any(score => score.PlayerId.Equals(player.PlayerId)))
+                            currentPlayerPage = requestedPage;
                         break;
 
                     case LeaderboardDisplayType.Country:
                         string country = (await store.GetCurrentUserAsync()).Country;
-                        scores = await api.GetScoreData(requestedPage, difficultyId.Value, country);
+                        scores = await accApi.GetScoreData(requestedPage, difficultyId.Value, country);
                         break;
 
                     default:
@@ -1016,14 +1107,15 @@ namespace AccSaber.UI.ViewControllers
                         refreshRequester.CancelRequest();
 
                         currentPage = requestedPage;
-                        nextPage = requestedPage + 1;
+                        nextPage = currentNextPage;
+                        lastUpdated = DateTime.UtcNow;
 
                         scoreDatas.Clear();
 
                         if (scores is not null)
-                            scoreDatas.AddRange(scores.Select(score => new LeaderboardEntryDisplay(score, this)));
+                            scoreDatas.AddRange(scores.Select(entryFactory.Create));
 
-                        SetSelectorButtonSelectability(currentPlayerPage > 0 || currentPlayerPage == 0 && AttemptToSetPlayerPage());
+                        SetSelectorButtonSelectability(currentPlayerPage > 0 || (currentPlayerPage == 0 && AttemptToSetPlayerPage()));
 
                         leaderboard.PrefNumberOfCells = OnPlayerPage ? PAGE_LENGTH : PAGE_LENGTH + 2;
                         leaderboard.MainCellSize = CellSize;
@@ -1049,7 +1141,7 @@ namespace AccSaber.UI.ViewControllers
         {
             Color greyedOut = GREYED_OUT.Color();
 
-            bool atTop = currentPage == 1, atBottom = scoreDatas.Count < PAGE_LENGTH;
+            bool atTop = currentPage == 1, atBottom = scoreDatas.Count < PAGE_LENGTH || nextPage <= page;
 
             if (!atTop)
             {
@@ -1084,13 +1176,14 @@ namespace AccSaber.UI.ViewControllers
         {
             if (OnPlayerPage)
                 currentPlayerPage = page;
-            else if (api.TryGetRankWithFilter(DifficultyId!.Value, playerInfo.PlayerID!, CurrentFilter, out int rank))
+            else if (accApi.TryGetRankWithFilter(DifficultyId!.Value, playerInfo.PlayerID!, CurrentFilter, out int rank))
                 currentPlayerPage = (int)Math.Ceiling(rank / (float)PAGE_LENGTH);
             else return false;
             return true;
         }
 
         private async Task<int> GetPlayerPage(bool overrideLastScore) => CurrentHash is not null ? await GetPlayerPage(overrideLastScore, CurrentHash, CurrentDiff, refreshVersion) : 0;
+
         private async Task<int> GetPlayerPage(bool overrideLastScore, string hash, BeatmapDifficulty diff, int version)
         {
             await playerInfo.LoadTask;
@@ -1098,7 +1191,7 @@ namespace AccSaber.UI.ViewControllers
             AccSaberLeaderboardEntry? score = currentPlayerScore;
 
             if (overrideLastScore || score is null || playerScoreVersion != version)
-                score = await api.GetScoreData(playerInfo.PlayerID!, hash, diff);
+                score = await accApi.GetScoreData(playerInfo.PlayerID!, hash, diff);
 
             if (version != refreshVersion)
                 return -1;
@@ -1111,11 +1204,27 @@ namespace AccSaber.UI.ViewControllers
 
             return DisplayType switch
             {
-                LeaderboardDisplayType.Global => (int)Math.Ceiling(currentPlayerScore.Rank / (float)PAGE_LENGTH),
+                LeaderboardDisplayType.Global or LeaderboardDisplayType.Enemies => (int)Math.Ceiling(currentPlayerScore.Rank / (float)PAGE_LENGTH),
                 _ => 0 // At this point, we do not have the information needed to get the rank of any other display type.
             };
         }
-#endregion
+
+        void IInitializable.Initialize()
+        {
+            store.OnLeaderboardUpdated += OnUpdateDiff;
+            aspvc.OnSettingsClicked += OnSettingsClicked;
+            store.OnPlayerScoreUpdated += OnPlayerScoreUpdated;
+            lbsmc.OnCombineRelations += ToggleCombinedIcons;
+        }
+
+        void IDisposable.Dispose()
+        {
+            store.OnLeaderboardUpdated -= OnUpdateDiff;
+            aspvc.OnSettingsClicked -= OnSettingsClicked;
+            store.OnPlayerScoreUpdated -= OnPlayerScoreUpdated;
+            lbsmc.OnCombineRelations -= ToggleCombinedIcons;
+        }
+        #endregion
 
         private class TextSpacer : ICellDataSource
         {

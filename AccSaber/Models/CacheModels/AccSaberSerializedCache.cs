@@ -1,9 +1,9 @@
-﻿using AccSaber.Models.Base;
-using JetBrains.Annotations;
-using Newtonsoft.Json;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using AccSaber.Models.Base;
+using JetBrains.Annotations;
+using Newtonsoft.Json;
 
 namespace AccSaber.Models.CacheModels
 {

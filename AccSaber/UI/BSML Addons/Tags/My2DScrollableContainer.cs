@@ -1,8 +1,8 @@
-﻿using AccsaberLeaderboard.UI.Components;
+using System.Collections.Generic;
+using AccsaberLeaderboard.UI.Components;
 using BeatSaberMarkupLanguage;
 using BeatSaberMarkupLanguage.Tags;
 using HMUI;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -18,8 +18,7 @@ namespace AccSaber.UI.BSML_Addons.Tags
             GameObject root = new(
             "2DScrollableContainer",
             typeof(RectTransform),
-            typeof(AxisFilteredScrollRect)
-            );
+            typeof(AxisFilteredScrollRect));
 
             root.transform.SetParent(parent, false);
 
@@ -29,8 +28,6 @@ namespace AccSaber.UI.BSML_Addons.Tags
             rootRt.anchorMax = Vector2.one;
             rootRt.anchoredPosition = Vector2.zero;
             rootRt.sizeDelta = Vector2.zero;
-
-
 
             GameObject viewport = new("Viewport");
 
@@ -52,8 +49,6 @@ namespace AccSaber.UI.BSML_Addons.Tags
 
             Mask mask = viewport.AddComponent<Mask>();
             mask.showMaskGraphic = false;
-
-
 
             GameObject content = new("Content", typeof(CustomBackground));
 
@@ -106,8 +101,7 @@ namespace AccSaber.UI.BSML_Addons.Tags
                 "Horizontal Scrollbar",
                 Scrollbar.Direction.LeftToRight,
                 new Color(1f, 1f, 1f, 0.12f),
-                new Color(1f, 1f, 1f, 0.55f)
-            );
+                new Color(1f, 1f, 1f, 0.55f));
 
             RectTransform hRt = horizontalScrollbar.GetComponent<RectTransform>();
             hRt.anchorMin = new Vector2(0f, 0f);
@@ -120,8 +114,7 @@ namespace AccSaber.UI.BSML_Addons.Tags
                 "Vertical Scrollbar",
                 Scrollbar.Direction.BottomToTop,
                 new Color(1f, 1f, 1f, 0.12f),
-                new Color(1f, 1f, 1f, 0.55f)
-            );
+                new Color(1f, 1f, 1f, 0.55f));
 
             RectTransform vRt = verticalScrollbar.GetComponent<RectTransform>();
             vRt.anchorMin = new Vector2(1f, 0f);
@@ -151,8 +144,7 @@ namespace AccSaber.UI.BSML_Addons.Tags
         {
             GameObject scrollbarGo = new(
                 name,
-                typeof(RectTransform)
-            );
+                typeof(RectTransform));
 
             scrollbarGo.transform.SetParent(parent, false);
 
@@ -161,8 +153,7 @@ namespace AccSaber.UI.BSML_Addons.Tags
 
             GameObject slidingAreaGo = new(
                 "Sliding Area",
-                typeof(RectTransform)
-            );
+                typeof(RectTransform));
 
             slidingAreaGo.transform.SetParent(scrollbarGo.transform, false);
 
@@ -174,8 +165,7 @@ namespace AccSaber.UI.BSML_Addons.Tags
 
             GameObject handleGo = new(
                 "Handle",
-                typeof(RectTransform)
-            );
+                typeof(RectTransform));
 
             handleGo.transform.SetParent(slidingAreaGo.transform, false);
 
@@ -203,6 +193,7 @@ namespace AccSaber.UI.BSML_Addons.Tags
 
             return scrollbar;
         }
+
         private static void ConfigureImage(ImageView imageView, Color color, bool raycastTarget)
         {
             imageView.color = color;
@@ -420,8 +411,8 @@ namespace AccSaber.UI.BSML_Addons.Tags
 
             float normalized = handleStart / travel;
 
-            if (direction == Direction.RightToLeft ||
-                direction == Direction.TopToBottom)
+            if (direction is Direction.RightToLeft or
+                Direction.TopToBottom)
             {
                 normalized = 1f - normalized;
             }
@@ -479,15 +470,9 @@ namespace AccSaber.UI.BSML_Addons.Tags
             }
         }
 
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
+        private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 
-        private static bool IsFinite(Vector2 value)
-        {
-            return IsFinite(value.x) && IsFinite(value.y);
-        }
+        private static bool IsFinite(Vector2 value) => IsFinite(value.x) && IsFinite(value.y);
     }
 
     public class AxisFilteredScrollRect : ScrollRect
@@ -545,10 +530,7 @@ namespace AccSaber.UI.BSML_Addons.Tags
             _registeredCullTargets.Remove(target);
         }
 
-        public void ClearCullTargets()
-        {
-            _registeredCullTargets.Clear();
-        }
+        public void ClearCullTargets() => _registeredCullTargets.Clear();
 
         public override void OnScroll(PointerEventData eventData)
         {
@@ -767,10 +749,7 @@ namespace AccSaber.UI.BSML_Addons.Tags
             return Rect.MinMaxRect(xMin, yMin, xMax, yMax);
         }
 
-        private static bool ShouldIgnoreCull(RectTransform target)
-        {
-            return target.GetComponent<ScrollCullIgnore>() is not null;
-        }
+        private static bool ShouldIgnoreCull(RectTransform target) => target.GetComponent<ScrollCullIgnore>() is not null;
 
         private void RepairInvalidState()
         {
@@ -784,15 +763,9 @@ namespace AccSaber.UI.BSML_Addons.Tags
                 verticalNormalizedPosition = 1f;
         }
 
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
+        private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 
-        private static bool IsFinite(Vector2 value)
-        {
-            return IsFinite(value.x) && IsFinite(value.y);
-        }
+        private static bool IsFinite(Vector2 value) => IsFinite(value.x) && IsFinite(value.y);
 
         public void ForceUpdateCulling()
         {

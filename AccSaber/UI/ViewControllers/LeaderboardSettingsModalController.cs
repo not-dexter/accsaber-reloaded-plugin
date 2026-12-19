@@ -1,12 +1,13 @@
-﻿using AccSaber.Configuration;
+using System;
+using System.ComponentModel;
+using AccSaber.API;
+using AccSaber.Configuration;
 using AccSaber.Consts;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
 using BeatSaberMarkupLanguage.Attributes;
 using BeatSaberMarkupLanguage.Parser;
 using HMUI;
-using System;
-using System.ComponentModel;
 using UnityEngine;
 using Zenject;
 
@@ -15,7 +16,7 @@ namespace AccSaber.UI.ViewControllers
     internal sealed class LeaderboardSettingsModalController : IInitializable, IDisposable
     {
         private bool _parsed;
-        
+
         [UIComponent("modal")]
         private ModalView _modalView = null!;
 
@@ -23,19 +24,22 @@ namespace AccSaber.UI.ViewControllers
         private readonly BSMLParserParams _parserParams = null!;
 
         public event PropertyChangedEventHandler? PropertyChanged;
+
         public event Action? OnCombineRelations;
 
         [Inject] private readonly PluginConfig PC = null!;
+        [Inject] private readonly AccsaberAPI api = null!;
+
         private void Parse(Transform parentTransform)
         {
             if (!_parsed)
             {
                 VersionUtils.Parse(ResourcePaths.LEADERBOARD_SETTINGS_MODAL, parentTransform.gameObject, this);
                 _modalView.name = "LeaderboardSettingsModalController";
-                
+
                 _parsed = true;
             }
-			
+
             _modalView.transform.SetParent(parentTransform.transform);
             Accessors.ViewValidAccessor(ref _modalView) = false;
         }
@@ -45,6 +49,7 @@ namespace AccSaber.UI.ViewControllers
         {
             get => PC.ShowCombo; set => PC.ShowCombo = value;
         }
+
         [UIValue("ShowStreak")]
         public bool ShowStreak
         {
@@ -67,12 +72,12 @@ namespace AccSaber.UI.ViewControllers
         {
             get => PC.AccDecimals; set => PC.AccDecimals = value;
         }
+
         [UIValue("TimePlaces")]
         public int TimePlaces
         {
             get => PC.TimePlaces; set => PC.TimePlaces = value;
         }
-
 
         [UIValue("DisablePopups")]
         public bool DisablePopups
@@ -85,10 +90,14 @@ namespace AccSaber.UI.ViewControllers
         {
             get => !PC.SubmitOnIncompletePlay; set => PC.SubmitOnIncompletePlay = !value;
         }
+
+        [UIAction("ClearCache")]
+        private void ClearCache() => api.InvalidateAllCache();
+
         public void ShowModal(Transform parentTransform)
         {
             Parse(parentTransform);
-            
+
             _parserParams.EmitEvent("close-modal");
             _parserParams.EmitEvent("open-modal");
 
@@ -101,22 +110,18 @@ namespace AccSaber.UI.ViewControllers
             {
                 return;
             }
-			
+
             _parserParams.EmitEvent("close-modal");
         }
 
-        public void Initialize()
-        {
-            PC.PropertyChanged += PluginConfigUpdated;
-        }
-        public void Dispose()
-        {
-            PC.PropertyChanged -= PluginConfigUpdated;
-        }
+        public void Initialize() => PC.PropertyChanged += PluginConfigUpdated;
+
+        public void Dispose() => PC.PropertyChanged -= PluginConfigUpdated;
 
         private void PluginConfigUpdated(object sender, PropertyChangedEventArgs args)
         {
-            if (args.PropertyName is nameof(PluginConfig.DisablePopups)){
+            if (args.PropertyName is nameof(PluginConfig.DisablePopups))
+            {
                 PropertyChanged?.Invoke(this, new(nameof(DisablePopups)));
                 Plugin.Log.Info("this works");
             }

@@ -1,4 +1,4 @@
-﻿using AccSaber.Models.ItemModels.ValueTypes.States;
+using AccSaber.Models.ItemModels.ValueTypes.States;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
 

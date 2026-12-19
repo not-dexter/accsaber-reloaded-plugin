@@ -1,10 +1,11 @@
-﻿using AccSaber.Counter;
+using System;
+using AccSaber.Counter;
 using AccSaber.Models.Base;
 using AccSaber.Utils;
+using AccSaber.Utils.JsonConverters;
 using AccSaber.Utils.Misc;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
-using System;
 
 namespace AccSaber.Models.CacheModels
 {
@@ -41,13 +42,14 @@ namespace AccSaber.Models.CacheModels
         [JsonProperty("timeSet")]
         public DateTime TimeSet { get; set; }
 
-        [JsonProperty("difficulty")]
+        [JsonProperty("difficulty"), JsonConverter(typeof(EnumJsonConverter<BeatmapDifficulty>))]
         public BeatmapDifficulty? Difficulty { get; set; } = null;
 
-        [JsonProperty("category")]
+        [JsonProperty("category"), JsonConverter(typeof(EnumJsonConverter<APCategory>))]
         public APCategory? Category { get; set; } = null;
 
         public AccSaberPlayerScore() { }
+
         internal AccSaberPlayerScore(AccSaberLeaderboardEntry score)
         {
             Rank = score.Rank;
@@ -59,9 +61,10 @@ namespace AccSaber.Models.CacheModels
             AP = score.AP;
             WeightedAp = score.WeightedAp;
             TimeSet = score.TimeSet;
-            Difficulty = EnumUtils.ReloadedDiffToDiff(MiscUtils.ParseEnum<ReloadedDifficulty>(score.Difficulty));
+            Difficulty = EnumUtils.ReloadedDiffToDiff(Enum.TryParse(score.Difficulty, out ReloadedDifficulty result) ? result : null);
             Category = EnumUtils.ReloadedCategoryIdToCategory(score.CategoryId);
         }
+
         internal AccSaberPlayerScore(AccSaberBasicPlayerScore score)
         {
             Rank = score.Rank;
@@ -74,10 +77,8 @@ namespace AccSaber.Models.CacheModels
             TimeSet = score.TimeSet;
         }
 
-        internal void SetWeight(APCalc calc)
-        {
-            WeightedAp = AP * calc.GetWeight(PersonalRank);
-        }
+        internal void SetWeight(APCalc calc) => WeightedAp = AP * calc.GetWeight(PersonalRank);
+
         internal void SetValues(AccSaberBasicDifficulty diff, APCalc calc)
         {
             if (PersonalRank < 0)
@@ -88,19 +89,9 @@ namespace AccSaber.Models.CacheModels
 
             SetWeight(calc);
         }
-        internal void SetValues(SerializationHandler handler, APCalc calc) => 
+
+        internal void SetValues(SerializationHandler handler, APCalc calc) =>
             SetValues(handler.GetDiffById(DifficultyId)!, calc);
-        
-        internal void SetValues()
-        {
-            SerializationHandler? handler = Plugin.Container.TryResolve<SerializationHandler>();
-            APCalc? calc = Plugin.Container.TryResolve<APCalc>();
-
-            if (handler is null || calc is null)
-                throw new Exception("Cannot resolve util classes.");
-
-            SetValues(handler, calc);
-        }
     }
 
     [UsedImplicitly]

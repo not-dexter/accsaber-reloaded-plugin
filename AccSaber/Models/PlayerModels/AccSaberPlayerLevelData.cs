@@ -1,4 +1,4 @@
-﻿using AccSaber.Models.Base;
+using AccSaber.Models.Base;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
 

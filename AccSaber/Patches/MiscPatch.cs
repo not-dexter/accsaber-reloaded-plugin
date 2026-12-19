@@ -1,16 +1,14 @@
-﻿using HarmonyLib;
 using System;
 using System.Reflection;
+using HarmonyLib;
 using Zenject;
 
 namespace AccSaber.Patches
 {
     internal static class MiscPatch
     {
-        internal static void ApplyPatches(Harmony harmony)
-        {
-            GetCounterContainer(harmony);
-        }
+        internal static void ApplyPatches(Harmony harmony) => GetCounterContainer(harmony);
+
         private static void GetCounterContainer(Harmony harmony)
         {
             if (!Plugin.CountersInstalled)
@@ -23,6 +21,7 @@ namespace AccSaber.Patches
 
             harmony.Patch(installBindingsMethod, postfix: new(postfix));
         }
+
         private static void InstallBindingsPostfix(object __instance)
         {
             try

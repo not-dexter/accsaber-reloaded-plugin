@@ -1,9 +1,9 @@
-﻿using AccSaber.Utils;
+using System.Collections.Generic;
+using AccSaber.Utils;
 using AccsaberLeaderboard.UI.Components;
 using BeatSaberMarkupLanguage;
 using BeatSaberMarkupLanguage.Parser;
 using BeatSaberMarkupLanguage.TypeHandlers;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace AccsaberLeaderboard.UI.BSML_Addons.TypeHandlers

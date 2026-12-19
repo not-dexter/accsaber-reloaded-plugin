@@ -1,10 +1,10 @@
-﻿using AccSaber.Models.Base;
-using AccSaber.Utils;
-using JetBrains.Annotations;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using AccSaber.Models.Base;
+using AccSaber.Utils;
+using JetBrains.Annotations;
+using Newtonsoft.Json;
 
 namespace AccSaber.Models
 {
@@ -24,7 +24,7 @@ namespace AccSaber.Models
         public int Walls { get; set; }
 
         [JsonProperty("duration")]
-        public int DurationInSeconds { get; set; } 
+        public int DurationInSeconds { get; set; }
 
         public bool Equals(AccSaberMetadata other)
         {
@@ -34,6 +34,7 @@ namespace AccSaber.Models
                 Walls == other.Walls &&
                 DurationInSeconds == other.DurationInSeconds;
         }
+
         public bool Equals(IReadonlyBeatmapData other) // Note: This is not complete is checking for equality, as beatmapData doesn't give bpm or duration.
         {
             if (other.cuttableNotesCount == 0)
@@ -49,9 +50,10 @@ namespace AccSaber.Models
             return Notes == other.cuttableNotesCount && Bombs == other.bombsCount && Walls == other.obstaclesCount;
         }
 
-        public override bool Equals(object obj) => 
+        public override bool Equals(object obj) =>
             obj is AccSaberMetadata other && Equals(other);
-        public override int GetHashCode() => 
+
+        public override int GetHashCode() =>
             MiscUtils.GetHashCode(MiscUtils.GetHashCode(Bpm, DurationInSeconds), Notes, Bombs, Walls);
     }
 }

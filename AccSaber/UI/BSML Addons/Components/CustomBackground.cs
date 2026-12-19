@@ -1,10 +1,11 @@
-﻿using BeatSaberMarkupLanguage;
-using BeatSaberMarkupLanguage.Components;
-using HMUI;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
+using AccSaber.API;
+using BeatSaberMarkupLanguage;
+using BeatSaberMarkupLanguage.Components;
+using HMUI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,6 +16,7 @@ namespace AccsaberLeaderboard.UI.Components
         private static readonly Dictionary<string, Sprite> cachedSprites = [];
         private static ImageView? _roundImage;
         private GameObject? _borderTemplate;
+
         private static ImageView RoundImage
         {
             get
@@ -46,9 +48,10 @@ namespace AccsaberLeaderboard.UI.Components
 
         public void Apply(string src, Color tint = default) =>
             ApplyInternal(GetSprite(src), tint);
-        public async System.Threading.Tasks.Task ApplyUrl(string url, Color tint = default)
+
+        internal async System.Threading.Tasks.Task ApplyUrl(string url, APIHandler api, Color tint = default)
         {
-            Sprite? s = await AccSaber.Utils.MiscUtils.GetImage(url);
+            Sprite? s = await AccSaber.Utils.MiscUtils.GetImage(url, api);
 
             if (s is not null)
                 ApplyInternal(s, tint);
@@ -59,7 +62,7 @@ namespace AccsaberLeaderboard.UI.Components
             if (tint == default)
                 tint = Color.white;
 
-            if (Background is not null) 
+            if (Background is not null)
             {
                 DestroyImmediate(Background);
                 Background = null;
@@ -79,6 +82,7 @@ namespace AccsaberLeaderboard.UI.Components
             lock (applyLock)
                 Monitor.PulseAll(applyLock);
         }
+
         public void ApplyBorder(string? src = null, Color tint = default)
         {
             AccSaber.Utils.Safety.MainThreadDispatcher.AssertOnMainThread();
@@ -130,6 +134,7 @@ namespace AccsaberLeaderboard.UI.Components
 
             Border = img;
         }
+
         public void ApplyUnderline(float size, string? src = null, Color tint = default)
         {
             if (tint == default)
@@ -182,6 +187,7 @@ namespace AccsaberLeaderboard.UI.Components
                 if (texture2D.LoadImage(file))
                     outp = Utilities.LoadSpriteFromTexture(texture2D);
             }
+
             cachedSprites.Add(src, outp);
             return outp;
         }

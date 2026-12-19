@@ -1,13 +1,13 @@
-﻿using AccSaber.Configuration;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using AccSaber.Configuration;
 using AccSaber.Models;
 using AccSaber.Models.CacheModels;
 using AccSaber.Utils.Misc;
 using HarmonyLib;
 using IPA.Utilities;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 using Zenject;
 
 namespace AccSaber.Utils
@@ -39,7 +39,7 @@ namespace AccSaber.Utils
             bool playlistManagerExists = false;
             bool playlistLibExists = false;
 
-            foreach (Assembly assemb in AppDomain.CurrentDomain.GetAssemblies()) 
+            foreach (Assembly assemb in AppDomain.CurrentDomain.GetAssemblies())
             {
                 string assembName = assemb.GetName().Name;
 
@@ -101,6 +101,7 @@ namespace AccSaber.Utils
                 Plugin.Log.Error("There was an issue with binding OnPlaylistSelected!\n" + e);
             }
         }
+
         public void Dispose()
         {
             try
@@ -117,9 +118,10 @@ namespace AccSaber.Utils
         }
 
         private static void SetPdvbc(object __instance) => pdvbcInstance = __instance;
+
         private void OnPlaylistSelected(object playlist, object playlistManager)
         {
-            //Plugin.Log.Info("This worked: " + playlist.ToString());
+            // Plugin.Log.Info("This worked: " + playlist.ToString());
             currentPlaylist = playlist;
             currentManagerInstance = playlistManager;
             try
@@ -163,7 +165,8 @@ namespace AccSaber.Utils
                 }
 
                 string playerId = args[2 + offset];
-                APCategory category = (APCategory)Enum.Parse(typeof(APCategory), args[3 + offset]);
+                APCategory category = (APCategory?)MiscUtils.ParseEnumGeneric<APCategory>(args[3 + offset]) ??
+                    throw new ArgumentException($"The category \"{args[3 + offset]}\" cannot be parsed!");
                 string type = args[4 + offset];
 
                 ComparisonType compType = comp.FromComparisonString();
@@ -204,10 +207,10 @@ namespace AccSaber.Utils
                 MethodInfo addMap = playlistType.GetMethod("Add", BindingFlags.Public | BindingFlags.Instance, null, [typeof(string), typeof(string), typeof(string), typeof(string)], null);
                 MethodInfo addDifficulty = playlistSongType.GetMethod("AddDifficulty", BindingFlags.Public | BindingFlags.Instance, null, [typeof(string), typeof(string)], null);
 
-                foreach (var (hash, diffInfo) in maps)
+                foreach ((string? hash, IEnumerable<PlaylistDiffInfo>? diffInfo) in maps)
                 {
                     object playlistSong = addMap.Invoke(currentPlaylist, [hash, null, null, null]);
-                    foreach (var (characteristic, diff) in diffInfo)
+                    foreach ((string? characteristic, BeatmapDifficulty diff) in diffInfo)
                         addDifficulty.Invoke(playlistSong, [characteristic, diff.ToString()]);
                 }
 
@@ -319,17 +322,17 @@ namespace AccSaber.Utils
                 object managerInstance = playlistLibManagerProperty.GetValue(null);
 
                 object playlist = playlistLibManagerType.GetMethod("CreatePlaylist", BindingFlags.Public | BindingFlags.Instance, null, [typeof(string), typeof(string), typeof(string), typeof(string), typeof(string)], null)
-                    .Invoke(managerInstance, [filename, playlistName, PlaylistAuthor, "", null]);
+                    .Invoke(managerInstance, [filename, playlistName, PlaylistAuthor, string.Empty, null]);
 
                 statusUpdater?.Invoke("Adding...");
 
                 MethodInfo addMap = playlistType.GetMethod("Add", BindingFlags.Public | BindingFlags.Instance, null, [typeof(string), typeof(string), typeof(string), typeof(string)], null);
                 MethodInfo addDifficulty = playlistSongType.GetMethod("AddDifficulty", BindingFlags.Public | BindingFlags.Instance, null, [typeof(string), typeof(string)], null);
 
-                foreach (var (hash, diffInfo) in maps)
+                foreach ((string? hash, IEnumerable<PlaylistDiffInfo>? diffInfo) in maps)
                 {
                     object playlistSong = addMap.Invoke(playlist, [hash, null, null, null]);
-                    foreach (var (characteristic, diff) in diffInfo)
+                    foreach ((string? characteristic, BeatmapDifficulty diff) in diffInfo)
                         addDifficulty.Invoke(playlistSong, [characteristic, diff.ToString()]);
                 }
 
@@ -352,6 +355,7 @@ namespace AccSaber.Utils
                     statusUpdater?.Invoke(null);
             }
         }
+
         public void RefreshPlaylist(string filename, bool overrideSettings = false)
         {
             if (playlistLib is null)
@@ -387,6 +391,7 @@ namespace AccSaber.Utils
                 Plugin.Log.Error("Issue refreshing the playlists.\n" + e);
             }
         }
+
 #if NEW_VERSION
         public BeatmapLevelPack? GetPlaylistLevelpack(string filename)
 #else
@@ -413,8 +418,8 @@ namespace AccSaber.Utils
 
                 object? playlistWrapper = playlists.FirstOrDefault(list => filename.Equals((string)filenameProperty.GetValue(list)));
 
-                //Plugin.Log.Info("filename = " + filename);
-                //Plugin.Log.Info("playlists = " + string.Join(", ", playlists.Select(list => (string)filenameProperty.GetValue(list))));
+                // Plugin.Log.Info("filename = " + filename);
+                // Plugin.Log.Info("playlists = " + string.Join(", ", playlists.Select(list => (string)filenameProperty.GetValue(list))));
 
                 if (playlistWrapper is null)
                     return null;
@@ -471,6 +476,7 @@ namespace AccSaber.Utils
         }
 
         public readonly record struct PlaylistMapInfo(string Hash, IEnumerable<PlaylistDiffInfo> DiffInfo);
+
         public readonly record struct PlaylistDiffInfo(string Characteristic, BeatmapDifficulty Difficulty);
     }
 }

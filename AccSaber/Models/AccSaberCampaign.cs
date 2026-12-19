@@ -1,19 +1,20 @@
-﻿//#define PRINT_DEBUG
+// #define PRINT_DEBUG
 
-using AccSaber.Models.Base;
-using AccSaber.Models.JsonConverters;
-using AccSaber.Utils;
-using JetBrains.Annotations;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.Serialization;
+using AccSaber.Models.Base;
+using AccSaber.Utils;
+using AccSaber.Utils.JsonConverters;
+using JetBrains.Annotations;
+using Newtonsoft.Json;
 using UnityEngine;
 
 namespace AccSaber.Models
 {
-    public abstract class CampaignModel : IModel 
+    [UsedImplicitly]
+    public abstract class CampaignModel : IModel
     {
         public const float DEFAULT_NODE_SIZE = 48f;
 
@@ -74,7 +75,6 @@ namespace AccSaber.Models
         // From: https://github.com/accsaber/accsaber-reloaded-backend/blob/main/src/main/java/com/accsaber/backend/model/entity/campaign/CampaignRequirementType.java#L15
         public static bool IsLowerBetter(CampaignRequirementType requirement) => requirement is CampaignRequirementType.RANK;
 
-
         // From: https://github.com/accsaber/accsaber-reloaded-backend/blob/main/src/main/java/com/accsaber/backend/model/entity/campaign/CampaignPrerequisiteMode.java
         public enum CampaignPrerequisiteMode
         {
@@ -124,7 +124,7 @@ namespace AccSaber.Models
     }
 
     [UsedImplicitly]
-    internal class AccSaberCampaign<T> : CampaignModel where T : Utils.Misc.INode<Guid> 
+    internal class AccSaberCampaign<T> : CampaignModel where T : Utils.Misc.INode<Guid>
     {
         [JsonProperty("id")]
         public Guid Id { get; set; }
@@ -222,7 +222,7 @@ namespace AccSaber.Models
         public List<AccSaberCampaignBarrier>? Barriers { get; set; }
 
         [JsonProperty("texts")]
-        public List<AccSaberCampaignText>? Texts { get; set; } 
+        public List<AccSaberCampaignText>? Texts { get; set; }
 
         [JsonIgnore, JsonConverter(typeof(EnumJsonConverter<UserCampaignProgress>))]
         public UserCampaignProgress? ProgressStatus { get; set; }
@@ -230,8 +230,11 @@ namespace AccSaber.Models
         [JsonIgnore]
         public AccSaberCampaignOffsetData? OffsetData { get; set; }
     }
+
+    [UsedImplicitly]
     internal class AccSaberCampaign : AccSaberCampaign<AccSaberCampaignMap>;
 
+    [UsedImplicitly]
     internal class AccSaberCampaignBackgroundSizeInfo : CampaignModel, IAccSaberCampaignSizable, IAccSaberCampaignScalable
     {
         [JsonProperty("size")]
@@ -247,13 +250,11 @@ namespace AccSaber.Models
         public Vector2 Size { get; set; }
 
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context)
-        {
-            Scale /= 100f;
-        }
+        private void OnDeserialized(StreamingContext context) => Scale /= 100f;
     }
 
-    internal class AccSaberCampaignOffsetData
+    [UsedImplicitly]
+    internal class AccSaberCampaignOffsetData : CampaignModel
     {
         public const float NODE_PADDING = 0f;
         public const int NODE_CONTAINER_PADDING = 5;
@@ -261,6 +262,7 @@ namespace AccSaber.Models
         public event Action? OnScaleChanging, OnScaleChanged;
 
         private readonly IAccSaberCampaignScalable[] nodes;
+
         public bool IgnorePadding { get; set; }
 
         public Vector2 ContainerSize { get; private set; }
@@ -283,10 +285,7 @@ namespace AccSaber.Models
             RecalculateValuesWithScale(scaleFactor);
         }
 
-        public void RecalculateValues()
-        {
-            RecalculateValuesWithScale(ScaleFactor);
-        }
+        public void RecalculateValues() => RecalculateValuesWithScale(ScaleFactor);
 
         public void RecalculateValuesWithScale(float scaleFactor)
         {
@@ -432,10 +431,7 @@ namespace AccSaber.Models
         public string DimmedColor { get; set; } = null!;
 
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context)
-        {
-            DimmedColor = Color.DimColor(5, dimAlpha: true);
-        }
+        private void OnDeserialized(StreamingContext context) => DimmedColor = Color.DimColor(5, dimAlpha: true);
     }
 
     internal interface IAccSaberCampaignPrereq : IAccSaberCampaignId
@@ -501,7 +497,7 @@ namespace AccSaber.Models
 
         [JsonProperty("mapAuthor")]
         public string MapAuthor { get; set; } = null!;
-        
+
         [JsonProperty("coverUrl")]
         public string CoverUrl { get; set; } = null!;
 
@@ -517,7 +513,7 @@ namespace AccSaber.Models
         public CampaignPrerequisiteMode? TargetMode { get; set; }
 
         [JsonProperty("targets")]
-        public List<AccSaberCampaignTarget> Targets { get; set; } = null!; 
+        public List<AccSaberCampaignTarget> Targets { get; set; } = null!;
 
         [JsonProperty("prerequisiteMode"), JsonConverter(typeof(EnumJsonConverter<CampaignPrerequisiteMode>))]
         public CampaignPrerequisiteMode? PrerequisiteMode { get; set; }
@@ -535,7 +531,7 @@ namespace AccSaber.Models
         public CampaignLabelPosition CheckpointLabelPosition { get; set; } = CampaignLabelPosition.UP;
 
         [JsonProperty("checkpointAvatarUrl")]
-        public string? CheckpointAvatarUrl { get; set; } 
+        public string? CheckpointAvatarUrl { get; set; }
 
         [JsonProperty("checkpointColor")]
         public string? CheckpointColor { get; set; }
@@ -544,7 +540,7 @@ namespace AccSaber.Models
         public int CheckpointSize { get; set; } = 30;
 
         [JsonProperty("borderColor")]
-        public string? BorderColor { get; set; } 
+        public string? BorderColor { get; set; }
 
         [JsonProperty("borderShape")]
         public string? BorderShape { get; set; }
@@ -563,7 +559,6 @@ namespace AccSaber.Models
 
         [JsonProperty("modifiers")]
         public List<AccSaberCampaignModifier> Modifiers { get; set; } = [];
-
 
         [OnDeserialized]
         private void OnDeserialized(StreamingContext context)
@@ -604,12 +599,10 @@ namespace AccSaber.Models
         }
 
         public int CompareTo(Guid other) => Id.CompareTo(other);
+
         public int CompareTo(AccSaberCampaignTarget? other) => other is not null ? Id.CompareTo(other.Id) : 1;
 
-        public override int GetHashCode()
-        {
-            return MiscUtils.GetHashCode(Id, RequirementType, RequirementValue, RequirementValueMax);
-        }
+        public override int GetHashCode() => MiscUtils.GetHashCode(Id, RequirementType, RequirementValue, RequirementValueMax);
     }
 
     [UsedImplicitly]
@@ -667,7 +660,6 @@ namespace AccSaber.Models
         [JsonIgnore]
         public IReadOnlyCollection<Guid> AffectedByIds { get; private set; } = null!;
 
-
         [OnDeserialized]
         private void OnDeserialized(StreamingContext context)
         {
@@ -697,6 +689,7 @@ namespace AccSaber.Models
         public string Effects { get; set; } = null!;
     }
 
+    [UsedImplicitly]
     internal class AccSaberCampaignPaged<T> : CampaignModel where T : Utils.Misc.INode<Guid>
     {
         [JsonProperty("id")]
@@ -708,6 +701,8 @@ namespace AccSaber.Models
         [JsonProperty("progressStatus")]
         public string? ProgressStatus { get; set; }
     }
+
+    [UsedImplicitly]
     internal class AccSaberCampaignPaged : CampaignModel
     {
         [JsonProperty("id")]
@@ -730,7 +725,7 @@ namespace AccSaber.Models
     }
 
     [UsedImplicitly]
-    internal class AccSaberCampaignNode
+    internal class AccSaberCampaignNode : IModel
     {
         [JsonProperty("node")]
         public AccSaberCampaignMap Node { get; set; } = null!;
@@ -803,6 +798,7 @@ namespace AccSaber.Models
 
         public static implicit operator Managers.CampaignProgress.CampaignTargetProgess(AccSaberCampaignProgressBarrier barrierProgress) =>
             new(barrierProgress.Barrier.Id, barrierProgress.CurrentValue);
+
         public static implicit operator Managers.CampaignProgress.CampaignProgressValue(AccSaberCampaignProgressBarrier barrierProgress) =>
             new([barrierProgress], Managers.CampaignProgress.GetCompletionStatus(barrierProgress.Unlocked, barrierProgress.Satisfied));
 
@@ -810,5 +806,4 @@ namespace AccSaber.Models
             new(barrierProgress.Barrier.Id, barrierProgress);
     }
 
-    
 }

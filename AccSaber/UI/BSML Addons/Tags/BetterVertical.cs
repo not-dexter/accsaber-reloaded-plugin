@@ -1,4 +1,4 @@
-﻿using AccsaberLeaderboard.UI.Components;
+using AccsaberLeaderboard.UI.Components;
 using BeatSaberMarkupLanguage.Tags;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,7 +7,7 @@ namespace AccsaberLeaderboard.UI.BSML_Addons.Tags
 {
     public class BetterVertical : BSMLTag
     {
-        public override string[] Aliases => [ "my-vertical", "my-vert", "my-v" ];
+        public override string[] Aliases => ["my-vertical", "my-vert", "my-v"];
 
         public override GameObject CreateObject(Transform parent)
         {

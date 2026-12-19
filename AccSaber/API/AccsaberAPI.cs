@@ -1,8 +1,3 @@
-﻿using AccSaber.Models;
-using AccSaber.Models.CacheModels;
-using AccSaber.Utils;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,8 +6,13 @@ using System.Numerics;
 using System.Runtime.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using AccSaber.Models;
+using AccSaber.Models.CacheModels;
 using AccSaber.Models.PlayerModels;
+using AccSaber.Utils;
 using AccSaber.Utils.Misc;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Zenject;
 
 #if !NEW_VERSION
@@ -23,47 +23,46 @@ using Oculus.Platform;
 using OculusStudios.Platform.Core;
 #endif
 
-using static AccSaber.API.APIHandler;
 using static AccSaber.API.HelpfulPaths;
 
 namespace AccSaber.API
 {
     internal class AccsaberAPI : IInitializable
     {
-        [Inject] private readonly PlayerSocialLife playerInfo = null!;
-        [Inject] private readonly SerializationHandler serialHandler = null!;
+        public const int PAGE_LENGTH = 10;
+
+        public const int FILTER_PAGE_MULT = 10;
 
         public static readonly Throttler Throttler = new(400, 60);
 
         public readonly Func<string, Func<AccSaberLeaderboardEntry, bool>> CountryFilterMaker = country => token => token.Country.Equals(country);
 
+        [Inject] private readonly APIHandler api = null!;
+        [Inject] private readonly PlayerSocialLife playerInfo = null!;
+        [Inject] private readonly SerializationHandler serialHandler = null!;
+        [Inject] private readonly DiContainer container = null!;
+
         private readonly ObjectCacher<AccSaberPlayer> playerInfoCacher = new();
 
         private readonly ObjectCacher<Guid, ScoreCache> scoreInfoCacher = new();
+        private readonly AsyncLock playerLoadLock = new();
+        private readonly AsyncLock authLock = new();
+        private DateTime lastAuthAttempt = DateTime.MinValue;
 
-        public const int PAGE_LENGTH = 10;
-
-        public const int FILTER_PAGE_MULT = 10;
-
-        public static List<AccSaberModifier>? Modifiers { get; private set; } = null;
-        private readonly AsyncLock PlayerLoadLock = new();
+        public event Action<LoginState, string>? OnLoginUpdated;
 
         public enum LoginState
         {
             InProgress,
             Success,
-            Failed
-        };
+            Failed,
+        }
+
+        public static List<AccSaberModifier>? Modifiers { get; private set; } = null;
 
         public LoginState CurrentLoginState { get; private set; }
 
-        public event Action<LoginState, string>? OnLoginUpdated;
-
-        public void Initialize()
-        {
-            Task.Run(async () => Modifiers = await CallAPI_Json<List<AccSaberModifier>>(APAPI_MODS, Throttler));
-        }
-        #region Sync Functions
+        public void Initialize() => Task.Run(async () => Modifiers = await api.CallAPI_Json<List<AccSaberModifier>>(APAPI_MODS, Throttler));
 
         public void OnScoreUpdated(AccSaberLeaderboardEntry token)
         {
@@ -77,10 +76,13 @@ namespace AccSaber.API
                 scoreInfoCacher.RemoveItem(token.DifficultyId);
             }
         }
+
         public int GetLength(Guid diffId, LeaderboardDisplayType displayType)
         {
             if (scoreInfoCacher.TryGetCachedItem(diffId, out ScoreCache info) && info.TryGetLength(displayType, out int len))
+            {
                 return len;
+            }
 
             return -1;
         }
@@ -88,7 +90,9 @@ namespace AccSaber.API
         public bool ScoreDataCached(Guid diffId, int page, Func<AccSaberLeaderboardEntry, bool>? filter = null, int setCount = -1)
         { // page is one indexed.
             if (!scoreInfoCacher.TryGetCachedItem(diffId, out ScoreCache info))
+            {
                 return false;
+            }
 
             int count;
 
@@ -104,8 +108,9 @@ namespace AccSaber.API
                     return topIdx < rank && bottomIdx >= rank;
                 };
                 count = info.Data.Count(filter);
-                //Plugin.Log.Info($"count = {count}, page = {page}");
-                return PAGE_LENGTH == count;
+
+                // Plugin.Log.Info($"count = {count}, page = {page}");
+                return count == PAGE_LENGTH;
             }
 
             count = info.Data.Count(filter);
@@ -116,7 +121,9 @@ namespace AccSaber.API
         public bool ScoreDataCached(Guid diffId, int page, string country)
         { // page is one indexed
             if (!scoreInfoCacher.TryGetCachedItem(diffId, out ScoreCache info))
+            {
                 return false;
+            }
 
             int count = info.Data.Count(CountryFilterMaker(country));
 
@@ -130,8 +137,11 @@ namespace AccSaber.API
 
             // check for there being a cache for this map, as well as the targeted user id is in this cache.
             if (!scoreInfoCacher.TryGetCachedItem(diffId, out ScoreCache info) || !info.UserIds.Contains(userId))
+            {
                 return false;
-            //Plugin.Log.Info("Passed check 1.");
+            }
+
+            // Plugin.Log.Info("Passed check 1.");
 
             // if the user is in the cache, get their score data.
             AccSaberLeaderboardEntry score = info.Data.Find(token => token.PlayerId.Equals(userId));
@@ -139,8 +149,12 @@ namespace AccSaber.API
             // check to make sure that all scores before the targeted one are loaded (to insure that the page number will be correct).
             int userIndex = score.Rank - 1;
             if (info.Data.Count <= userIndex || !info.Data[userIndex].PlayerId.Equals(userId))
+            {
                 return false;
-            //Plugin.Log.Info("Passed check 2.");
+            }
+
+            // Plugin.Log.Info("Passed check 2.");
+            filter ??= _ => true;
 
             // take all scores up to the player score, filter it using the filter, then since we know the target score in at the end, just return the length minus 1.
             rank = info.Data.Take(userIndex + 1).Count(filter) - 1;
@@ -148,10 +162,59 @@ namespace AccSaber.API
             return true;
         }
 
-        private void CacheScoreData(Guid diffId, IEnumerable<AccSaberLeaderboardEntry> scoreData, IEnumerable<int> blockedUserIndexes, 
+        public void InvalidateCache() => scoreInfoCacher.ClearCache();
+
+        public void InvalidateAllCache()
+        {
+            scoreInfoCacher.ClearCache();
+            playerInfoCacher.ClearCache();
+        }
+
+        public void InvalidateCache(Guid diffId) => scoreInfoCacher.RemoveItem(diffId);
+
+        public void RemovePlayerFromCache(string playerId)
+        {
+            foreach (KeyValuePair<Guid, ScoreCache> diff in scoreInfoCacher)
+            {
+                if (!diff.Value.UserIds.Contains(playerId))
+                {
+                    continue;
+                }
+
+                diff.Value.UserIds.Remove(playerId);
+                AccSaberLeaderboardEntry info = diff.Value.Data.First(token => token.PlayerId.Equals(playerId));
+                diff.Value.Data.Remove(info);
+                int idx = info.Rank - 1;
+
+                if (diff.Value.BlockedUserIndexes.Count < 2 || diff.Value.BlockedUserIndexes.Last() < idx)
+                {
+                    diff.Value.BlockedUserIndexes.Add(idx);
+                }
+                else
+                {
+                    for (int i = diff.Value.BlockedUserIndexes.Count - 2; i >= 0; i--)
+                    {
+                        if (diff.Value.BlockedUserIndexes[i] < idx)
+                        {
+                            diff.Value.BlockedUserIndexes.Insert(i + 1, idx);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            playerInfoCacher.RemoveItem(playerId);
+        }
+
+        public bool RemovePlayerFromPlayerCache(string playerId) => playerInfoCacher.RemoveItem(playerId);
+
+        private void CacheScoreData(
+            Guid diffId,
+            IEnumerable<AccSaberLeaderboardEntry> scoreData,
+            IEnumerable<int> blockedUserIndexes,
             IEnumerable<(LeaderboardDisplayType displayType, int leaderboardSize)>? sizeData)
         {
-            if (scoreInfoCacher.TryGetCachedItem(diffId, out var val))
+            if (scoreInfoCacher.TryGetCachedItem(diffId, out ScoreCache val))
             {
                 val.UserIds.UnionWith(scoreData.Select(data => data.PlayerId));
 
@@ -160,33 +223,41 @@ namespace AccSaber.API
 
                 storedData = MergeListWithEnumerable(storedData, scoreData, token => token.Rank);
                 if (blockedUserIndexes.Any())
+                {
                     blocked = MergeListWithEnumerable(blocked, blockedUserIndexes);
+                }
 
                 if (sizeData is not null)
-                    foreach (var (displayType, leaderboardSize) in sizeData)
+                {
+                    foreach ((LeaderboardDisplayType displayType, int leaderboardSize) in sizeData)
                         if (!val.ContainsLength(displayType) && leaderboardSize >= 0)
+                        {
                             val.GetLength(displayType) = leaderboardSize;
+                        }
+                }
 
                 scoreInfoCacher.CacheItem(diffId, val);
             }
             else
+            {
                 scoreInfoCacher.CacheItem(diffId, new([.. scoreData], [.. scoreData.Select(data => data.PlayerId)], [.. blockedUserIndexes], sizeData ?? []));
+            }
 
-            //ScoreCache c = scoreInfoCacher.diffId.CachedItem;
-            //Plugin.Log.Info($"The cache now has {c.Data.Count} entries: {c.Data.Select(GetRank).Print()}");
-            //Plugin.Log.Info($"There are the following sizes: { c.LeaderboardLengths.Values.Print()}");
-
-        }
-        private void CacheScoreData(Guid diffId, IEnumerable<AccSaberLeaderboardEntry> scoreData, IEnumerable<int> blockedUserIndexes,
-            int leaderboardSize, LeaderboardDisplayType displayType)
-        {
-            CacheScoreData(diffId, scoreData, blockedUserIndexes, [(displayType, leaderboardSize)]);
+            // ScoreCache c = scoreInfoCacher.diffId.CachedItem;
+            // Plugin.Log.Info($"The cache now has {c.Data.Count} entries: {c.Data.Select(GetRank).Print()}");
+            // Plugin.Log.Info($"There are the following sizes: { c.LeaderboardLengths.Values.Print()}");
         }
 
-        private List<T> MergeListWithEnumerable<T>(List<T> left, IEnumerable<T> right, bool reverseOrder = false) where T : IComparable
-        {
-            return MergeListWithEnumerable(left, right, a => a, reverseOrder);
-        }
+        private void CacheScoreData(
+            Guid diffId,
+            IEnumerable<AccSaberLeaderboardEntry> scoreData,
+            IEnumerable<int> blockedUserIndexes,
+            int leaderboardSize,
+            LeaderboardDisplayType displayType) => CacheScoreData(diffId, scoreData, blockedUserIndexes, [(displayType, leaderboardSize)]);
+
+        private List<T> MergeListWithEnumerable<T>(List<T> left, IEnumerable<T> right, bool reverseOrder = false)
+            where T : IComparable
+            => MergeListWithEnumerable(left, right, a => a, reverseOrder);
 
         private List<T> MergeListWithEnumerable<T>(List<T> left, IEnumerable<T> right, Func<T, IComparable> converter, bool reverseOrder = false)
         {
@@ -202,7 +273,9 @@ namespace AccSaber.API
                 {
                     T toAdd = left[i++];
                     if (outp.Count == 0 || converter(outp.Last()).CompareTo(converter(toAdd)) != 0)
+                    {
                         outp.Add(toAdd);
+                    }
                 }
                 else
                 {
@@ -215,80 +288,70 @@ namespace AccSaber.API
                     }
                 }
             }
+
             if (i < left.Count)
             {
                 if (converter(outp.Last()).CompareTo(converter(left[i])) == 0)
+                {
                     i++;
+                }
+
                 outp.AddRange(left.Skip(i));
             }
+
             if (rightEnum is not null)
+            {
                 do
+                {
                     outp.Add(rightEnum.Current);
+                }
                 while (rightEnum.MoveNext());
+            }
 
             return outp;
         }
 
-        public void InvalidateCache() => scoreInfoCacher.ClearCache();
-
-        public void InvalidateCache(Guid diffId) => scoreInfoCacher.RemoveItem(diffId);
-
-        public void RemovePlayerFromCache(string playerId)
-        {
-            foreach (KeyValuePair<Guid, ScoreCache> diff in scoreInfoCacher)
-            {
-                if (!diff.Value.UserIds.Contains(playerId))
-                    continue;
-
-                diff.Value.UserIds.Remove(playerId);
-                AccSaberLeaderboardEntry info = diff.Value.Data.First(token => token.PlayerId.Equals(playerId));
-                diff.Value.Data.Remove(info);
-                int idx = info.Rank - 1;
-
-                if (diff.Value.BlockedUserIndexes.Count < 2 || diff.Value.BlockedUserIndexes.Last() < idx)
-                    diff.Value.BlockedUserIndexes.Add(idx);
-                else for (int i = diff.Value.BlockedUserIndexes.Count - 2; i >= 0; i--)
-                        if (diff.Value.BlockedUserIndexes[i] < idx)
-                        {
-                            diff.Value.BlockedUserIndexes.Insert(i + 1, idx);
-                            break;
-                        }
-            }
-        }
-
-        private (AccSaberLeaderboardEntry[] scores, bool success) SearchInCache(ScoreCache cache, ref int page, Func<AccSaberLeaderboardEntry, bool> filter, 
-            int pageLength, int scoresNeeded, int pageMult)
+        private (AccSaberLeaderboardEntry[] scores, bool success) SearchInCache(
+            ScoreCache cache,
+            ref int page,
+            Func<AccSaberLeaderboardEntry, bool> filter,
+            int pageLength,
+            int scoresNeeded,
+            int pageMult,
+            int startOffset = 0)
         {
             List<AccSaberLeaderboardEntry>? currentCache = cache.Data;
             if (currentCache is not null && currentCache.Count / pageLength > page)
             {
-                IEnumerable<AccSaberLeaderboardEntry> cachedScores = currentCache.Skip(page * pageLength).Where(filter)!;
+                IEnumerable<AccSaberLeaderboardEntry> cachedScores = currentCache.Skip((page * pageLength) + startOffset).Where(filter);
                 int cachedScoresLen = cachedScores.Count();
                 if (currentCache.Count == cache.GetLength(LeaderboardDisplayType.Global) || cachedScoresLen >= scoresNeeded)
                 {
                     cachedScores = cachedScores.Take(scoresNeeded);
                     return ([.. cachedScores], true);
                 }
+
                 if (cachedScores.Any())
                 {
                     int truePage = currentCache.Count / PAGE_LENGTH;
                     page = truePage / pageMult;
-                    //scoresNeeded -= cachedScores.Count();
+
+                    // scoresNeeded -= cachedScores.Count();
                     return ([.. cachedScores], false);
                 }
             }
+
             return ([], false);
         }
-
-        #endregion
-        #region Async Functions
 
         public int GetLength(string hash, BeatmapDifficulty diff, LeaderboardDisplayType displayType = LeaderboardDisplayType.Global)
         {
             Guid? diffId = GetLeaderboardDifficultyId(hash, diff);
 
             if (diffId is null)
+            {
                 return -1;
+            }
 
             return GetLength(diffId.Value, displayType);
         }
@@ -299,7 +362,11 @@ namespace AccSaber.API
         public async Task<AccSaberLeaderboardEntry[]?> GetScoreData(int page, string hash, BeatmapDifficulty diff, string? country = null)
         { // page is zero indexed.
             Guid? diffId = GetLeaderboardDifficultyId(hash, diff);
-            if (diffId is null) return null;
+            if (diffId is null)
+            {
+                return null;
+            }
+
             return await GetScoreData(page, diffId.Value, country);
         }
 
@@ -308,11 +375,12 @@ namespace AccSaber.API
             try
             {
                 --page;
-                IEnumerable<AccSaberLeaderboardEntry>? scores = await (country is null ? GetLeaderboardScores(diffId, page, PAGE_LENGTH) :
-                    GetLeaderboardScores(diffId, country, page, PAGE_LENGTH)).ConfigureAwait(false);
+                IEnumerable<AccSaberLeaderboardEntry>? scores = await (country is null ? GetLeaderboardScores(diffId, page, PAGE_LENGTH) : GetLeaderboardScores(diffId, country, page, PAGE_LENGTH)).ConfigureAwait(false);
 
-                if (scores is null) 
+                if (scores is null)
+                {
                     return null;
+                }
 
                 return [.. scores];
             }
@@ -324,77 +392,148 @@ namespace AccSaber.API
             }
         }
 
-        public async Task<(AccSaberLeaderboardEntry[] scores, int truePage)> GetScoreData(int page, Guid diffId, 
-            Func<AccSaberLeaderboardEntry, bool> filter, LeaderboardDisplayType displayType, int scoresNeeded = PAGE_LENGTH,
-            int pageMult = FILTER_PAGE_MULT, int maxCalls = 10, bool cacheBatch = true)
+        /// <summary>
+        /// Retrieves leaderboard scores for a difficulty, applies the specified filter, and returns
+        /// enough matching entries to satisfy the requested count when possible.
+        /// </summary>
+        /// <param name="page">
+        /// The one-indexed leaderboard page from which to begin searching.
+        /// </param>
+        /// <param name="diffId">
+        /// The unique identifier of the leaderboard difficulty.
+        /// </param>
+        /// <param name="filter">
+        /// The predicate used to select leaderboard entries.
+        /// </param>
+        /// <param name="displayType">
+        /// The leaderboard display type used when caching retrieved entries.
+        /// </param>
+        /// <param name="scoresNeeded">
+        /// The maximum number of matching scores to return. Defaults to <see cref="PAGE_LENGTH"/>.
+        /// </param>
+        /// <param name="pageMult">
+        /// The number of leaderboard pages to request and process as a batch. Defaults to
+        ///  <see cref="FILTER_PAGE_MULT"/>.
+        /// </param>
+        /// <param name="maxCalls">
+        /// The maximum number of leaderboard API calls to make. Defaults to five.
+        /// </param>
+        /// <param name="cacheBatch">
+        /// <see langword="true"/> to search cached scores and cache scores retrieved during this
+        /// operation; otherwise, <see langword="false"/> to bypass batch caching.
+        /// </param>
+        /// <param name="overrideCall">
+        /// An optional formatted leaderboard API route. The route must accept the zero-indexed
+        /// page number and requested page length as its first and second format arguments.
+        /// </param>
+        /// <returns>
+        /// A tuple containing the matching leaderboard scores and the one-indexed page associated
+        /// with the final returned score, or the next page to continue searching when the requested
+        /// number of scores could not be collected.
+        /// </returns>
+        public async Task<(AccSaberLeaderboardEntry[] scores, int truePage)> GetScoreData(
+            int page,
+            Guid diffId,
+            Func<AccSaberLeaderboardEntry, bool> filter,
+            LeaderboardDisplayType displayType,
+            int scoresNeeded = PAGE_LENGTH,
+            int pageMult = FILTER_PAGE_MULT,
+            int maxCalls = 5,
+            bool cacheBatch = true,
+            string? overrideCall = null)
         { // page is one indexed.
             try
             {
                 if (maxCalls <= 0)
+                {
                     throw new ArgumentException("Don't call a function then ask it to do nothing.");
+                }
 
                 int truePage = page, pageLength = PAGE_LENGTH * pageMult;
                 page = (page - 1) / pageMult;
 
                 List<AccSaberLeaderboardEntry> outp = [with(PAGE_LENGTH)];
 
-                List<AccSaberLeaderboardEntry>? toCache = null;
-                ScoreCache currentCacheData = scoreInfoCacher.GetCachedItem(diffId);
-                if (cacheBatch)
+                List<AccSaberLeaderboardEntry>? toCache = cacheBatch ? [with(pageLength)] : null;
+                if (cacheBatch && scoreInfoCacher.TryGetCachedItem(diffId, out ScoreCache currentCacheData))
                 {
-                    toCache = [with(pageLength)];
-                    var (scores, success) = SearchInCache(currentCacheData, ref page, filter, pageLength, scoresNeeded, pageMult);
+                    (AccSaberLeaderboardEntry[]? scores, bool success) = SearchInCache(currentCacheData, ref page, filter, pageLength, scoresNeeded, pageMult, (truePage - 1) % pageMult * PAGE_LENGTH);
                     if (success)
-                        return (scores, currentCacheData.Data.Count / PAGE_LENGTH);
+                    {
+                        return (scores, Math.Min(currentCacheData.Data.Count / PAGE_LENGTH, (int)Math.Ceiling(scores.Last().Rank / (float)PAGE_LENGTH)));
+                    }
                     else
+                    {
                         outp.AddRange(scores);
+                    }
                 }
 
                 int leaderboardSize = -1;
 
+                string apiCall = overrideCall ?? string.Format(APAPI_LEADERBOARD_DIFF, diffId, "{0}", "{1}");
+
                 do
                 {
-                    string? dataStr = await CallAPI_String(string.Format(APAPI_LEADERBOARD_DIFF, diffId, page, pageLength), Throttler).ConfigureAwait(false);
-                    if (string.IsNullOrEmpty(dataStr))
-                        throw new ArgumentNullException("The leaderboard api is not returning any data.");
+                    AccSaberPagedContent<AccSaberLeaderboardEntry>? data =
+                        await api.CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(string.Format(apiCall, page, pageLength), Throttler);
 
-                    JToken response = JToken.Parse(dataStr!);
-                    if ((bool)response["empty"]!)
+                    if (data is null || data.Content is null)
+                    {
+                        throw new ArgumentNullException("The leaderboard api is not returning any data.");
+                    }
+
+                    if (data.Empty)
+                    {
                         break;
+                    }
 
                     if (leaderboardSize == -1)
-                        leaderboardSize = (int)response["totalElements"]!;
+                    {
+                        leaderboardSize = data.TotalElements;
+                    }
 
-                    IEnumerable<AccSaberLeaderboardEntry> tokens = response["content"]!.Children().Select(token => token.ToObject<AccSaberLeaderboardEntry>()!);
+                    IEnumerable<AccSaberLeaderboardEntry> scoreEntries = data.Content;
 
                     if (cacheBatch)
-                        toCache!.AddRange(tokens);
-
-                    IEnumerable<AccSaberLeaderboardEntry> scores = tokens.Where(filter);
-                    int scoreLen = scores.Count();
-                    if (scoreLen >= scoresNeeded)
                     {
-                        scores = scores.Take(scoresNeeded);
-                        pageMult = (int)Math.Ceiling(scores.Last().Rank / (float)PAGE_LENGTH); // This is just to update truePage correctly.
+                        toCache!.AddRange(scoreEntries);
+                    }
+
+                    if (truePage % pageMult != 1)
+                    {
+                        scoreEntries = scoreEntries.Skip((truePage - 1) % pageMult * PAGE_LENGTH);
+                        truePage += pageMult - (truePage % pageMult) + 1;
+                    }
+
+                    AccSaberLeaderboardEntry[] scores = [.. scoreEntries.Where(filter)];
+                    if (scores.Length >= scoresNeeded)
+                    {
+                        scores = [.. scores.Take(scoresNeeded)];
                         outp.AddRange(scores);
+                        truePage = (int)Math.Ceiling(scores.Last().Rank / (float)PAGE_LENGTH);
                         scoresNeeded = 0;
                     }
                     else
                     {
                         outp.AddRange(scores);
-                        scoresNeeded -= scoreLen;
+                        scoresNeeded -= scores.Length;
+                        truePage += pageMult;
                     }
-                    truePage += pageMult;
 
-                    if ((bool)response["last"]!)
+                    if (data.LastPage)
+                    {
                         break;
+                    }
 
                     page++;
                     maxCalls--;
-                } while (scoresNeeded > 0 && maxCalls > 0);
+                }
+                while (scoresNeeded > 0 && maxCalls > 0);
 
                 if (cacheBatch)
+                {
                     CacheScoreData(diffId, toCache!, [], leaderboardSize, displayType);
+                }
 
                 return ([.. outp], truePage);
             }
@@ -418,10 +557,11 @@ namespace AccSaber.API
                     int tokenCount = tokens.Count();
                     int pageCount = page * PAGE_LENGTH;
 
-                    //Plugin.Log.Info($"token count = {tokenCount} || score count = {scoreCount} || page count = {pageCount}");
-
+                    // Plugin.Log.Info($"token count = {tokenCount} || score count = {scoreCount} || page count = {pageCount}");
                     if (scoreCount == 0)
+                    {
                         return [];
+                    }
 
                     if (scoreCount != relations.Count)
                     {
@@ -429,32 +569,38 @@ namespace AccSaber.API
                         cache.GetLength(relation.Convert()) = scoreCount;
                     }
 
-                    if (tokenCount == scoreCount || tokenCount > pageCount && (scoreCount < pageCount + PAGE_LENGTH || tokenCount >= pageCount + PAGE_LENGTH))
+                    if (tokenCount == scoreCount || (tokenCount > pageCount && (scoreCount < pageCount + PAGE_LENGTH || tokenCount >= pageCount + PAGE_LENGTH)))
+                    {
                         return [.. tokens.Skip(pageCount).Take(PAGE_LENGTH)];
-
+                    }
                 }
 
-                AccSaberPagedContent<AccSaberLeaderboardEntry>? data = await CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(
+                AccSaberPagedContent<AccSaberLeaderboardEntry>? data = await api.CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(
                     string.Format(APAPI_LEADERBOARD_DIFF_RELATION, diffId, relation.ToString(), page, PAGE_LENGTH), Throttler);
 
                 if (data is null || data.Content is null)
+                {
                     return null;
+                }
 
                 CacheScoreData(diffId, data.Content, [], data.TotalElements, relation.Convert());
 
                 return [.. data.Content];
-
-            } catch (Exception e)
+            }
+            catch (Exception e)
             {
                 Plugin.Log.Error("There was an error getting score data.\n" + e);
             }
+
             return null;
         }
 
         public async Task<AccSaberLeaderboardEntry[]?> GetScoreData(int page, Guid diffId, params IEnumerable<RelationType> relations)
         { // page is one indexed
             if (relations is null || !relations.Any())
+            {
                 return null;
+            }
 
             try
             {
@@ -493,13 +639,16 @@ namespace AccSaber.API
                         int tokenCount = tokens.Count();
                         int pageCount = page * PAGE_LENGTH;
 
-                        //Plugin.Log.Info($"token count = {tokenCount} || score count = {scoreCount} || page count = {pageCount}");
-
+                        // Plugin.Log.Info($"token count = {tokenCount} || score count = {scoreCount} || page count = {pageCount}");
                         if (scoreCount == 0)
+                        {
                             return [];
+                        }
 
-                        if (tokenCount == scoreCount || tokenCount > pageCount && (scoreCount < pageCount + PAGE_LENGTH || tokenCount >= pageCount + PAGE_LENGTH))
+                        if (tokenCount == scoreCount || (tokenCount > pageCount && (scoreCount < pageCount + PAGE_LENGTH || tokenCount >= pageCount + PAGE_LENGTH)))
+                        {
                             return [.. tokens.Skip(pageCount).Take(PAGE_LENGTH)];
+                        }
 
                         if (tokenCount > pageCount)
                         {
@@ -513,11 +662,13 @@ namespace AccSaber.API
 
                 foreach (RelationType type in relations)
                 {
-                    AccSaberPagedContent<AccSaberLeaderboardEntry>? data = await CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(
+                    AccSaberPagedContent<AccSaberLeaderboardEntry>? data = await api.CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(
                     string.Format(APAPI_LEADERBOARD_DIFF_RELATION, diffId, type.ToString(), page, PAGE_LENGTH), Throttler);
 
                     if (data is null || data.Content is null)
+                    {
                         return null;
+                    }
 
                     sizes.Add((type.Convert(), data.TotalElements));
 
@@ -542,26 +693,34 @@ namespace AccSaber.API
             int pageLen = PAGE_LENGTH * pageMult;
             while (true)
             {
-                AccSaberPagedContent<AccSaberMilestone>? response = 
-                    await CallAPI_Json<AccSaberPagedContent<AccSaberMilestone>>(string.Format(APAPI_MILESTONE, userId, page, pageLen), Throttler);
+                AccSaberPagedContent<AccSaberMilestone>? response =
+                    await api.CallAPI_Json<AccSaberPagedContent<AccSaberMilestone>>(string.Format(APAPI_MILESTONE, userId, page, pageLen), Throttler);
 
                 if (response is null || response.Content is null)
+                {
                     return null;
+                }
 
                 if (response.LastPage)
+                {
                     break;
+                }
 
                 IEnumerable<AccSaberMilestone> data = response.Content;
 
                 if (filter is not null)
+                {
                     data = data.Where(filter);
+                }
 
                 outp.AddRange(data);
                 ++page;
             }
 
             if (sorter is not null)
+            {
                 outp.Sort(sorter);
+            }
 
             return outp;
         }
@@ -570,18 +729,24 @@ namespace AccSaber.API
         {
             string apapiFormat = completed ? APAPI_MILESTONE_COMPLETE : APAPI_MILESTONE_INCOMPLETE;
 
-            AccSaberPagedContent<AccSaberMilestone>? response = await CallAPI_Json<AccSaberPagedContent<AccSaberMilestone>>(string.Format(apapiFormat, userId), Throttler);
+            AccSaberPagedContent<AccSaberMilestone>? response = await api.CallAPI_Json<AccSaberPagedContent<AccSaberMilestone>>(string.Format(apapiFormat, userId), Throttler);
 
             if (response is null || response.Content is null)
+            {
                 return null;
+            }
 
             List<AccSaberMilestone> data = response.Content;
 
             if (filter is not null)
+            {
                 data = [.. data.Where(filter)];
+            }
 
             if (sorter is not null)
+            {
                 data.Sort(sorter);
+            }
 
             return data;
         }
@@ -593,61 +758,69 @@ namespace AccSaber.API
             Dictionary<RelationType, (HashSet<string> userIds, Dictionary<string, Guid> relations)> outp = [];
 
             foreach (RelationType rt in Enum.GetValues(typeof(RelationType)))
+            {
                 outp[rt] = ([], []);
+            }
 
             do
             {
-                AccSaberPagedContent<AccSaberRelation>? response = await CallAPI_Json<AccSaberPagedContent<AccSaberRelation>>(string.Format(APAPI_AUTH_GET_RELATIONS_ALL, page, pageLength), Throttler);
+                AccSaberPagedContent<AccSaberRelation>? response = await api.CallAPI_Json<AccSaberPagedContent<AccSaberRelation>>(string.Format(APAPI_AUTH_GET_RELATIONS_ALL, page, pageLength), Throttler);
 
                 if (response is null || response.Content is null)
+                {
                     break;
+                }
 
                 if (callsLeft == -1)
+                {
                     callsLeft = response.TotalElements / pageLength;
+                }
 
                 foreach (AccSaberRelation token in response.Content)
                 {
-                    RelationType rt = token.Relation;
+                    RelationType? rt = token.Relation;
                     string userId = token.TargetPlayerId;
                     Guid relationId = token.Id;
 
-                    outp[rt].userIds.Add(userId);
-                    outp[rt].relations.Add(userId, relationId);
-                }
+                    if (rt is null)
+                        continue;
 
-            } while (callsLeft-- > 0);
+                    outp[rt.Value].userIds.Add(userId);
+                    outp[rt.Value].relations.Add(userId, relationId);
+                }
+            }
+            while (callsLeft-- > 0);
             return outp;
         }
 
-        //public async Task<(HashSet<string> ids, IEnumerable<(string userId, string relationId)> relations)> GetPlayerRelations(RelationType relation, string playerId)
-        //{
+        // public async Task<(HashSet<string> ids, IEnumerable<(string userId, string relationId)> relations)> GetPlayerRelations(RelationType relation, string playerId)
+        // {
         //    const int pageLength = PAGE_LENGTH * 10;
         //    int page = 0, callsLeft = 0;
         //    HashSet<string> userIds = [];
         //    List<(string, string)> relations = [];
         //    do
         //    {
-        //        AccSaberPagedContent<AccSaberRelation>? response = await CallAPI_Json<AccSaberPagedContent<AccSaberRelation>>(
+        //        AccSaberPagedContent<AccSaberRelation>? response = await api.CallAPI_Json<AccSaberPagedContent<AccSaberRelation>>(
         //            string.Format(APAPI_RELATIONS, playerId, relation.ToString(), "outgoing", page, pageLength), Throttler);
 
-        //        if (response is null || response.Content is null)
+        // if (response is null || response.Content is null)
         //            break;
 
-        //        if (callsLeft == 0)
+        // if (callsLeft == 0)
         //            callsLeft = response.TotalElements / pageLength;
 
-        //        IEnumerable<(string userId, string relationId)> ids = response.Content.Select(token => (token.TargetPlayerId, token.Id));
+        // IEnumerable<(string userId, string relationId)> ids = response.Content.Select(token => (token.TargetPlayerId, token.Id));
 
-        //        foreach (var (userId, _) in ids)
+        // foreach (var (userId, _) in ids)
         //            userIds.Add(userId);
 
-        //        relations.AddRange(ids);
+        // relations.AddRange(ids);
 
-        //    } while (callsLeft > 0);
+        // } while (callsLeft > 0);
 
-        //    return (userIds, relations);
-        //} // Note: Commented out as it is not used currently.
-
+        // return (userIds, relations);
+        // } // Note: Commented out as it is not used currently.
         public async Task<(bool success, Guid? relationId)> AddPlayerRelation(RelationType relation, string targetId)
         {
             if (!long.TryParse(targetId, out long id))
@@ -658,56 +831,66 @@ namespace AccSaber.API
 
             HttpRequestMessage request = new(HttpMethod.Post, APAPI_AUTH_SET_RELATION)
             {
-                Content = new StringContent($"{{\"targetUserId\": {id}, \"type\": \"{relation}\"}}", System.Text.Encoding.UTF8, "application/json")
+                Content = new StringContent($"{{\"targetUserId\": {id}, \"type\": \"{relation}\"}}", System.Text.Encoding.UTF8, "application/json"),
             };
 
-            var (Success, Content) = await CallAPI(request, Throttler, maxRetries: 1).ConfigureAwait(false);
+            (bool success, HttpContent? content) = await api.CallAPI(request, Throttler, maxRetries: 1).ConfigureAwait(false);
 
-            if (!Success)
+            if (!success)
+            {
                 return (false, null);
+            }
 
-            return (true, Guid.Parse(JToken.Parse(await Content!.ReadAsStringAsync())["id"]!.ToString()));
+            return (true, Guid.Parse(JToken.Parse(await content!.ReadAsStringAsync())["id"]!.ToString()));
         }
 
         public async Task<bool> RemovePlayerRelation(Guid relationId)
         {
             HttpRequestMessage request = new(HttpMethod.Delete, string.Format(APAPI_AUTH_DELETE_RELATION, relationId));
 
-            return (await CallAPI(request, Throttler, maxRetries: 1).ConfigureAwait(false)).Success;
+            return (await api.CallAPI(request, Throttler, maxRetries: 1).ConfigureAwait(false)).Success;
         }
 
         public async Task<AccSaberLeaderboardEntry?> GetScoreData(string userId, string hash, BeatmapDifficulty diff, CancellationToken ct = default)
         {
             AccSaberBasicDifficulty? selectedDiff = null;
-            if (serialHandler.TryGetMapByHash(hash, out AccSaberBasicMap map))
+            if (serialHandler.TryGetMapByHash(hash, out AccSaberBasicMap? map))
             {
                 selectedDiff = map.Difficulties?.FirstOrDefault(currentDiff => currentDiff.Difficulty == diff);
                 if (selectedDiff is not null && scoreInfoCacher.TryGetCachedItem(selectedDiff.DifficultyId, out ScoreCache val) && val.UserIds.Contains(userId))
+                {
                     return val.Data.First(token => token.PlayerId.Equals(userId));
+                }
             }
 
             ReloadedDifficulty reloadedDiff = EnumUtils.DiffToReloadedDiff(diff);
 
-            AccSaberLeaderboardEntry? outp = await CallAPI_Json<AccSaberLeaderboardEntry>(string.Format(APAPI_SCORE, userId, hash.ToLower(), reloadedDiff), Throttler, true, ct: ct).ConfigureAwait(false);
-            
+            AccSaberLeaderboardEntry? outp = await api.CallAPI_Json<AccSaberLeaderboardEntry>(string.Format(APAPI_SCORE, userId, hash.ToLower(), reloadedDiff), Throttler, true, ct: ct).ConfigureAwait(false);
+
             if (outp is not null && selectedDiff is not null)
+            {
                 CacheScoreData(selectedDiff.DifficultyId, [outp], [], null);
+            }
 
             return outp;
         }
 
         public AccSaberBasicMap? GetLeaderboard(string hash, CancellationToken ct = default)
         {
-            if (ct.IsCancellationRequested) 
+            if (ct.IsCancellationRequested)
+            {
                 return null;
+            }
 
             if (serialHandler.TryGetMapByHash(hash.ToLower(), out AccSaberBasicMap? map))
+            {
                 return map;
+            }
 
             // Note: This function will no longer fetch the map of a given hash. It will assume any map not loaded in the cache is unranked.
             /*try
             {
-                map = await CallAPI_Json<AccSaberRankedMap>(string.Format(APAPI_HASH, hash), Throttler, true, ct: ct);
+                map = await api.CallAPI_Json<AccSaberRankedMap>(string.Format(APAPI_HASH, hash), Throttler, true, ct: ct);
 
                 if (map is not null)
                     SerializerHandler.CachedMaps[hash] = map;
@@ -727,10 +910,11 @@ namespace AccSaber.API
         {
             AccSaberBasicMap? map = GetLeaderboard(hash, ct);
 
-            //Plugin.Log.Info($"Map null? {map is null}, mapDiff null? {map?.Difficulties is null}, mapDiff diff = {map?.Difficulties?.Select(diff => diff.Difficulty).Print()}");
-
-            if (map is null) 
+            // Plugin.Log.Info($"Map null? {map is null}, mapDiff null? {map?.Difficulties is null}, mapDiff diff = {map?.Difficulties?.Select(diff => diff.Difficulty).Print()}");
+            if (map is null)
+            {
                 return null;
+            }
 
             return map.Difficulties.FirstOrDefault(difficulty => difficulty.Difficulty == diff);
         }
@@ -743,7 +927,7 @@ namespace AccSaber.API
 
         public async Task<List<AccSaberBasicMap>> LoadAllBasicDiffs(CancellationToken ct = default)
         {
-            string? dataStr = await CallAPI_String(APAPI_DIFFS, Throttler, ct: ct);
+            string? dataStr = await api.CallAPI_String(APAPI_DIFFS, Throttler, ct: ct);
 
             if (string.IsNullOrEmpty(dataStr))
             {
@@ -764,13 +948,19 @@ namespace AccSaber.API
             foreach (AccSaberBasicDifficulty diff in diffData)
             {
                 if (rankedMaps.ContainsKey(diff.Hash))
+                {
                     rankedMaps[diff.Hash].Difficulties.Add(diff);
+                }
                 else
+                {
                     rankedMaps[diff.Hash] = new()
                     {
                         Hash = diff.Hash,
-                        Difficulties = [diff]
+                        Difficulties = [diff],
                     };
+                }
+
+                rankedMaps[diff.Hash].SetDiff(diff);
             }
 
             return [.. rankedMaps.Values];
@@ -780,53 +970,60 @@ namespace AccSaber.API
         {
             await playerInfo.LoadTask;
 
-            return (await CallAPI_Json<List<AccSaberBasicPlayerScore>>(string.Format(APAPI_SCORES_ALL, playerInfo.PlayerID), Throttler, ct: ct)) ?? [];
+            return (await api.CallAPI_Json<List<AccSaberBasicPlayerScore>>(string.Format(APAPI_SCORES_ALL, playerInfo.PlayerID), Throttler, ct: ct)) ?? [];
         }
 
         public async Task<IEnumerable<AccSaberLeaderboardEntry>?> GetLeaderboardScores(Guid difficulty_id, int page = 0, int count = 10, CancellationToken ct = default)
         {
-            if (scoreInfoCacher.TryGetCachedItem(difficulty_id, out var data))
+            if (scoreInfoCacher.TryGetCachedItem(difficulty_id, out ScoreCache data))
             {
-                int minRank = page * count + 1, maxRank = minRank + count;
+                int minRank = (page * count) + 1, maxRank = minRank + count;
                 int topIdx = data.Data.FindIndex(token =>
                 {
                     int rank = token.Rank;
-                    return rank >= minRank && rank < maxRank; 
+                    return rank >= minRank && rank < maxRank;
                 });
 
                 if (topIdx >= 0 && data.Data.Count > topIdx + count - 1)
                 {
-
                     int topRank = data.Data[topIdx].Rank;
                     int bottomRank = data.Data[topIdx + count - 1].Rank;
 
                     IEnumerable<int> temp = data.BlockedUserIndexes.SkipWhile(idx => idx < topRank);
-                    //int blockedUserCountBefore = data.BlockedUserIndexes.Count - temp.Count(); // To use later if I decide to shift pages.
+
+                    // int blockedUserCountBefore = data.BlockedUserIndexes.Count - temp.Count(); // To use later if I decide to shift pages.
                     int blockedUserCount = temp.Count(idx => idx < bottomRank);
 
-                    //Plugin.Log.Info($"bottom = {bottomRank}, top = {topRank}, bottom idx = {topIdx + count - 1}, top idx = {topIdx}, blocked = {blockedUserCount}");
-
-                    if (topRank - page * count == 1 && bottomRank - (page + 1) * count == blockedUserCount)
+                    // Plugin.Log.Info($"bottom = {bottomRank}, top = {topRank}, bottom idx = {topIdx + count - 1}, top idx = {topIdx}, blocked = {blockedUserCount}");
+                    if (topRank - (page * count) == 1 && bottomRank - ((page + 1) * count) == blockedUserCount)
+                    {
                         return data.Data.Skip(topIdx).Take(count);
+                    }
                 }
             }
 
-            string? dataStr = await CallAPI_String(string.Format(APAPI_LEADERBOARD_DIFF, difficulty_id, page, count), Throttler, true, ct: ct).ConfigureAwait(false);
+            string? dataStr = await api.CallAPI_String(string.Format(APAPI_LEADERBOARD_DIFF, difficulty_id, page, count), Throttler, true, ct: ct).ConfigureAwait(false);
 
-            if (string.IsNullOrEmpty(dataStr)) 
+            if (string.IsNullOrEmpty(dataStr))
+            {
                 return null;
+            }
 
             AccSaberPagedContent<AccSaberLeaderboardEntry>? dataToken = JToken.Parse(dataStr!).ToObject<AccSaberPagedContent<AccSaberLeaderboardEntry>>();
 
             if (dataToken is null || dataToken.Content is null)
+            {
                 return null;
+            }
 
             List<AccSaberLeaderboardEntry>? outp = dataToken.Content;
 
             List<int>? blockedUserIds;
             (outp, blockedUserIds) = await HandleBlockedPlayers(outp!, data, page, count, (inPage, inCount) => GetLeaderboardScores(difficulty_id, inPage, inCount, ct));
             if (outp is null || blockedUserIds is null)
+            {
                 return null;
+            }
 
             CacheScoreData(difficulty_id, outp, blockedUserIds, dataToken.TotalElements, LeaderboardDisplayType.Global);
             return outp.Take(count);
@@ -834,116 +1031,100 @@ namespace AccSaber.API
 
         public async Task<IEnumerable<AccSaberLeaderboardEntry>?> GetLeaderboardScores(Guid difficulty_id, string country, int page = 0, int count = 10, CancellationToken ct = default)
         {
-            if (scoreInfoCacher.TryGetCachedItem(difficulty_id, out ScoreCache data)) 
+            if (scoreInfoCacher.TryGetCachedItem(difficulty_id, out ScoreCache data))
             {
                 int trueCount = data.Data.Count(CountryFilterMaker(country));
-                //int total = data.LeaderboardLengths.TryGetValue(LeaderboardDisplayType.Country, out int leng) ? leng : 0;
-                //Plugin.Log.Info($"true count = {trueCount}, blocked = {data.BlockedUserIndexes.Count}, total = {total}");
-                if (data.TryGetLength(LeaderboardDisplayType.Country, out int len) && trueCount == len - data.BlockedUserIndexes.Count || page < trueCount / count)
-                    return data.Data.Where(CountryFilterMaker(country)).Skip(page * count).Take(count); 
+
+                // int total = data.LeaderboardLengths.TryGetValue(LeaderboardDisplayType.Country, out int leng) ? leng : 0;
+                // Plugin.Log.Info($"true count = {trueCount}, blocked = {data.BlockedUserIndexes.Count}, total = {total}");
+                if ((data.TryGetLength(LeaderboardDisplayType.Country, out int len) && trueCount == len - data.BlockedUserIndexes.Count) || page < trueCount / count)
+                {
+                    return data.Data.Where(CountryFilterMaker(country)).Skip(page * count).Take(count);
+                }
             }
 
-            string? dataStr = await CallAPI_String(string.Format(APAPI_LEADERBOARD_DIFF_COUNTRY, difficulty_id, country, page, count), Throttler, true, ct: ct).ConfigureAwait(false);
+            string? dataStr = await api.CallAPI_String(string.Format(APAPI_LEADERBOARD_DIFF_COUNTRY, difficulty_id, country, page, count), Throttler, true, ct: ct).ConfigureAwait(false);
 
-            if (string.IsNullOrEmpty(dataStr)) 
+            if (string.IsNullOrEmpty(dataStr))
+            {
                 return null;
+            }
 
             AccSaberPagedContent<AccSaberLeaderboardEntry>? dataToken = JsonConvert.DeserializeObject<AccSaberPagedContent<AccSaberLeaderboardEntry>>(dataStr!);
 
             if (dataToken is null || dataToken.Content is null)
+            {
                 return null;
+            }
 
             List<AccSaberLeaderboardEntry>? outp = dataToken.Content;
 
             List<int>? blockedUserIds;
             (outp, blockedUserIds) = await HandleBlockedPlayers(outp!, data, page, count, (inPage, inCount) => GetLeaderboardScores(difficulty_id, country, inPage, inCount, ct));
             if (outp is null || blockedUserIds is null)
+            {
                 return null;
+            }
 
             CacheScoreData(difficulty_id, outp, blockedUserIds, dataToken.TotalElements, LeaderboardDisplayType.Country);
             return outp.Take(count);
         }
 
-        private async Task<(List<AccSaberLeaderboardEntry>? newOutp, List<int>? blockedIds)> HandleBlockedPlayers(List<AccSaberLeaderboardEntry> scoreTokens, 
-            ScoreCache data, int page, int count,
-            Func<int, int, Task<IEnumerable<AccSaberLeaderboardEntry>?>> getExtraScores)
-        {
-            if (data.BlockedUserIndexes is null)
-                return (scoreTokens, []);
-
-            if (data.BlockedUserIndexes.Count > 0)
-            {
-                IEnumerable<AccSaberLeaderboardEntry> toUnblock = scoreTokens.Where(token => data.BlockedUserIndexes.Contains(token.Rank - 1) && !playerInfo.PlayerBlocked!.Contains(token.PlayerId));
-                if (toUnblock.Any())
-                {
-                    List<int> toUnblockIdx = [.. toUnblock.Select(token => token.Rank - 1)];
-                    foreach (int i in toUnblockIdx)
-                        data.BlockedUserIndexes.Remove(i);
-                }
-            }
-
-            int blockedUsers = 0;
-            List<int> blockedUserIds = [];
-
-            if (playerInfo.PlayerBlocked?.Count > 0)
-            {
-                bool addNewEntries = data.BlockedUserIndexes is null || playerInfo.PlayerBlocked.Count != data.BlockedUserIndexes.Count;
-
-                for (int i = scoreTokens.Count - 1; i >= 0; i--)
-                    if (playerInfo.PlayerBlocked.Contains(scoreTokens[i].PlayerId))
-                    {
-                        blockedUsers++;
-                        if (addNewEntries)
-                            blockedUserIds.Add(scoreTokens[i].Rank - 1);
-                        scoreTokens.RemoveAt(i);
-                    }
-
-                if (blockedUsers > 0)
-                {
-                    int newPage = (page + 1) * count / blockedUsers;
-                    IEnumerable<AccSaberLeaderboardEntry>? extras = await getExtraScores(newPage, blockedUsers);
-                    if (extras is null)
-                        return (null, null);
-                    scoreTokens.AddRange(extras);
-                }
-            }
-
-            return (scoreTokens, blockedUserIds);
-        }
-
         public async Task<AccSaberPlayer?> GetPlayerInfo(string userId, bool stats, bool statDiff, CancellationToken ct = default)
         {
-            AsyncLock.Releaser locker = await PlayerLoadLock.LockAsync();
+            AsyncLock.Releaser locker = await playerLoadLock.LockAsync();
 
             using (locker)
             {
                 bool playerCached = playerInfoCacher.TryGetCachedItem(userId, out AccSaberPlayer? outp);
-                bool statsCached = playerCached && outp!.Statistics is not null;
-                bool statDiffCached = statsCached && statDiff && outp!.LoadStatDiffs.IsCompleted;
+                bool statsCached = playerCached && outp.Statistics is not null;
+                bool statDiffCached = statsCached && statDiff && outp.LoadStatDiffs(api).IsCompleted;
 
-                //Plugin.Log.Info($"cached = {playerCached}, stats cached = {statsCached}, diff cached = {statDiffCached} || want stats ? {stats}, want diff {statDiff}");
-
+                // Plugin.Log.Info($"cached = {playerCached}, stats cached = {statsCached}, diff cached = {statDiffCached} || want stats ? {stats}, want diff {statDiff}");
                 if (playerCached && (statsCached || !stats) && (statDiffCached || !statDiff))
-                    return outp;
-
-                if (statsCached && statDiff)
                 {
-                    await outp!.LoadStatDiffs;
                     return outp;
                 }
 
-                outp = await CallAPI_Json<AccSaberPlayer>(string.Format(APAPI_PLAYERID, userId, stats.ToString().ToLower()), Throttler, ct: ct);
+                if (statsCached && statDiff)
+                {
+                    await outp.LoadStatDiffs(api);
+                    return outp;
+                }
+
+                outp = await api.CallAPI_Json<AccSaberPlayer>(string.Format(APAPI_PLAYERID, userId, stats.ToString().ToLower()), Throttler, ct: ct);
 
                 if (outp is null)
+                {
                     return null;
+                }
 
                 if (statDiff)
-                    await outp.LoadStatDiffs;
+                {
+                    await outp.LoadStatDiffs(api);
+                }
 
                 playerInfoCacher.CacheItem(userId, outp);
 
                 return outp;
             }
+        }
+
+        public async Task<AccSaberPlayer?> UpdatePlayerXp(string userId, CancellationToken ct = default)
+        {
+            if (!playerInfoCacher.TryGetCachedItem(userId, out AccSaberPlayer? player))
+                return await GetPlayerInfo(userId, false, false, ct);
+
+            AccSaberPlayer? newData = await api.CallAPI_Json<AccSaberPlayer>(string.Format(APAPI_PLAYERID, userId, false.ToString().ToLower()), Throttler, ct: ct);
+
+            if (newData is null)
+            {
+                Plugin.Log.Warn($"Failed to update the player info for user: {userId}");
+                return player;
+            }
+
+            player.LevelData = newData.LevelData;
+            return player;
         }
 
         /*public async Task<IEnumerable<AccSaberPlayerScore>?> GetPlayerScores(int page, int pageLength, APCategory category = APCategory.Overall, CancellationToken ct = default)
@@ -965,7 +1146,7 @@ namespace AccSaber.API
             if (category != APCategory.Overall)
                 url += "&categoryId=" + EnumUtils.CategoryToReloadedCategoryId(category);
 
-            AccSaberPagedContent<AccSaberLeaderboardEntry>? response = await CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(url, Throttler, ct: ct);
+            AccSaberPagedContent<AccSaberLeaderboardEntry>? response = await api.CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(url, Throttler, ct: ct);
 
             if (response is null || response.Content is null)
                 return null;
@@ -985,10 +1166,11 @@ namespace AccSaber.API
             }
 
             return outp;
-        }*/ // NOTE: Cache covers getting all scores, no need to do this anymore.
+        }*/
+
+        // NOTE: Cache covers getting all scores, no need to do this anymore.
         public async Task<IEnumerable<AccSaberPlayerScore>> GetPlayerScores(int page, int pageLength, APCategory category = APCategory.Overall)
         { // page is zero indexed.
-
             await serialHandler.InitTask;
 
             // The cache should be sorted, so this should not be an issue.
@@ -996,33 +1178,103 @@ namespace AccSaber.API
             if (category == APCategory.Overall || serialHandler.CategoryPlayerScores[(int)category].Count >= 0)
             {
                 if (category != APCategory.Overall)
+                {
                     filteredCache = filteredCache.Where(score => score.Category == category);
+                }
 
                 return filteredCache.Skip(page * pageLength).Take(pageLength);
             }
-            
+
             throw new Exception("Cache is not working correctly!");
         }
+
         public async Task<IEnumerable<AccSaberDifficulty>?> GetMapsAboveThreshold(string playerId, float apThreshold, APCategory category = APCategory.Overall, CancellationToken ct = default)
         {
             string url = string.Format(APAPI_PLAYLIST_THRESHOLD, playerId, apThreshold);
 
             if (category != APCategory.Overall)
+            {
                 url += "&categoryId=" + EnumUtils.CategoryToReloadedCategoryId(category);
+            }
 
-            return await CallAPI_Json<List<AccSaberDifficulty>>(url, Throttler, ct: ct);
+            return await api.CallAPI_Json<List<AccSaberDifficulty>>(url, Throttler, ct: ct);
         }
 
         internal async Task<(bool friends, bool rivals)> ExposeRelations()
         {
-            string? dataStr = await CallAPI_String(string.Format(APAPI_AUTH_GET_SETTINGS, "privacy"), Throttler).ConfigureAwait(false);
+            string? dataStr = await api.CallAPI_String(string.Format(APAPI_AUTH_GET_SETTINGS, "privacy"), Throttler).ConfigureAwait(false);
 
             if (string.IsNullOrEmpty(dataStr))
+            {
                 return (false, false);
+            }
 
             JToken privacySettings = JToken.Parse(dataStr!);
             return (privacySettings["privacy.followingVisibility"]?.ToString().Equals("public") ?? false, privacySettings["privacy.rivalsVisibility"]?.ToString().Equals("public") ?? false);
         }
+
+        private async Task<(List<AccSaberLeaderboardEntry>? newOutp, List<int>? blockedIds)> HandleBlockedPlayers(
+            List<AccSaberLeaderboardEntry> scoreTokens,
+            ScoreCache data,
+            int page,
+            int count,
+            Func<int, int, Task<IEnumerable<AccSaberLeaderboardEntry>?>> getExtraScores)
+        {
+            if (data.BlockedUserIndexes is null)
+            {
+                return (scoreTokens, []);
+            }
+
+            if (data.BlockedUserIndexes.Count > 0)
+            {
+                IEnumerable<AccSaberLeaderboardEntry> toUnblock = scoreTokens.Where(token => data.BlockedUserIndexes.Contains(token.Rank - 1) && !playerInfo.PlayerBlocked!.Contains(token.PlayerId));
+                if (toUnblock.Any())
+                {
+                    List<int> toUnblockIdx = [.. toUnblock.Select(token => token.Rank - 1)];
+                    foreach (int i in toUnblockIdx)
+                    {
+                        data.BlockedUserIndexes.Remove(i);
+                    }
+                }
+            }
+
+            int blockedUsers = 0;
+            List<int> blockedUserIds = [];
+
+            if (playerInfo.PlayerBlocked?.Count > 0)
+            {
+                bool addNewEntries = data.BlockedUserIndexes is null || playerInfo.PlayerBlocked.Count != data.BlockedUserIndexes.Count;
+
+                for (int i = scoreTokens.Count - 1; i >= 0; i--)
+                {
+                    if (playerInfo.PlayerBlocked.Contains(scoreTokens[i].PlayerId))
+                    {
+                        blockedUsers++;
+                        if (addNewEntries)
+                        {
+                            blockedUserIds.Add(scoreTokens[i].Rank - 1);
+                        }
+
+                        scoreTokens.RemoveAt(i);
+                    }
+                }
+
+                if (blockedUsers > 0)
+                {
+                    int newPage = (page + 1) * count / blockedUsers;
+                    IEnumerable<AccSaberLeaderboardEntry>? extras = await getExtraScores(newPage, blockedUsers);
+                    if (extras is null)
+                    {
+                        return (null, null);
+                    }
+
+                    scoreTokens.AddRange(extras);
+                }
+            }
+
+            return (scoreTokens, blockedUserIds);
+        }
+
         private void SetLoginState(LoginState loginState)
         {
             CurrentLoginState = loginState;
@@ -1032,26 +1284,39 @@ namespace AccSaber.API
                 LoginState.InProgress => "Logging in to AccSaber...",
                 LoginState.Success => "Logged in to AccSaber!",
                 LoginState.Failed => "Failed to Log in to AccSaber",
-                _ => ""
+                _ => string.Empty,
             };
 
             if (loginState != LoginState.InProgress)
+            {
                 Plugin.Log.Info(content);
+            }
 
             OnLoginUpdated?.Invoke(loginState, content);
         }
 
         public async Task<AuthInfo?> Authenticate()
         {
+            AsyncLock.Releaser locker = await authLock.LockAsync();
             try
             {
-                if (playerInfo.AuthInfo is not null && playerInfo.AuthInfo.ExpirationDate > DateTime.Now)
+                if (playerInfo.AuthInfo is not null && playerInfo.AuthInfo.ExpirationDate > DateTime.UtcNow)
+                {
                     return playerInfo.AuthInfo;
+                }
+
+                if (DateTime.UtcNow - lastAuthAttempt < TimeSpan.FromSeconds(60))
+                {
+                    Plugin.Log.Warn("Auth attempted too quickly after last attempt, returning null.");
+                    return null;
+                }
+
+                lastAuthAttempt = DateTime.UtcNow;
 
                 SetLoginState(LoginState.InProgress);
 
 #if V41
-                IPlatform platformUserModel = Plugin.Container.TryResolve<IPlatform>();
+                IPlatform platformUserModel = container.TryResolve<IPlatform>();
                 UserInfo.Platform platform = platformUserModel.vendor switch
                 {
                     Vendor.Valve => UserInfo.Platform.Steam,
@@ -1059,16 +1324,14 @@ namespace AccSaber.API
                     _ => throw new NotImplementedException()
                 };
 #else
-                IPlatformUserModel platformUserModel = Plugin.Container.TryResolve<IPlatformUserModel>();
+                IPlatformUserModel platformUserModel = container.TryResolve<IPlatformUserModel>();
                 PlatformUserAuthTokenData authToken = await platformUserModel.GetUserAuthToken();
                 UserInfo userInfo = await platformUserModel.GetUserInfo();
                 UserInfo.Platform platform = userInfo.platform;
 #endif
 
-
-
-                string token = "";
-                string provider = "";
+                string token = string.Empty;
+                string provider = string.Empty;
                 switch (platform)
                 {
                     case UserInfo.Platform.Steam:
@@ -1085,7 +1348,7 @@ namespace AccSaber.API
 #elif NEW_VERSION
                         token = (await platformUserModel.RequestXPlatformAccessToken(CancellationToken.None)).token;
 #else
-                    token = await OculusTicket();
+                        token = await OculusTicket();
 #endif
                         provider = "oculusTicket";
                         break;
@@ -1094,32 +1357,36 @@ namespace AccSaber.API
                 Dictionary<string, string> jsonValues = new()
             {
                 { "provider", provider },
-                { "ticket", token }
+                { "ticket", token },
             };
 
                 StringContent sc = new(JsonConvert.SerializeObject(jsonValues), System.Text.Encoding.UTF8, "application/json");
                 HttpRequestMessage request = new(HttpMethod.Post, APAPI_AUTH) { Content = sc };
 
-                var (success, content) = await CallAPI(request, Throttler, maxRetries: 1).ConfigureAwait(false);
+                (bool success, HttpContent? content) = await api.CallAPI(request, Throttler, maxRetries: 1).ConfigureAwait(false);
 
                 if (success)
                 {
                     string? dataStr = await content!.ReadAsStringAsync();
 
                     if (dataStr is null)
+                    {
                         return null;
+                    }
 
                     AuthInfo? outp = JsonConvert.DeserializeObject<AuthInfo>(dataStr);
 
                     if (outp is not null)
                     {
-                        SetAuthForClient(outp);
+                        api.SetAuthForClient(outp);
                         SetLoginState(LoginState.Success);
                         return outp;
                     }
                 }
                 else
+                {
                     SetLoginState(LoginState.Failed);
+                }
 
                 return null;
             }
@@ -1129,35 +1396,29 @@ namespace AccSaber.API
                 SetLoginState(LoginState.Failed);
                 return null;
             }
+            finally
+            {
+                locker.Dispose();
+            }
         }
+
 #if !NEW_VERSION
         public async Task<string> OculusTicket()
         {
             TaskCompletionSource<string> tcs = new();
 #pragma warning disable CS8604 // Possible null reference argument.
-            Users.GetAccessToken().OnComplete(delegate (Message<string> message) { tcs.TrySetResult(message.IsError ? null : message.Data); });
+            Users.GetAccessToken().OnComplete(message => tcs.TrySetResult(message.IsError ? null : message.Data));
 #pragma warning restore CS8604 // Possible null reference argument.
             return await tcs.Task;
         }
 #endif
 
-#endregion
-        #region Misc structs
-
         private struct ScoreCache
         {
+            public readonly int[] LeaderboardLengths;
             public List<AccSaberLeaderboardEntry> Data;
             public HashSet<string> UserIds;
             public List<int> BlockedUserIndexes;
-            public readonly int[] LeaderboardLengths;
-
-            public readonly ref int GetLength(LeaderboardDisplayType displayType) => ref LeaderboardLengths[BitOperations.Log2((uint)displayType)];
-            public readonly bool ContainsLength(LeaderboardDisplayType displayType) => GetLength(displayType) > -1;
-            public readonly bool TryGetLength(LeaderboardDisplayType displayType, out int length)
-            {
-                length = GetLength(displayType);
-                return length > -1;
-            }
 
             public ScoreCache(List<AccSaberLeaderboardEntry> data, HashSet<string> userIds, List<int> blockedUserIndexes, params IEnumerable<(LeaderboardDisplayType displayType, int length)> lengths)
             {
@@ -1167,10 +1428,22 @@ namespace AccSaber.API
                 LeaderboardLengths = new int[Enum.GetNames(typeof(LeaderboardDisplayType)).Length];
 
                 for (int i = 0; i < LeaderboardLengths.Length; ++i)
+                {
                     LeaderboardLengths[i] = -1;
+                }
 
-                foreach (var (displayType, length) in lengths)
+                foreach ((LeaderboardDisplayType displayType, int length) in lengths)
                     GetLength(displayType) = length;
+            }
+
+            public readonly ref int GetLength(LeaderboardDisplayType displayType) => ref LeaderboardLengths[BitOperations.Log2((uint)displayType)];
+
+            public readonly bool ContainsLength(LeaderboardDisplayType displayType) => GetLength(displayType) > -1;
+
+            public readonly bool TryGetLength(LeaderboardDisplayType displayType, out int length)
+            {
+                length = GetLength(displayType);
+                return length > -1;
             }
         }
 
@@ -1205,12 +1478,7 @@ namespace AccSaber.API
 #endif
 
             [OnDeserialized]
-            private void OnDeserialized(StreamingContext context)
-            {
-                ExpirationDate = DateTime.Now + ValidLength;
-            }
+            private void OnDeserialized(StreamingContext context) => ExpirationDate = DateTime.Now + ValidLength;
         }
-
-#endregion
     }
 }

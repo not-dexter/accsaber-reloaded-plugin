@@ -1,6 +1,6 @@
-﻿using BeatSaberMarkupLanguage.TypeHandlers;
 using System;
 using System.Collections.Generic;
+using BeatSaberMarkupLanguage.TypeHandlers;
 using UnityEngine;
 
 namespace AccSaber.Utils.OldVersion
@@ -10,7 +10,7 @@ namespace AccSaber.Utils.OldVersion
     {
         public override Dictionary<string, string[]> Props => new()
         {
-            { "localScale", [ "local-scale", "scale" ] }
+            { "localScale", ["local-scale", "scale"] }
         };
 
         public override Dictionary<string, Action<RectTransform, string>> Setters => new()

@@ -1,14 +1,14 @@
-﻿using AccSaber.Managers;
-using AccSaber.Models;
-using AccSaber.Utils;
-using BeatSaberMarkupLanguage.Attributes;
-using BeatSaberMarkupLanguage.Components;
-using HMUI;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Threading.Tasks;
+using AccSaber.Managers;
+using AccSaber.Models;
+using AccSaber.Utils;
+using BeatSaberMarkupLanguage.Attributes;
+using BeatSaberMarkupLanguage.Components;
+using HMUI;
 using UnityEngine;
 using Zenject;
 
@@ -50,10 +50,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         private bool IsNotLoading => !_isLoading;
 
         [Inject]
-        public void Construct(AccSaberStore accSaberStore)
-        {
-            _accSaberStore = accSaberStore;
-        }
+        public void Construct(AccSaberStore accSaberStore) => _accSaberStore = accSaberStore;
 
         [UIAction("#post-parse")]
         private void Parsed()
@@ -62,6 +59,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             {
                 _parsed = true;
             }
+
             _currentTab = AccSaberStore.NewsType.All;
             IsLoading = true;
             _ = SetNews(_currentTab);
@@ -89,10 +87,11 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             _newsCells.Clear();
             _newsList.Data().Clear();
 
-            try {
+            try
+            {
                 _news = await _accSaberStore.GetNewsPosts(tab);
-                
-                foreach (var post in _news)
+
+                foreach (AccSaberNewsEntry post in _news)
                 {
                     _newsCells.Add(new NewsCell(post));
                 }
@@ -104,6 +103,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                     _newsList.TableView().ReloadData();
                     IsLoading = false;
                 }
+
                 StartCoroutine(WaitThenUpdate());
             }
             catch (Exception e)
@@ -111,6 +111,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                 Plugin.Log.Error(e);
             }
         }
+
         internal class NewsCell(AccSaberNewsEntry post)
         {
             #region BSML Values
@@ -122,7 +123,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
             [UIValue("news-published")]
             private readonly string _newsPublished = post.PublishedAt.Date.ToString("dd/MM/yyyy");
-
 
             public AccSaberNewsEntry _post { get; private set; } = post;
 

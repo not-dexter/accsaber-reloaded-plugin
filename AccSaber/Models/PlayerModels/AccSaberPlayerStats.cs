@@ -1,12 +1,12 @@
-﻿using AccSaber.API;
-using AccSaber.Models.Base;
-using AccSaber.Utils;
-using JetBrains.Annotations;
-using Newtonsoft.Json;
 using System;
 using System.Runtime.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using AccSaber.API;
+using AccSaber.Models.Base;
+using AccSaber.Utils;
+using JetBrains.Annotations;
+using Newtonsoft.Json;
 
 namespace AccSaber.Models.PlayerModels
 {
@@ -31,7 +31,7 @@ namespace AccSaber.Models.PlayerModels
         [JsonProperty("countryRanking")]
         public int CountryRank { get; set; }
 
-        //createdAt
+        // createdAt
 
         [JsonProperty("id")]
         public Guid StatId { get; set; }
@@ -45,7 +45,7 @@ namespace AccSaber.Models.PlayerModels
         [JsonProperty("scoreXp")]
         public float ScoreXp { get; set; }
 
-        //topPlayId, updatedAt
+        // topPlayId, updatedAt
 
         [JsonProperty("userId")]
         public string PlayerId { get; set; } = null!;
@@ -53,7 +53,7 @@ namespace AccSaber.Models.PlayerModels
         [JsonIgnore]
         public AccSaberPlayerStatsDiff? StatDiffs { get; set; }
 
-        public async Task<bool> LoadStatDiff(CancellationToken ct = default)
+        public async Task<bool> LoadStatDiff(APIHandler api, CancellationToken ct = default)
         {
             if (Category is null || StatDiffs is not null)
                 return false;
@@ -63,15 +63,12 @@ namespace AccSaber.Models.PlayerModels
             if (Category != APCategory.Overall)
                 category_id += "_acc";
 
-            StatDiffs = await APIHandler.CallAPI_Json<AccSaberPlayerStatsDiff>(string.Format(HelpfulPaths.APAPI_PLAYER_STATDIFF, PlayerId, category_id), AccsaberAPI.Throttler, ct: ct);
+            StatDiffs = await api.CallAPI_Json<AccSaberPlayerStatsDiff>(string.Format(HelpfulPaths.APAPI_PLAYER_STATDIFF, PlayerId, category_id), AccsaberAPI.Throttler, ct: ct);
 
             return StatDiffs is not null;
         }
 
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context)
-        {
-            Category = EnumUtils.ReloadedCategoryIdToCategoryNullable(CategoryId);
-        }
+        private void OnDeserialized(StreamingContext context) => Category = EnumUtils.ReloadedCategoryIdToCategoryNullable(CategoryId);
     }
 }

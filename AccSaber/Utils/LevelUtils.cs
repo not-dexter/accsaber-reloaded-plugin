@@ -1,4 +1,4 @@
-﻿using AccSaber.API;
+using AccSaber.API;
 using AccSaber.Consts;
 using AccSaber.Models;
 using AccSaber.Models.CacheModels;
@@ -19,9 +19,6 @@ using UnityEngine;
 using AccSaber.Utils.Misc;
 using AccSaber.Utils.Safety;
 using AccSaber.Configuration;
-
-
-
 
 #if NEW_VERSION
 using System.Reflection;
@@ -44,7 +41,8 @@ namespace AccSaber.Utils
         [Inject] private readonly MainFlowCoordinator _mainFlowCoordinator = null!;
         [Inject] private readonly SoloFreePlayFlowCoordinator _soloCoordinator = null!;
         [Inject] private readonly PlaylistUtils _playlistUtils = null!;
-        [Inject] private readonly AccsaberAPI _api = null!;
+        [Inject] private readonly APIHandler _api = null!;
+        [Inject] private readonly AccsaberAPI _accApi = null!;
         [Inject] private readonly SerializationHandler _serialHandler = null!;
         [Inject] private readonly AccSaberLeaderboardViewController _leaderboardVC = null!;
         [Inject] private readonly MainThreadDispatcher _threadDispatcher = null!;
@@ -53,14 +51,9 @@ namespace AccSaber.Utils
 
         public event Action<string?>? StatusTextChanged;
 
-        public async void Initialize()
-        {
-            SongCore.Loader.SongsLoadedEvent += LoadWaiter;
-        }
-        public void Dispose()
-        {
-            SongCore.Loader.SongsLoadedEvent -= LoadWaiter;
-        }
+        public async void Initialize() => SongCore.Loader.SongsLoadedEvent += LoadWaiter;
+
+        public void Dispose() => SongCore.Loader.SongsLoadedEvent -= LoadWaiter;
 
 #if NEW_VERSION
         private static void LoadWaiter(SongCore.Loader loader, ConcurrentDictionary<string, BeatmapLevel> maps)
@@ -95,6 +88,7 @@ namespace AccSaber.Utils
 
             return GetMapsUnplayed_Internal(type, diffs.Where(diff => playerScoreDiffIds.Contains(diff.DifficultyId)));
         }
+
         private IEnumerable<PlaylistUtils.PlaylistMapInfo> GetMapsUnplayed_Internal(APCategory type, IEnumerable<AccSaberBasicDifficulty> playerDiffs)
         {
             HashSet<AccSaberBasicDifficulty> playerDiffSet = [.. playerDiffs];
@@ -107,12 +101,13 @@ namespace AccSaber.Utils
 
             return _playlistUtils.GetPlaylistData(diffs.Select(diff => diff.DifficultyId));
         }
+
         internal async Task<IEnumerable<PlaylistUtils.PlaylistMapInfo>?> GetMapsAp(APCategory type, string playerId, float apThreshold, ComparisonType comp)
         {
             if (comp == ComparisonType.NONE)
                 throw new ArgumentException("Comparison type cannot be none.");
 
-            IEnumerable<AccSaberBasicDifficulty>? scores = (await _api.GetMapsAboveThreshold(playerId, apThreshold, type))?.Cast<AccSaberBasicDifficulty>();
+            IEnumerable<AccSaberBasicDifficulty>? scores = (await _accApi.GetMapsAboveThreshold(playerId, apThreshold, type))?.Cast<AccSaberBasicDifficulty>();
 
             if (scores is null)
                 return null;
@@ -136,6 +131,7 @@ namespace AccSaber.Utils
 
             return outp;
         }
+
         internal IEnumerable<PlaylistUtils.PlaylistMapInfo> GetMapsAp(APCategory type, float apThreshold, ComparisonType comp)
         {
             if (comp == ComparisonType.NONE)
@@ -154,13 +150,14 @@ namespace AccSaber.Utils
 
             return outp;
         }
+
         internal async Task<IEnumerable<PlaylistUtils.PlaylistMapInfo>?> GetMapsAcc(APCategory type, string playerId, float accThreshold, ComparisonType comp)
         {
             if (comp == ComparisonType.NONE)
                 throw new ArgumentException("Comparison type cannot be none.");
 
             string sort = (comp & ComparisonType.LT) != 0 ? "&sort=accuracy,desc" : "&sort=accuracy,asc";
-            AccSaberPagedContent<AccSaberLeaderboardEntry>? scores = await APIHandler.CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(string.Format(HelpfulPaths.APAPI_CATEGORY_SCORES, playerId, EnumUtils.CategoryToReloadedCategoryId(type), 0, 50) + sort, AccsaberAPI.Throttler);
+            AccSaberPagedContent<AccSaberLeaderboardEntry>? scores = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(string.Format(HelpfulPaths.APAPI_CATEGORY_SCORES, playerId, EnumUtils.CategoryToReloadedCategoryId(type), 0, 50) + sort, AccsaberAPI.Throttler);
 
             _serialHandler.PlayerScores.Where(score => comp.Compare<float>(score.Accuracy, accThreshold)).Select(entry => entry.DifficultyId);
 
@@ -182,6 +179,7 @@ namespace AccSaber.Utils
 
             return outp;
         }
+
         internal IEnumerable<PlaylistUtils.PlaylistMapInfo> GetMapsAcc(APCategory type, float accThreshold, ComparisonType comp)
         {
             if (comp == ComparisonType.NONE)
@@ -212,9 +210,10 @@ namespace AccSaber.Utils
 
             if (closeMenu is not null)
                 await GoToPlaylist(filename, closeMenu);
-            
+
             StatusTextChanged -= statEvent;
         }
+
         public async Task LoadPlaylistAp(APCategory type, string playerId, float apThreshold, ComparisonType comp, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             try
@@ -229,11 +228,11 @@ namespace AccSaber.Utils
                 await _playerInfo.LoadTask;
                 bool isMainPlayer = playerId.Equals(_playerInfo.PlayerID);
 
-                string categoryName = EnumUtils.CategoryToReloadedCategory(type).ToString().Replace('_','-');
+                string categoryName = EnumUtils.CategoryToReloadedCategory(type).ToString().Replace('_', '-');
                 string thresholdDirection = (comp & ComparisonType.GT) != 0 ? "above" : "below";
 
                 string filename = $"accsaber-reloaded-{categoryName}-{thresholdDirection}-{apThreshold:0.##}ap";
-                string playlistName = $"{categoryName.Replace('-',' ').CapitializeWords()} {thresholdDirection.Capitialize()} {apThreshold:0.##}ap";
+                string playlistName = $"{categoryName.Replace('-', ' ').CapitializeWords()} {thresholdDirection.Capitialize()} {apThreshold:0.##}ap";
 
                 if (CheckForCustomPlaylist(filename))
                 {
@@ -261,6 +260,7 @@ namespace AccSaber.Utils
                 StatusTextChanged -= statEvent;
             }
         }
+
         public async Task LoadPlaylistAcc(APCategory type, string playerId, float accThreshold, ComparisonType comp, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             try
@@ -275,11 +275,11 @@ namespace AccSaber.Utils
                 await _playerInfo.LoadTask;
                 bool isMainPlayer = playerId.Equals(_playerInfo.PlayerID);
 
-                string categoryName = EnumUtils.CategoryToReloadedCategory(type).ToString().Replace('_','-');
+                string categoryName = EnumUtils.CategoryToReloadedCategory(type).ToString().Replace('_', '-');
                 string thresholdDirection = (comp & ComparisonType.GT) != 0 ? "above" : "below";
 
                 string filename = $"accsaber-reloaded-{categoryName}-{thresholdDirection}-{accThreshold * 100f:0.##}%";
-                string playlistName = $"{categoryName.Replace('-',' ').CapitializeWords()} {thresholdDirection.Capitialize()} {accThreshold * 100f:0.##}%";
+                string playlistName = $"{categoryName.Replace('-', ' ').CapitializeWords()} {thresholdDirection.Capitialize()} {accThreshold * 100f:0.##}%";
 
                 if (CheckForCustomPlaylist(filename))
                 {
@@ -307,6 +307,7 @@ namespace AccSaber.Utils
                 StatusTextChanged -= statEvent;
             }
         }
+
         public async Task LoadPlaylist(APCategory type, string playerId, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             try
@@ -322,7 +323,7 @@ namespace AccSaber.Utils
 
                     StatusTextChanged?.Invoke("Downloading...");
 
-                    var (data, headers) = await APIHandler.CallAPI_Bytes(string.Format(HelpfulPaths.APAPI_PLAYLIST_MISSING, playerId, categoryName), AccsaberAPI.Throttler);
+                    (byte[]? data, System.Net.Http.Headers.HttpContentHeaders? headers) = await _api.CallAPI_Bytes(string.Format(HelpfulPaths.APAPI_PLAYLIST_MISSING, playerId, categoryName), AccsaberAPI.Throttler);
 
                     filename = FilenameRegex.Match(headers!.GetValues("Content-Disposition").First()).Value;
 
@@ -351,6 +352,7 @@ namespace AccSaber.Utils
                 }
             }
         }
+
         public async Task LoadPlaylist(APCategory type, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             try
@@ -361,13 +363,14 @@ namespace AccSaber.Utils
 
                 string filename = $"accsaber-reloaded-{categoryName.Replace('_', '-')}.bplist";
 
-                //Plugin.Log.Info($"{Directory.GetFiles(ResourcePaths.CUSTOM_PLAYLISTS).Print()}");
+                // Plugin.Log.Info($"{Directory.GetFiles(ResourcePaths.CUSTOM_PLAYLISTS).Print()}");
 
-                if (!CheckForCustomPlaylist(filename)) {
+                if (!CheckForCustomPlaylist(filename))
+                {
 
                     StatusTextChanged?.Invoke("Downloading...");
 
-                    var (data, headers) = await APIHandler.CallAPI_Bytes(string.Format(HelpfulPaths.APAPI_PLAYLIST, categoryName), AccsaberAPI.Throttler);
+                    (byte[]? data, System.Net.Http.Headers.HttpContentHeaders? headers) = await _api.CallAPI_Bytes(string.Format(HelpfulPaths.APAPI_PLAYLIST, categoryName), AccsaberAPI.Throttler);
 
                     filename = FilenameRegex.Match(headers!.GetValues("Content-Disposition").First()).Value;
 
@@ -380,11 +383,11 @@ namespace AccSaber.Utils
 
                 if (closeMenu is not null)
                     await GoToPlaylist(filename[..filename.LastIndexOf('.')], closeMenu);
-            } 
+            }
             catch (Exception e)
             {
                 Plugin.Log.Error($"There was an issue loading the playlist of type {type}\n{e}");
-            } 
+            }
             finally
             {
                 if (closeMenu is null)
@@ -396,25 +399,26 @@ namespace AccSaber.Utils
                 }
             }
         }
+
         public async Task LoadPlaylist(string sniperId, string targetId, APCategory category, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             try
             {
                 StatusTextChanged += statEvent;
 
-                string filename = $"accsaber-snipe-{sniperId}-{targetId}-{EnumUtils.CategoryToReloadedCategory(category).ToString().Replace('_','-')}.bplist";
+                string filename = $"accsaber-snipe-{sniperId}-{targetId}-{EnumUtils.CategoryToReloadedCategory(category).ToString().Replace('_', '-')}.bplist";
 
                 if (!CheckForCustomPlaylist(filename))
                 {
                     StatusTextChanged?.Invoke("Downloading...");
 
-                    var (data, headers) = await APIHandler.CallAPI_Bytes(string.Format(HelpfulPaths.APAPI_PLAYLIST_SNIPE, sniperId, targetId, 0, EnumUtils.CategoryToReloadedCategory(category)), AccsaberAPI.Throttler);
+                    (byte[]? data, System.Net.Http.Headers.HttpContentHeaders? headers) = await _api.CallAPI_Bytes(string.Format(HelpfulPaths.APAPI_PLAYLIST_SNIPE, sniperId, targetId, 0, EnumUtils.CategoryToReloadedCategory(category)), AccsaberAPI.Throttler);
                     filename = FilenameRegex.Match(headers!.GetValues("Content-Disposition").First()).Value;
 
                     StatusTextChanged?.Invoke("Saving...");
 
                     File.WriteAllBytes(Path.Combine(ResourcePaths.CUSTOM_PLAYLISTS, filename), data);
-                        
+
                     _playlistUtils.RefreshPlaylist(filename);
                 }
 
@@ -457,7 +461,7 @@ namespace AccSaber.Utils
 
                     levelPack = _playlistUtils.GetPlaylistLevelpack(filename);
 
-                    //Plugin.Log.Info("levelPack null? " + (levelPack is null));
+                    // Plugin.Log.Info("levelPack null? " + (levelPack is null));
                     if (levelPack is null)
                         yield break;
 
@@ -507,7 +511,7 @@ namespace AccSaber.Utils
                 AccSaberBasicDifficulty? cachedDiff = null;
                 string? hash = null;
 
-                var mapData = await _serialHandler.GetMapWithDifficulty(diffId);
+                (AccSaberBasicMap map, AccSaberBasicDifficulty diff)? mapData = await _serialHandler.GetMapWithDifficulty(diffId);
 
                 if (mapData is null)
                 {
@@ -533,7 +537,7 @@ namespace AccSaber.Utils
 
                 if (level is null)
                 {
-                    Plugin.Log.Warn("Cannot open the map for this mission (" + header + hash.ToUpper() + ").");
+                    Plugin.Log.Warn("Cannot open the map '" + header + hash.ToUpper() + "'.");
                     StatusTextChanged -= statEvent;
                     return;
                 }
@@ -570,7 +574,12 @@ namespace AccSaber.Utils
 #if NEW_VERSION
                         if (sldv is not null && sldv.beatmapKey != key)
                         {
-                            sldv.SetContent(level, BeatmapDifficultyMask.All, [], key.difficulty, key.beatmapCharacteristic,
+                            sldv.SetContent(
+                                level,
+                                BeatmapDifficultyMask.All,
+                                [],
+                                key.difficulty,
+                                key.beatmapCharacteristic,
                                 sldv.GetField<PlayerData, StandardLevelDetailView>("_playerData"));
                             typeof(StandardLevelDetailView).GetMethod("TriggerEvent", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance).Invoke(sldv, []);
                         }
@@ -609,7 +618,7 @@ namespace AccSaber.Utils
             {
                 StatusTextChanged?.Invoke("Downloading...");
 
-                var (map, headers) = await APIHandler.CallAPI_Bytes(string.Format(HelpfulPaths.BEATSAVER_DOWNLOAD, cachedMap.Hash.ToLowerInvariant()), null);
+                (byte[]? map, System.Net.Http.Headers.HttpContentHeaders? headers) = await _api.CallAPI_Bytes(string.Format(HelpfulPaths.BEATSAVER_DOWNLOAD, cachedMap.Hash.ToLowerInvariant()), null);
 
                 if (map is null)
                     return null;
@@ -638,10 +647,11 @@ namespace AccSaber.Utils
 #if NEW_VERSION
                 return SongCore.Loader.BeatmapLevelsModelSO.GetBeatmapLevel(header + cachedMap.Hash.ToUpper());
 #else
-                //return SongCore.Loader.BeatmapLevelsModelSO.GetBeatmapLevelIfLoaded(header + cachedMap.Hash.ToUpper());
+                // return SongCore.Loader.BeatmapLevelsModelSO.GetBeatmapLevelIfLoaded(header + cachedMap.Hash.ToUpper());
                 return (await SongCore.Loader.BeatmapLevelsModelSO.GetBeatmapLevelAsync(header + cachedMap.Hash.ToUpper(), CancellationToken.None)).beatmapLevel;
 #endif
-            } catch (Exception e)
+            }
+            catch (Exception e)
             {
                 Plugin.Log.Error("There was an error downloading the map!\n" + e);
                 return null;

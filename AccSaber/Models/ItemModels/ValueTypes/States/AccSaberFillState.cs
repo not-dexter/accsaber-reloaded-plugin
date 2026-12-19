@@ -1,9 +1,9 @@
-﻿using AccSaber.Models.ItemModels.Base;
+using System;
+using AccSaber.Models.ItemModels.Base;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
-using System;
 using UnityEngine;
 
 namespace AccSaber.Models.ItemModels.ValueTypes.States
@@ -19,12 +19,9 @@ namespace AccSaber.Models.ItemModels.ValueTypes.States
         private Gradient? _gradient;
 
         [JsonIgnore]
-        private static readonly ObjectCacher<Guid, Gradient> GradientCache = new(TimeSpan.FromMinutes(30)); 
+        private static readonly ObjectCacher<Guid, Gradient> GradientCache = new(TimeSpan.FromMinutes(30));
 
-        public override bool Equals(AccSaberFillState other)
-        {
-            return Fill.Equals(other.Fill);
-        }
+        public override bool Equals(AccSaberFillState other) => Fill.Equals(other.Fill);
 
         public override Gradient GetGradient()
         {

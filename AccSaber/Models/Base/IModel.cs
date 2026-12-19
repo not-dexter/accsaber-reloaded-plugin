@@ -1,7 +1,7 @@
-﻿namespace AccSaber.Models.Base
+namespace AccSaber.Models.Base
 {
     public interface IModel
     {
-        
+
     }
 }

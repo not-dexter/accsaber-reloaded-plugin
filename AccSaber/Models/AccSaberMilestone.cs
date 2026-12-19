@@ -1,19 +1,20 @@
-﻿using AccSaber.Models.Base;
-using AccSaber.Utils;
-using JetBrains.Annotations;
-using Newtonsoft.Json;
 using System;
 using System.Runtime.Serialization;
+using AccSaber.Models.Base;
+using AccSaber.Utils;
+using AccSaber.Utils.JsonConverters;
+using JetBrains.Annotations;
+using Newtonsoft.Json;
 using UnityEngine;
 
 namespace AccSaber.Models
 {
-	[UsedImplicitly]
+    [UsedImplicitly]
 
-	internal class AccSaberMilestone : IModel
-	{
+    internal class AccSaberMilestone : IModel
+    {
         [JsonProperty("milestoneId")]
-		public Guid MilestoneId { get; set; }
+        public Guid MilestoneId { get; set; }
 
         [JsonProperty("title")]
         public string Title { get; set; } = null!;
@@ -60,12 +61,8 @@ namespace AccSaber.Models
         [JsonIgnore]
         public APCategory Category { get; set; }
 
-
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context)
-        {
-            Category = EnumUtils.ReloadedCategoryIdToCategory(CategoryId);
-        }
+        private void OnDeserialized(StreamingContext context) => Category = EnumUtils.ReloadedCategoryIdToCategory(CategoryId);
 
         public static float CalcProgress(float target, float progress, bool swap)
         {
@@ -84,7 +81,7 @@ namespace AccSaber.Models
 
                 float progPercent = needsShifting ? (progress - shiftAmount) / (target - shiftAmount) : progress / target;
 
-                float exp = expMultSquared * progPercent - expMultSquared;
+                float exp = (expMultSquared * progPercent) - expMultSquared;
 
                 return Mathf.Pow(baseNum, exp);
             }
@@ -98,8 +95,8 @@ namespace AccSaber.Models
         [JsonProperty("blExclusive")]
         public bool BlExclusive { get; set; }
 
-        [JsonProperty("comparison")]
-        public ComparisonType Comparison { get; set; }
+        [JsonProperty("comparison"), JsonConverter(typeof(EnumJsonConverter<ComparisonType>))]
+        public ComparisonType? Comparison { get; set; }
 
         [JsonProperty("id")]
         public Guid Id { get => MilestoneId; set => MilestoneId = value; }

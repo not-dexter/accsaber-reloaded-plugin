@@ -1,9 +1,9 @@
-﻿using AccSaber.Models.CacheModels;
-using JetBrains.Annotations;
-using Newtonsoft.Json;
 using System;
 using System.Linq;
 using System.Runtime.Serialization;
+using AccSaber.Models.CacheModels;
+using JetBrains.Annotations;
+using Newtonsoft.Json;
 
 namespace AccSaber.Models
 {
@@ -16,7 +16,7 @@ namespace AccSaber.Models
         [JsonProperty("coverUrl")]
         public string CoverUrl { get; set; } = null!;
 
-        //createdAt
+        // createdAt
 
         [JsonProperty("id")]
         public Guid MapId { get; set; }

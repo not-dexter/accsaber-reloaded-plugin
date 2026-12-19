@@ -1,0 +1,20 @@
+<bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
+  <vertical pref-width='120' pref-height='80'>
+    <!-- Main Screen: List of Wars -->
+    <vertical pref-width='120' pref-height='80' bg='round-rect-panel' pad='2' active='~InWarList'>
+      <text text='Your Clan Wars' font-size='5' align='Center' />
+      <vertical pref-height='2' />
+      <custom-list id='WarList' contents='WarCells' _children='~WarCellData' cell-size='10' stick-scrolling='true' clickable-cells='true' select-cell='WarSelected' visible-cells='6' pref-width='110'/>
+    </vertical>
+
+    <!-- War Details Screen -->
+    <vertical pref-width='120' pref-height='80' bg='round-rect-panel' pad='2' active='~InWarDetails'>
+      <horizontal pref-width='115' horizontal-fit='PreferredSize'>
+        <text text='War Maps' font-size='6' face-color='red' align='Center' size-delta-x='90' />
+        <button text='Back' on-click='BackToWarList' pref-width='15' />
+      </horizontal>
+      <vertical pref-height='1' />
+      <custom-list id='MapList' contents='MapCells' _children='~MapCellData' cell-size='6' stick-scrolling='true' clickable-cells='true' select-cell='MapSelected' visible-cells='10' pref-width='115'/>
+    </vertical>
+  </vertical>
+</bg>

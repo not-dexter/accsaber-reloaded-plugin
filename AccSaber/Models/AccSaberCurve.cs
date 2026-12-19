@@ -1,20 +1,22 @@
-﻿using JetBrains.Annotations;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using AccSaber.Models.Base;
+using JetBrains.Annotations;
+using Newtonsoft.Json;
 using UnityEngine;
 
 namespace AccSaber.Models
 {
+    /// <summary>Represents the scoring curve and parameters returned by the AccSaber API.</summary>
     [UsedImplicitly]
-    internal class AccSaberCurve
+    internal class AccSaberCurve : IModel
     {
         [JsonProperty("id")]
         public Guid Id { get; set; }
 
         [JsonProperty("name")]
         public string Name { get; set; } = null!;
-        
+
         [JsonProperty("points")]
         public List<Vector2>? Points { get; set; }
 
@@ -44,6 +46,6 @@ namespace AccSaber.Models
 
         [JsonProperty("zParameterValue")]
         public float? ZVal { get; set; }
-        
+
     }
 }

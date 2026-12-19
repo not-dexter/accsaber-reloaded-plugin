@@ -1,8 +1,10 @@
-﻿using AccSaber.Models.Base;
+using AccSaber.Models.Base;
+using JetBrains.Annotations;
 using Newtonsoft.Json;
 
 namespace AccSaber.Models.ItemModels.Base
 {
+    [UsedImplicitly]
     internal abstract class ItemValueModel : IModel
     {
         [JsonIgnore]

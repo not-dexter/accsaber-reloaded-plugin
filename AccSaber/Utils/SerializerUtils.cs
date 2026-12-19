@@ -1,11 +1,11 @@
-﻿using AccSaber.Consts;
-using AccSaber.Models.CacheModels;
-using AccSaber.Utils.Misc;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using AccSaber.Consts;
+using AccSaber.Models.CacheModels;
+using AccSaber.Utils.Misc;
+using Newtonsoft.Json;
 using Zenject;
 
 namespace AccSaber.Utils
@@ -15,17 +15,18 @@ namespace AccSaber.Utils
         [Inject] private readonly SerializationHandler handler = null!;
 
         private readonly List<AccSaberSerializedCache> caches = [];
+
         public IReadOnlyList<AccSaberSerializedCache> Caches => caches;
-        public void Initialize()
-        {
-            Task.Run(Load);
-        }
+
+        public void Initialize() => Task.Run(Load);
+
         public void Dispose()
         {
             try
             {
                 Save();
-            } catch (Exception e)
+            }
+            catch (Exception e)
             {
                 Plugin.Log.Error($"There was an error when saving the caches!\n{e}");
             }
@@ -55,7 +56,7 @@ namespace AccSaber.Utils
                                 cache = (AccSaberSerializedCache)cacheInfo.CacheType.GetConstructor([]).Invoke([]);
                                 cache.LastUpdated = DateTime.UtcNow;
                             }
-                                
+
                         }
 
                         cache.Name = key;
@@ -63,7 +64,7 @@ namespace AccSaber.Utils
                         caches.Add(cache);
                     }
                 }
-            } 
+            }
             catch (Exception e)
             {
                 Plugin.Log.Error($"There was an error loading the cache files.\n{e}");
@@ -73,6 +74,7 @@ namespace AccSaber.Utils
                 handler.SetCacheData(this);
             }
         }
+
         private AccSaberSerializedCache? Load(string file, JsonSerializer serializer, Type serializedType)
         {
             try
@@ -92,6 +94,7 @@ namespace AccSaber.Utils
 
             return null;
         }
+
         private void Save()
         {
             if (!Directory.Exists(ResourcePaths.ACC_SABER_DATA_FOLDER))
@@ -105,6 +108,7 @@ namespace AccSaber.Utils
                 Save(filepath, cache, serializer);
             }
         }
+
         private void Save(string path, object data, JsonSerializer? serializer = null)
         {
             serializer ??= new();

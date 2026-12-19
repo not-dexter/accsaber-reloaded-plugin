@@ -1,7 +1,7 @@
-﻿using AccSaber.UI.MenuButton;
+using System;
+using AccSaber.UI.MenuButton;
 using AccSaber.Utils;
 using BeatSaberMarkupLanguage.MenuButtons;
-using System;
 using Zenject;
 
 namespace AccSaber.Managers
@@ -19,19 +19,10 @@ namespace AccSaber.Managers
             _menuButton = new MenuButton("AccSaber", PresentFlowCoordinator);
         }
 
-        public void Initialize()
-        {
-            VersionUtils.MenuButtons_Instance.RegisterButton(_menuButton);
-        }
+        public void Initialize() => VersionUtils.MenuButtons_Instance.RegisterButton(_menuButton);
 
-        private void PresentFlowCoordinator()
-        {
-            _accsaberFlowCoordinator.PresentFlowCoordinator();
-        }
+        private void PresentFlowCoordinator() => _accsaberFlowCoordinator.PresentFlowCoordinator();
 
-        public void Dispose()
-        {
-            VersionUtils.MenuButtons_Instance?.UnregisterButton(_menuButton);
-        }
+        public void Dispose() => VersionUtils.MenuButtons_Instance?.UnregisterButton(_menuButton);
     }
 }

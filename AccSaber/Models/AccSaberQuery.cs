@@ -1,12 +1,13 @@
-﻿using AccSaber.Models.Base;
-using AccSaber.Utils;
-using JetBrains.Annotations;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.Serialization;
+using AccSaber.Models.Base;
+using AccSaber.Utils;
+using AccSaber.Utils.JsonConverters;
+using JetBrains.Annotations;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace AccSaber.Models
 {
@@ -24,7 +25,6 @@ namespace AccSaber.Models
 
         [JsonProperty("having")]
         public AccSaberQueryHaving? Having { get; set; }
-
 
         public IEnumerable<Guid>? GetUnfulfilledMaps(IEnumerable<AccSaberLeaderboardEntry> scores, float targetValue = default)
         {
@@ -44,7 +44,7 @@ namespace AccSaber.Models
 
             foreach (IComparable val in scoreVals)
             {
-                var entry = scoreList.First(score => score.val.CompareTo(val) == 0);
+                (AccSaberLeaderboardEntry entry, IComparable val) entry = scoreList.First(score => score.val.CompareTo(val) == 0);
                 scoreList.Remove(entry);
                 diffIds.Add(entry.entry.DifficultyId);
             }
@@ -57,8 +57,8 @@ namespace AccSaber.Models
     [UsedImplicitly]
     internal class AccSaberQuerySelect : IModel
     {
-        [JsonProperty("function")]
-        public FunctionType Function { get; set; }
+        [JsonProperty("function"), JsonConverter(typeof(EnumJsonConverter<FunctionType>))]
+        public FunctionType? Function { get; set; }
 
         [JsonProperty("column")]
         public string Column { get; set; } = null!;
@@ -66,8 +66,7 @@ namespace AccSaber.Models
         [JsonProperty("operator")]
         public string? Operator { get; set; }
 
-
-        public IEnumerable<IComparable> Select<T>(IEnumerable<T> items, float targetValue = default) where T : notnull => Function.Execute(Column, items, targetValue);
+        public IEnumerable<IComparable> Select<T>(IEnumerable<T> items, float targetValue = default) where T : notnull => Function?.Execute(Column, items, targetValue) ?? [];
 
     }
 
@@ -108,12 +107,15 @@ namespace AccSaber.Models
         }
 
         public IEnumerable<T> Filter<T>(IEnumerable<T> collection) where T : IComparable => collection.Where(obj => Predicate(obj));
+
         public IEnumerable<T> FilterAll<T>(IEnumerable<T> collection) where T : notnull => collection.Where(item => Predicate((JObject.FromObject(item)[Column] as IComparable)!));
+
         public IEnumerable<T> FilterInvert<T>(IEnumerable<T> collection) where T : IComparable
         {
             SpecifiedComparer invertComparer = OperatorType.Invert().ToComparison();
             return collection.Where(obj => invertComparer(obj, Value));
         }
+
         public IEnumerable<T> FilterInvertAll<T>(IEnumerable<T> collection) where T : notnull
         {
             SpecifiedComparer invertComparer = OperatorType.Invert().ToComparison();

@@ -1,0 +1,10 @@
+<horizontal bg='round-rect-panel' pref-width='105' horizontal-fit='PreferredSize' pad='2' xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
+  <vertical pref-width='50'>
+    <text align='Left' text='~WarName' font-size='3.5' />
+    <text align='Left' text='~WarStatus' font-size='2.5' />
+  </vertical>
+  <vertical pref-width='30'>
+    <text text='~DefendingClan' align='Right' font-size='2.5' />
+    <text text='~AttackingClan' align='Right' font-size='2.5' />
+  </vertical>
+</horizontal>

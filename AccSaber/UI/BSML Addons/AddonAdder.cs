@@ -1,4 +1,4 @@
-﻿using AccSaber.UI.BSML_Addons.Tags;
+using AccSaber.UI.BSML_Addons.Tags;
 using AccSaber.UI.BSML_Addons.TypeHandlers;
 using AccSaber.UI.ViewControllers;
 using AccSaber.Utils;
@@ -19,6 +19,7 @@ namespace AccsaberLeaderboard.UI.BSML_Addons
 
 #if !NEW_VERSION
         private static bool inited = false;
+
 #endif
         public void Initialize()
         {

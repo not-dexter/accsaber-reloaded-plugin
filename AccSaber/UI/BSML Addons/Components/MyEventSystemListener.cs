@@ -1,5 +1,5 @@
-﻿using HMUI;
 using System;
+using HMUI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -15,6 +15,7 @@ namespace AccsaberLeaderboard.UI.BSML_Addons.Components
     {
 #pragma warning disable IDE1006
         public event Action<PointerEventData>? pointerDidClickEvent;
+
         public void OnPointerClick(PointerEventData eventData)
         {
 #if !NEW_VERSION

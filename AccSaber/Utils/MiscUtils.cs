@@ -1,9 +1,3 @@
-﻿using AccSaber.API;
-using AccSaber.Models;
-using AccSaber.Utils.Misc;
-using AccSaber.Utils.Safety;
-using HMUI;
-using IPA.Utilities.Async;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -13,6 +7,12 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using AccSaber.API;
+using AccSaber.Models;
+using AccSaber.Utils.Misc;
+using AccSaber.Utils.Safety;
+using HMUI;
+using IPA.Utilities.Async;
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.UI;
@@ -61,7 +61,7 @@ namespace AccSaber.Utils
 
                 while (remaining.Ticks > 0 && parts.Count < layersDeep)
                 {
-                    var (timeDiff, str) = GetMostSignificantTime(remaining, cursor);
+                    (TimeSpan timeDiff, string? str) = GetMostSignificantTime(remaining, cursor);
 
                     if (timeDiff <= TimeSpan.Zero)
                         break;
@@ -91,9 +91,10 @@ namespace AccSaber.Utils
             catch (Exception e)
             {
                 Plugin.Log.Error($"There was an error converting the dateTime given ({dateTime}) to relative time!\n{e}");
-                return "";
+                return string.Empty;
             }
         }
+
         public static (TimeSpan timeDiff, string str) GetMostSignificantTime(TimeSpan timeDiff, DateTime startTime)
         {
             double totalSeconds = timeDiff.TotalSeconds;
@@ -116,7 +117,7 @@ namespace AccSaber.Utils
                     < SECONDS_WEEK => $"{(int)timeDiff.TotalDays} days",
                     < SECONDS_WEEK * 2 => "1 week",
                     < SECONDS_WEEK * 4 => $"{(int)(timeDiff.TotalDays / 7)} weeks",
-                    < SECONDS_YEAR => "", // Handle months below
+                    < SECONDS_YEAR => string.Empty, // Handle months below
                     < SECONDS_YEAR * 2 => "1 year",
                     _ => $"{(int)(timeDiff.TotalDays / DAYS_YEAR)} years"
                 };
@@ -132,7 +133,8 @@ namespace AccSaber.Utils
                     totalSecondsInMonths += toAdd;
                     toAdd = SECONDS_DAY * DateTime.DaysInMonth(startTime.Year, startTime.Month);
                 }
-                outp = months == 0 ? $"{(int)(timeDiff.TotalDays / 7)} weeks" : $"{months} month{(months == 1 ? "" : "s")}";
+
+                outp = months == 0 ? $"{(int)(timeDiff.TotalDays / 7)} weeks" : $"{months} month{(months == 1 ? string.Empty : "s")}";
                 return (months == 0 ? TimeSpan.FromDays((int)(timeDiff.TotalDays / 7) * 7) : TimeSpan.FromSeconds(totalSecondsInMonths), outp);
             }
 
@@ -171,6 +173,7 @@ namespace AccSaber.Utils
                     outp.Add("SF");
                     break;
             }
+
             if (mods.ghostNotes) outp.Add("GN");
             if (mods.disappearingArrows) outp.Add("DA");
             if (mods.proMode) outp.Add("PM");
@@ -180,6 +183,7 @@ namespace AccSaber.Utils
 
             return outp;
         }
+
         public static float ModCodesToMultiplier(this IEnumerable<string> modCodes)
         {
             if (AccsaberAPI.Modifiers is null)
@@ -189,7 +193,7 @@ namespace AccSaber.Utils
 
             foreach (string code in modCodes)
             {
-                AccSaberModifier modData = AccsaberAPI.Modifiers.FirstOrDefault(mod => mod.Code.Equals(code, StringComparison.OrdinalIgnoreCase)) 
+                AccSaberModifier modData = AccsaberAPI.Modifiers.FirstOrDefault(mod => mod.Code.Equals(code, StringComparison.OrdinalIgnoreCase))
                     ?? throw new Exception("There isn't a modifier for code \"" + code + "\"!");
 
                 mult += modData.Multiplier - 1f;
@@ -209,7 +213,7 @@ namespace AccSaber.Utils
                 iterators.Add(enumerator);
             }
 
-            while (iterators.Count > 0) 
+            while (iterators.Count > 0)
             {
                 T current = iterators[0].Current;
                 int currentIndex = 0;
@@ -229,10 +233,12 @@ namespace AccSaber.Utils
                     iterators.RemoveAt(currentIndex);
             }
         }
+
         public static IEnumerable<T> MergeSortedLists<T>(params IEnumerable<IEnumerable<T>> lists) where T : IComparable<T> =>
             MergeSortedLists(Comparer<T>.Default, lists);
 
         public static IEnumerable<T> CombineAs<T, L1, L2>(IEnumerable<L1> list1, IEnumerable<L2> list2) where L1 : T where L2 : T => list1.Cast<T>().Concat(list2.Cast<T>());
+
         public static IEnumerable<T> CombineAllAsType<T>(params IEnumerable<IEnumerable> lists)
         {
             foreach (IEnumerable list in lists)
@@ -243,7 +249,7 @@ namespace AccSaber.Utils
                         throw new ArgumentException($"Cannot combine item \"{item}\", it is not of type {typeof(T).FullName}!");
         }
 
-        public static async Task LoadCoverImage(this Image image, string hash, string? coverUrl, CancellationToken ct = default)
+        internal static async Task LoadCoverImage(this Image image, string hash, string? coverUrl, APIHandler api, CancellationToken ct = default)
         {
             try
             {
@@ -268,7 +274,7 @@ namespace AccSaber.Utils
                     image.sprite = s;
 
                 else if (coverUrl is not null)
-                    await LoadImage(image, coverUrl, ct);
+                    await LoadImage(image, coverUrl, api, ct);
 
                 else
                     image.sprite = SongCore.Loader.defaultCoverImage;
@@ -280,6 +286,7 @@ namespace AccSaber.Utils
                 image.sprite = SongCore.Loader.defaultCoverImage;
             }
         }
+
         public static IEnumerator LoadCoverImageRoutine(this Image image, string hash, string? coverUrl, CancellationToken ct = default)
         {
             MainThreadDispatcher.AssertOnMainThread();
@@ -304,7 +311,7 @@ namespace AccSaber.Utils
 #else
             CustomPreviewBeatmapLevel? level = SongCore.Loader.GetLevelByHash(hash);
 
-            if (level is not null) 
+            if (level is not null)
             {
                 Task<Sprite> task = level.GetCoverImageAsync(ct);
 
@@ -324,11 +331,12 @@ namespace AccSaber.Utils
             else
                 image.sprite = SongCore.Loader.defaultCoverImage;
         }
-        public static async Task LoadImage(this Image image, string url, CancellationToken ct = default)
+
+        internal static async Task LoadImage(this Image image, string url, APIHandler api, CancellationToken ct = default)
         {
             try
             {
-                Sprite? s = await GetImage(url, ct);
+                Sprite? s = await GetImage(url, api, ct);
 
                 if (s is not null && image.gameObject.activeSelf)
                     image.sprite = s;
@@ -339,6 +347,7 @@ namespace AccSaber.Utils
                 Plugin.Log.Error($"There was an issue setting the image \"{url}\"!\n{e}");
             }
         }
+
         public static IEnumerator LoadImageRoutine(this Image image, string url, CancellationToken ct = default)
         {
             MainThreadDispatcher.AssertOnMainThread();
@@ -349,7 +358,7 @@ namespace AccSaber.Utils
             if (ImageCache.TryGetCachedItem(url, out Texture2D? val))
             {
                 if (!ct.IsCancellationRequested && image is not null && image.gameObject.activeInHierarchy)
-                    image.sprite = Sprite.Create(val, new(0, 0, val!.width, val.height), new Vector2(0.5f, 0.5f), val.width);
+                    image.sprite = Sprite.Create(val, new(0, 0, val.width, val.height), new Vector2(0.5f, 0.5f), val.width);
 
                 yield break;
             }
@@ -416,8 +425,7 @@ namespace AccSaber.Utils
                     texture,
                     new Rect(0, 0, texture.width, texture.height),
                     new Vector2(0.5f, 0.5f),
-                    texture.width
-                );
+                    texture.width);
 
                 ImageCache.CacheItem(url, texture);
 
@@ -431,12 +439,13 @@ namespace AccSaber.Utils
                 request.Dispose();
             }
         }
-        public static async Task<Sprite?> GetImage(string url, CancellationToken ct = default)
+
+        internal static async Task<Sprite?> GetImage(string url, APIHandler api, CancellationToken ct = default)
         {
             try
             {
                 if (ImageCache.TryGetCachedItem(url, out Texture2D? val))
-                    return Sprite.Create(val, new(0, 0, val!.width, val.height), new Vector2(0.5f, 0.5f), val.width);
+                    return Sprite.Create(val, new(0, 0, val.width, val.height), new Vector2(0.5f, 0.5f), val.width);
 
                 Sprite? outp = null;
 
@@ -444,7 +453,7 @@ namespace AccSaber.Utils
                 {
                     byte[]? data = null;
 
-                    yield return Task.Run(async () => { var (bytes, _) = await APIHandler.CallAPI_Bytes(url, null, ct: ct); return bytes; }, ct).WaitWithRoutine(bytes => data = bytes);
+                    yield return Task.Run(async () => { (byte[]? bytes, _) = await api.CallAPI_Bytes(url, null, ct: ct); return bytes; }, ct).WaitWithRoutine(bytes => data = bytes);
 
                     if (data is null)
                         yield break;
@@ -470,8 +479,10 @@ namespace AccSaber.Utils
             {
                 Plugin.Log.Error($"There was an issue loading the image \"{url}\"!\n{e}");
             }
+
             return null;
         }
+
         public static IEnumerator WaitWithRoutine<T>(this Task<T> task, Action<T>? onSuccess = null, Action<Exception>? onError = null, CancellationToken ct = default)
         {
             while (!task.IsCompleted)
@@ -493,6 +504,7 @@ namespace AccSaber.Utils
 
             onSuccess?.Invoke(task.Result);
         }
+
         public static Color32 GetMaxColorValues(this Texture2D tex)
         {
             // Get all pixels as a flat 1D array (byte-based 0-255)
@@ -518,9 +530,9 @@ namespace AccSaber.Utils
         public static int MaxScoreForNotes(int notes)
         {
             if (notes <= 0) return 0;
-            if (notes < 6) return 115 * (notes * 2 - 1);
-            if (notes < 14) return 115 * ((notes - 5) * 4 + 9);
-            return 920 * (notes - 14) + 5635;
+            if (notes < 6) return 115 * ((notes * 2) - 1);
+            if (notes < 14) return 115 * (((notes - 5) * 4) + 9);
+            return (920 * (notes - 14)) + 5635;
         }
 
         public static bool Compare<T>(this T x, T y, string comp) where T : IComparable
@@ -536,6 +548,7 @@ namespace AccSaber.Utils
         }
 
         public static T Max<T>(T item1, T item2) where T : IComparable<T> => item1.CompareTo(item2) <= 0 ? item2 : item1;
+
         public static T Min<T>(T item1, T item2) where T : IComparable<T> => item1.CompareTo(item2) <= 0 ? item1 : item2;
 
         public static string ReplaceFirst(this string text, string search, string replace)
@@ -555,19 +568,22 @@ namespace AccSaber.Utils
             {
                 rng.GetBytes(byteArray);
             }
+
             // Return as Base64 string for HTTP headers/tags
             return Convert.ToBase64String(byteArray);
         }
+
         public static int GetHashCode<T1, T2>(T1 item1, T2 item2)
         {
             unchecked
             {
                 int hash = 17;
-                hash = hash * 23 + item1?.GetHashCode() ?? 0;
-                hash = hash * 23 + item2?.GetHashCode() ?? 0;
+                hash = ((hash * 23) + item1?.GetHashCode()) ?? 0;
+                hash = ((hash * 23) + item2?.GetHashCode()) ?? 0;
                 return hash;
             }
         }
+
         public static int GetHashCode<T>(params IEnumerable<T> items)
         {
             unchecked
@@ -575,11 +591,12 @@ namespace AccSaber.Utils
                 int hash = 17;
 
                 foreach (T? item in items)
-                    hash = hash * 23 + item?.GetHashCode() ?? 0;
-                
+                    hash = ((hash * 23) + item?.GetHashCode()) ?? 0;
+
                 return hash;
             }
         }
+
         public static int GetHashCode(params IEnumerable<object?> items)
         {
             unchecked
@@ -587,27 +604,45 @@ namespace AccSaber.Utils
                 int hash = 17;
 
                 foreach (object? item in items)
-                    hash = hash * 23 + item?.GetHashCode() ?? 0;
-                
+                    hash = ((hash * 23) + item?.GetHashCode()) ?? 0;
+
                 return hash;
             }
         }
 
         public static Task StartOnMainThread(this Func<Task> action) => UnityMainThreadTaskScheduler.Factory.StartNew(action).Unwrap();
+
         public static Task<T> StartOnMainThread<T>(this Func<Task<T>> action) => UnityMainThreadTaskScheduler.Factory.StartNew(action).Unwrap();
 
-        public static T? ParseEnum<T>(string value) where T : Enum => (T?)Enum.Parse(typeof(T), value);
+        public static T ParseEnumDefault<T>(string value, T defaultValue)
+            where T : struct, Enum
+            => Enum.TryParse(value, out T result) ? result : defaultValue;
+
+        public static Enum? ParseEnumGeneric<T>(string value)
+            where T : struct, Enum
+            => Enum.TryParse(value, out T result) ? (Enum?)result : default;
+
         public static void AddRange<K, V>(this IDictionary<K, V> dict, IEnumerable<KeyValuePair<K, V>> vals)
         {
             foreach (KeyValuePair<K, V> kvp in vals)
                 dict.TryAdd(kvp.Key, kvp.Value);
         }
+
         public static string Capitialize(this string str) => char.ToUpper(str[0]) + str[1..];
+
         public static string CapitializeWords(this string str) => string.Join(" ", str.Split(' ').Select(word => word.Capitialize()));
+
         public static void CapitializeSelf(ref string str) => str = str.Capitialize();
+
+        public static string ClampString(this string str, int maxLength)
+        {
+            if (str.Length < maxLength) return str;
+            return str[..maxLength] + "...";
+        }
 
         public static void AttachTo(this ModalView modal, Transform parent) =>
             typeof(ModalView).GetMethod("SetupView", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance).Invoke(modal, [parent]);
+
         public static void AttachTo(this ModalView modal, Component parent) => modal.AttachTo(parent.transform);
 
         #region Debug functions
@@ -636,11 +671,13 @@ namespace AccSaber.Utils
     }
 
     public delegate bool SpecifiedComparer<T>(T x, T y);
+
     public delegate bool SpecifiedComparer(IComparable x, IComparable y);
 
-    public class MyFloatComparer(ComparisonType compType = ComparisonType.LT) : IComparer<float> 
+    public class MyFloatComparer(ComparisonType compType = ComparisonType.LT) : IComparer<float>
     {
         private readonly ComparisonType compType = compType;
+
         public int Compare(float x, float y)
         {
             if (Mathf.Approximately(x, y))
@@ -656,11 +693,13 @@ namespace AccSaber.Utils
             return comp < 0 ? -1 : 1;
         }
     }
+
     public class SelectComparer<TBase, TComp>(Func<TBase, TComp> converter, IComparer<TComp> comparer, IComparer<TBase>? backupComparer = null) : IComparer<TBase>
     {
         private readonly Func<TBase, TComp> Converter = converter;
         private readonly IComparer<TComp> Comparer = comparer;
         private readonly IComparer<TBase>? BackupComparer = backupComparer;
+
         public int Compare(TBase x, TBase y)
         {
             int outp = Comparer.Compare(Converter(x), Converter(y));

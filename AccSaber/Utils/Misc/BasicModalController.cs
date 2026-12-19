@@ -1,4 +1,4 @@
-﻿using BeatSaberMarkupLanguage.Attributes;
+using BeatSaberMarkupLanguage.Attributes;
 using HMUI;
 using UnityEngine;
 
@@ -12,6 +12,7 @@ namespace AccSaber.Utils.Misc
         protected readonly ModalView Modal = null!;
 
         protected abstract void FirstParse(Transform parent);
+
         protected virtual void Parse(Transform parent)
         {
             if (!parsed)
@@ -26,6 +27,7 @@ namespace AccSaber.Utils.Misc
 
             Modal.transform.SetParent(parent);
         }
+
         public virtual void ShowModal(Transform parent, bool animated = true)
         {
             Parse(parent);
@@ -33,9 +35,6 @@ namespace AccSaber.Utils.Misc
             Modal?.Show(animated, true);
         }
 
-        public virtual void HideModal(bool animated = true)
-        {
-            Modal?.Hide(animated);
-        }
+        public virtual void HideModal(bool animated = true) => Modal?.Hide(animated);
     }
 }
