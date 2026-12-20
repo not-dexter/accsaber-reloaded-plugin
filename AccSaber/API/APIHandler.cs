@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
+using AccSaber.Utils.JsonConverters;
 using AccSaber.Utils.Misc;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -16,6 +17,8 @@ namespace AccSaber.API
     internal class APIHandler
     {
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
+        [Inject] private readonly Throttler throttler = null!;
+        [Inject] private readonly DiContainer container = null!;
 
         private readonly TimeSpan badHealthTimeout = TimeSpan.FromMinutes(10);
         private readonly ConcurrentDictionary<string, (DateTime lastFailedCheck, bool isHealthy)> serverHealthCache = [];
@@ -56,7 +59,7 @@ namespace AccSaber.API
         internal void SetAuthForClient(AccsaberAPI.AuthInfo authInfo)
         {
             client.DefaultRequestHeaders.Add("Cookie", $"accessToken={authInfo.AccessToken}; refreshToken={authInfo.RefreshToken}");
-            client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", authInfo.AccessToken);
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", authInfo.AccessToken);
             hasAuth = true;
         }
 
@@ -174,7 +177,7 @@ namespace AccSaber.API
                             Plugin.Log?.Warn("API request failed with 401 Unauthorized. This may indicate that the access token has expired or is invalid, attempting a re-authentication.");
                             hasAuth = false;
 
-                            await playerInfo.SetLoadInfoTask();
+                            await playerInfo.SetLoadInitTask();
                             await playerInfo.LoadTask;
 
                             if (playerInfo.AuthInfo is not null)
@@ -313,7 +316,7 @@ namespace AccSaber.API
 
             try
             {
-                return JsonConvert.DeserializeObject<T>(dataStr!);
+                return JsonConvert.DeserializeObject<T>(dataStr!, new CategoryJsonConverter(container));
             }
             catch (Exception ex)
             {
@@ -335,7 +338,7 @@ namespace AccSaber.API
                 (string url, Throttler? throttler)? testData = null;
                 if (domain.Equals(HelpfulPaths.APAPI_DOMAIN, StringComparison.OrdinalIgnoreCase))
                 {
-                    testData = (HelpfulPaths.APAPI_TEST, AccsaberAPI.Throttler);
+                    testData = (HelpfulPaths.APAPI_TEST, throttler);
                 }
 
                 if (testData is null)

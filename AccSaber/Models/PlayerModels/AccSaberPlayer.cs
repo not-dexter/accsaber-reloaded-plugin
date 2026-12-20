@@ -65,18 +65,18 @@ namespace AccSaber.Models.PlayerModels
 
         public AccSaberPlayerStats? GetStat(APCategory category) => Statistics?.FirstOrDefault(stat => stat.Category == category);
 
-        public Task LoadStatDiffs(APIHandler api)
+        public Task LoadStatDiffs(APIHandler api, Throttler throttler, CategoryUtils utils)
         {
             if (loadStatDiffs is null)
             {
-                loadStatDiffs = LoadStatDiffsFunc(api);
+                loadStatDiffs = LoadStatDiffsFunc(api, throttler, utils);
                 return loadStatDiffs;
             }
 
             return loadStatDiffs;
         }
 
-        private async Task LoadStatDiffsFunc(APIHandler api)
+        private async Task LoadStatDiffsFunc(APIHandler api, Throttler throttler, CategoryUtils utils)
         {
             if (Statistics is null)
                 return;
@@ -86,29 +86,29 @@ namespace AccSaber.Models.PlayerModels
                 if (stat.Category is null)
                     continue;
 
-                ReloadedAPCategory category_id = EnumUtils.CategoryToReloadedCategory(stat.Category.Value);
+                CategoryUtils.CategoryId category_id = utils.CategoryToCategoryId(stat.Category.Value);
 
                 AccSaberPlayerStatsDiff? diff =
-                    await api.CallAPI_Json<AccSaberPlayerStatsDiff>(string.Format(HelpfulPaths.APAPI_PLAYER_STATDIFF, PlayerId, category_id), AccsaberAPI.Throttler);
+                    await api.CallAPI_Json<AccSaberPlayerStatsDiff>(string.Format(HelpfulPaths.APAPI_PLAYER_STATDIFF, PlayerId, category_id.Code), throttler);
 
                 if (diff is not null)
                     stat.StatDiffs = diff;
             }
         }
 
-        public Task LoadItems(APIHandler api)
+        public Task LoadItems(APIHandler api, Throttler throttler)
         {
             if (loadItems is null)
             {
-                loadItems = LoadPlayerItems(api);
+                loadItems = LoadPlayerItems(api, throttler);
                 return loadItems;
             }
 
             return loadItems;
         }
 
-        private async Task LoadPlayerItems(APIHandler api) =>
-            Items = await api.CallAPI_Json<AccSaberEquippedItems>(string.Format(HelpfulPaths.APAPI_PLAYERID_ITEMS_EQUIPPED, PlayerId), AccsaberAPI.Throttler);
+        private async Task LoadPlayerItems(APIHandler api, Throttler throttler) =>
+            Items = await api.CallAPI_Json<AccSaberEquippedItems>(string.Format(HelpfulPaths.APAPI_PLAYERID_ITEMS_EQUIPPED, PlayerId), throttler);
 
         public bool Equals(AccSaberPlayer? other) =>
             other is not null && PlayerId == other.PlayerId;

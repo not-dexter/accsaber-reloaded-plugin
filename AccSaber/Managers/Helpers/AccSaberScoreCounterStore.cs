@@ -15,6 +15,7 @@ namespace AccSaber.Managers.Helpers
     {
         [Inject] private readonly PlayerSocialLife _playerInfo = null!;
         [Inject] private readonly APIHandler _api = null!;
+        [Inject] private readonly Throttler _throttler = null!;
         [Inject] private readonly AccsaberAPI _accApi = null!;
         [Inject] private readonly SerializationHandler _serialHandler = null!;
 
@@ -43,7 +44,7 @@ namespace AccSaber.Managers.Helpers
 
             try
             {
-                AccSaberRankedMap? map = await _api.CallAPI_Json<AccSaberRankedMap>(string.Format(HelpfulPaths.APAPI_HASH, CurrentHash), AccsaberAPI.Throttler);
+                AccSaberRankedMap? map = await _api.CallAPI_Json<AccSaberRankedMap>(string.Format(HelpfulPaths.APAPI_HASH, CurrentHash), _throttler);
 
                 if (map is null)
                     return null;

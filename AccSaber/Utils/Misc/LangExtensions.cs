@@ -2,6 +2,7 @@
 #pragma warning disable IDE0130, IDE0290
 namespace System.Diagnostics.CodeAnalysis
 {
+#if !NEW_VERSION
     [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Property | AttributeTargets.ReturnValue, AllowMultiple = true, Inherited = false)]
     public sealed class NotNullIfNotNullAttribute : Attribute
     {
@@ -12,6 +13,7 @@ namespace System.Diagnostics.CodeAnalysis
             ParameterName = parameterName;
         }
     }
+#endif
 
     /// <summary>
     /// Specifies that the method or property will ensure that the listed field and property members

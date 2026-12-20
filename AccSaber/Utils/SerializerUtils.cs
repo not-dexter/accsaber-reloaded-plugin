@@ -4,6 +4,7 @@ using System.IO;
 using System.Threading.Tasks;
 using AccSaber.Consts;
 using AccSaber.Models.CacheModels;
+using AccSaber.Utils.JsonConverters;
 using AccSaber.Utils.Misc;
 using Newtonsoft.Json;
 using Zenject;
@@ -13,6 +14,7 @@ namespace AccSaber.Utils
     internal class SerializerUtils : IInitializable, IDisposable
     {
         [Inject] private readonly SerializationHandler handler = null!;
+        [Inject] private readonly DiContainer container = null!;
 
         private readonly List<AccSaberSerializedCache> caches = [];
 
@@ -40,6 +42,7 @@ namespace AccSaber.Utils
                     Directory.CreateDirectory(ResourcePaths.ACC_SABER_DATA_FOLDER);
 
                 JsonSerializer serializer = new();
+                serializer.Converters.Add(new CategoryJsonConverter(container));
 
                 foreach (string key in handler.CacheInfos.Keys)
                 {

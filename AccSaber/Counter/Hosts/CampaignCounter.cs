@@ -30,9 +30,9 @@ namespace AccSaber.Counter.Hosts
 
         private AccSaberCampaignMap Map = null!;
         private AccSaberBasicDifficulty DiffInfo = null!;
-        [Inject] private Utils.Misc.Interfaces.ICampaignCounterInfo campaignVC = null!;
-        [Inject] private PluginConfig PluginSettings = null!;
-        [Inject] private APCalc Calc = null!;
+        [Inject] private readonly Utils.Misc.Interfaces.ICampaignCounterInfo campaignVC = null!;
+        [Inject] private readonly PluginConfig PluginSettings = null!;
+        [Inject] private readonly CategoryUtils categoryUtils = null!;
         [Inject] private readonly ScoreController sc = null!;
         [Inject] private readonly ComboController cc = null!;
         [Inject] private readonly ScoreCounter myScoreCounter = null!;
@@ -51,6 +51,7 @@ namespace AccSaber.Counter.Hosts
         private int highestSuccessIndex = int.MaxValue;
         private string goodColor = null!, badColor = null!;
         private StringBuilder outpString = null!;
+        private APCalc Calc = null!;
 
         private bool enabledGoalColors;
 
@@ -88,6 +89,15 @@ namespace AccSaber.Counter.Hosts
 
                 Map = campaignVC.CurrentMap!;
                 DiffInfo = serialhandler.GetDiffByIdAsync(Map.MapDifficultyId).GetAwaiter().GetResult()!;
+
+                APCalc? calc = categoryUtils.GetCalc(DiffInfo.CategoryCode);
+                if (calc is null)
+                {
+                    Plugin.Log.Warn("Cannot load campaign counter when AP calculation is unavailable.");
+                    return;
+                }
+                else
+                    Calc = calc;
 
                 outpString = new();
                 lineData = new LineInfo[Map.Targets.Count];

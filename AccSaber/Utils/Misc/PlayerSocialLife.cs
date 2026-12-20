@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using AccSaber.API;
+using AccSaber.Utils.Abstract;
 using IPA.Utilities.Async;
 using Zenject;
 using static AccSaber.API.AccsaberAPI;
 
 namespace AccSaber.Utils.Misc
 {
-    public sealed class PlayerSocialLife : IInitializable
+    public sealed class PlayerSocialLife : AsyncInit, IInitializable
     {
         [Inject] private readonly AccsaberAPI api = null!;
 
@@ -19,9 +19,6 @@ namespace AccSaber.Utils.Misc
         private readonly AsyncLock loadLock = new();
         private readonly object loadLockObj = new();
         private readonly AsyncLock changeRelationLock = new();
-        private Task? loadTask = null;
-
-        private bool allowLoad = true;
 
         private HashSet<string>? PlayerFollowed = null;
         private HashSet<string>? PlayerRivals = null;
@@ -39,8 +36,6 @@ namespace AccSaber.Utils.Misc
         internal IReadOnlyCollection<string>? PlayerFollowedIDs_Internal => PlayerFollowed;
 
         internal AuthInfo? AuthInfo { get; private set; }
-
-        public Task LoadTask => LoadInfo();
 
         public string? PlayerID { get; private set; } = null;
         public IReadOnlyCollection<string>? PlayerRivalIDs => exposeRivals ? PlayerRivals : null;
@@ -145,17 +140,7 @@ namespace AccSaber.Utils.Misc
                 return LastUpdated.TryGetValue(type, out DateTime lastUpdated) ? lastUpdated : default;
         }
 
-        public async Task LoadInfo()
-        {
-            if (loadTask is null)
-                lock (loadLockObj)
-                    if (loadTask is null) // check this again after locking, in case it was set while waiting for the lock
-                        Monitor.Wait(loadLockObj);
-
-            AsyncLock.Releaser locker = await loadLock.LockAsync();
-            using (locker)
-                await loadTask!;
-        }
+        protected override async Task LoadInitTask() => await LoadInfoTask();
 
         private async Task LoadInfoTask(int retries = 3)
         {
@@ -185,7 +170,7 @@ namespace AccSaber.Utils.Misc
                     {
                         allowLoad = true;
 
-                        await SetLoadInfoTask();
+                        await SetLoadInitTask();
                     });
                     return;
                 }
@@ -223,21 +208,6 @@ namespace AccSaber.Utils.Misc
             LastUpdated.Add(LeaderboardDisplayType.Relations, DateTime.UtcNow);
 
             OnRelationChanged?.Invoke();
-        }
-
-        public void Initialize() => _ = SetLoadInfoTask();
-
-        public async Task SetLoadInfoTask()
-        {
-            AsyncLock.Releaser locker = await loadLock.LockAsync();
-            using (locker)
-            {
-                if (!allowLoad || (loadTask is not null && !loadTask.IsCompleted))
-                    return;
-                loadTask = LoadInfoTask();
-                lock (loadLockObj)
-                    Monitor.PulseAll(loadLockObj);
-            }
         }
 
         /*public void Dispose() // This is currently unused, as it just returns a 500.

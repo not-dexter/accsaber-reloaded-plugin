@@ -29,6 +29,7 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
 #endif
 
         [Inject] private readonly APIHandler api = null!;
+        [Inject] private readonly Throttler throttler = null!;
 
         private readonly AsyncLock setWarDataLock = new();
 
@@ -87,8 +88,8 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
             DefendingCells.Clear();
             AttackingCells.Clear();
 
-            DefendingCells.AddRange((await warDetails.War.DefendingClanData.LeadClan.GetWarringMembers(warId, playerId, api)).Select(f => new PlayerInfoCell(f)));
-            AttackingCells.AddRange((await warDetails.War.AttackingClanData.LeadClan.GetWarringMembers(warId, playerId, api)).Select(f => new PlayerInfoCell(f)));
+            DefendingCells.AddRange((await warDetails.War.DefendingClanData.LeadClan.GetWarringMembers(warId, playerId, api, throttler)).Select(f => new PlayerInfoCell(f)));
+            AttackingCells.AddRange((await warDetails.War.AttackingClanData.LeadClan.GetWarringMembers(warId, playerId, api, throttler)).Select(f => new PlayerInfoCell(f)));
 
             _mainThreadDispatcher.EnqueueAction(() => IsActive = true);
         }

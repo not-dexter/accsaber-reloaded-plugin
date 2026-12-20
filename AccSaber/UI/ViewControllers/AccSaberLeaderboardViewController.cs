@@ -96,7 +96,7 @@ namespace AccSaber.UI.ViewControllers
         public bool ShowCombo => PC.ShowCombo;
         public bool ShowStreak => PC.ShowStreak;
 
-        public APCategory? CurrentCategory => difficultyInfo?.Category;
+        public APCategory? CurrentCategory => difficultyInfo?.CategoryCode.ConvertToCategory(categoryUtils);
 
         internal Func<AccSaberLeaderboardEntry, bool>? CurrentFilter => DisplayType switch
         {
@@ -143,9 +143,11 @@ namespace AccSaber.UI.ViewControllers
 
         [Inject] private readonly PluginConfig PC = null!;
         [Inject] private readonly APIHandler api = null!;
+        [Inject] private readonly Throttler throttler = null!;
         [Inject] private readonly AccsaberAPI accApi = null!;
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
         [Inject] private readonly AccSaberStore store = null!;
+        [Inject] private readonly CategoryUtils categoryUtils = null!;
         [Inject] private readonly AccSaberManager manager = null!;
         [Inject] private readonly AccSaberPanelViewController aspvc = null!;
         [Inject] private readonly LeaderboardScoreModalController lsmc = null!;
@@ -1054,7 +1056,7 @@ namespace AccSaber.UI.ViewControllers
                             foreach (Guid otherClanId in otherClanIds)
                             {
                                 AccSaberPagedContent<AccSaberPlayer>? enemies = await api.CallAPI_Json<AccSaberPagedContent<AccSaberPlayer>>(
-                                    string.Format(HelpfulPaths.APAPI_CLAN_MEMBERS, otherClanId, 0, 50), AccsaberAPI.Throttler);
+                                    string.Format(HelpfulPaths.APAPI_CLAN_MEMBERS, otherClanId, 0, 50), throttler);
                                 if (enemies is null || enemies.Content is null)
                                     continue;
 

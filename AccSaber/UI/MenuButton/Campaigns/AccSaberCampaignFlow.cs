@@ -15,6 +15,7 @@ namespace AccSaber.UI.MenuButton.Campaigns
     {
         private AccSaberMainFlowCoordinator _parentFlow = null!;
         private AccSaberCampaignViewController _campaignController = null!;
+        private AccSaberCampaignMapViewController _campaignMapViewController = null!;
         private GameplaySetupViewController _gameplaySetupViewController = null!;
         private PlatformLeaderboardViewController _leaderboardController = null!;
         private AccSaberPanelViewController _panelViewController = null!;
@@ -24,6 +25,7 @@ namespace AccSaber.UI.MenuButton.Campaigns
         [Inject]
         protected void Construct(
             AccSaberCampaignViewController campaignController,
+            AccSaberCampaignMapViewController campaignMapViewController,
             AccSaberMainFlowCoordinator parentCoordinator,
             GameplaySetupViewController gameplaySetupViewController,
             PlatformLeaderboardViewController platformLeaderboardViewController,
@@ -32,6 +34,7 @@ namespace AccSaber.UI.MenuButton.Campaigns
             PluginConfig pluginConfig)
         {
             _campaignController = campaignController;
+            _campaignMapViewController = campaignMapViewController;
             _parentFlow = parentCoordinator;
             _gameplaySetupViewController = gameplaySetupViewController;
             _leaderboardController = platformLeaderboardViewController;
@@ -128,7 +131,7 @@ namespace AccSaber.UI.MenuButton.Campaigns
                                 {
                                     if (task2.IsCompletedSuccessfully)
                                     {
-                                        _campaignController._campaignMapViewController.ClickNode(mapId.Value);
+                                        _campaignMapViewController.ClickNode(mapId.Value);
                                     }
                                 },
                                 IPA.Utilities.Async.UnityMainThreadTaskScheduler.Default);

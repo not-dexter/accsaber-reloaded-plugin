@@ -136,7 +136,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Missions
             PercentBarTop?.transform.GetComponent<RectTransform>().SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, barLen * progress);
             PercentBarBottom?.transform.GetComponent<RectTransform>().SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, barLen * (1 - progress));
 
-            PercentBarTop_image?.color = ColorUtils.GetColor(Data.CategoryId == default ? APCategory.Overall : EnumUtils.ReloadedCategoryIdToCategory(Data.CategoryId)).Color();
+            PercentBarTop_image?.color = ColorUtils.GetColor(Data.Category ?? APCategory.Overall).Color();
             PercentBarBottom_image?.color = ColorUtils.GREY.Color().ColorWithAlpha(0.15f);
 
             DescriptionText.enableAutoSizing = true;

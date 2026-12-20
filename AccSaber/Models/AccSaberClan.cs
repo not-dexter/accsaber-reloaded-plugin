@@ -42,7 +42,7 @@ namespace AccSaber.Models
         [JsonIgnore]
         protected readonly AsyncLock _membersLock = new();
 
-        public async Task<IReadOnlyCollection<AccSaberPlayer>> GetMembers(APIHandler api)
+        public async Task<IReadOnlyCollection<AccSaberPlayer>> GetMembers(APIHandler api, Throttler throttler)
         {
             if (_members.Count > 0)
                 return _members;
@@ -52,7 +52,7 @@ namespace AccSaber.Models
             using (locker)
             {
                 AccSaberPagedContent<AccSaberPlayer>? players = await api.CallAPI_Json<AccSaberPagedContent<AccSaberPlayer>>(
-                                    string.Format(HelpfulPaths.APAPI_CLAN_MEMBERS, Id, 0, 50), AccsaberAPI.Throttler);
+                                    string.Format(HelpfulPaths.APAPI_CLAN_MEMBERS, Id, 0, 50), throttler);
 
                 if (players is null || players.Content is null)
                     return [];
@@ -70,7 +70,7 @@ namespace AccSaber.Models
     {
         private static readonly ObjectCacher<Guid, List<AccSaberWarringClanMember>> _warMembers = [];
 
-        public async Task<IReadOnlyCollection<AccSaberWarringClanMember>> GetWarringMembers(Guid warId, string playerId, APIHandler api)
+        public async Task<IReadOnlyCollection<AccSaberWarringClanMember>> GetWarringMembers(Guid warId, string playerId, APIHandler api, Throttler throttler)
         {
             bool isCached = _warMembers.TryGetCachedItem(warId, out List<AccSaberWarringClanMember> warMembers);
 
@@ -87,7 +87,7 @@ namespace AccSaber.Models
             using (locker)
             {
                 AccSaberPagedContent<AccSaberWarringClanMember>? players = await api.CallAPI_Json<AccSaberPagedContent<AccSaberWarringClanMember>>(
-                                    string.Format(HelpfulPaths.APAPI_CLAN_WAR_PARTICIPANTS, warId, playerId, 0, 50), AccsaberAPI.Throttler);
+                                    string.Format(HelpfulPaths.APAPI_CLAN_WAR_PARTICIPANTS, warId, playerId, 0, 50), throttler);
 
                 if (players is null || players.Content is null)
                     return [];

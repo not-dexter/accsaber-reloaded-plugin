@@ -3,7 +3,6 @@
 using AccSaber.API;
 using AccSaber.Configuration;
 using AccSaber.Consts;
-using AccSaber.Counter;
 using AccSaber.Managers;
 using AccSaber.Models;
 using AccSaber.Utils;
@@ -38,6 +37,7 @@ using static AccSaber.Managers.CampaignProgress;
 using static AccSaber.Models.CampaignModel;
 using AccSaber.Utils.Misc.Interfaces;
 using AccSaber.ScoreTracking;
+using AccSaber.Counter;
 
 namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 {
@@ -132,14 +132,14 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
         [Inject] private readonly ICampaignCounterInfo _campaignCounterInfo = null!;
         [Inject] private readonly APIHandler _apiHandler = null!;
-        [Inject] private readonly APCalc _calc = null!;
+        [Inject] private readonly Throttler _apiThrottler = null!;
         [Inject] private readonly AccSaberStore _accSaberStore = null!;
         [Inject] private readonly SerializationHandler _serialHandler = null!;
+        [Inject] private readonly CategoryUtils _categoryUtils = null!;
         [Inject] private readonly PluginConfig _config = null!;
         [Inject] private readonly PlayerSocialLife _playerInfo = null!;
         [Inject] private readonly AccSaberCampaignFlow _campaignFlow = null!;
-        // generally try not to expose injected stuff, but these 2 classes are so close to each other I might as well
-        [Inject] internal readonly AccSaberCampaignMapViewController _campaignMapViewController = null!;
+        [Inject] private readonly AccSaberCampaignMapViewController _campaignMapViewController = null!;
         [Inject] private readonly AccSaberCampaignSettingsModalController _campaignSettingsModalController = null!;
         [Inject] private readonly AccSaberCampaignCounterSettingsModalController _campaignCounterSettingsModalController = null!;
         [Inject] private readonly AccSaberCampaignZoomModalController _campaignZoomModalController = null!;
@@ -1080,7 +1080,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                     if (tag.Kind != CampaignTagKind.CATEGORY)
                         continue;
 
-                    sb.Append($"<color={ColorUtils.GetColor(EnumUtils.ReloadedCategoryIdToCategoryNullable(tag.CategoryId))}>{tag.Name}</color> | ");
+                    sb.Append($"<color={ColorUtils.GetColor(_categoryUtils.ReloadedCategoryIdToCategoryNullable(tag.CategoryId))}>{tag.Name}</color> | ");
                 }
 
                 CampaignCategory = sb.ToString()[..^3];
@@ -1091,7 +1091,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             else
                 StartCoroutine(_campaignImage.LoadImageRoutine(campaign.IconUrl));
 
-            JObject? campaignObj = await _apiHandler.CallAPI_Json<JObject>(string.Format(HelpfulPaths.APAPI_CAMPAIGN_PROGRESS, campaign.Id), AccsaberAPI.Throttler);
+            JObject? campaignObj = await _apiHandler.CallAPI_Json<JObject>(string.Format(HelpfulPaths.APAPI_CAMPAIGN_PROGRESS, campaign.Id), _apiThrottler);
 
             if (campaignObj is not null)
             {
@@ -1592,12 +1592,23 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
             (AccSaberCampaignTarget Target, CampaignTargetProgess Progress)[] arr = [.. progress.GetProgressWithTargets(map.Targets)];
 
+            APCalc? calc = null;
+            if (arr.Any(val => val.Target.RequirementType == CampaignRequirementType.AP))
+            {
+                calc = _categoryUtils.GetCalc(diff.CategoryCode);
+                if (calc is null)
+                {
+                    Plugin.Log.Warn("Cannot check campaign progress for AP requirement, no calculator exists!");
+                    return false;
+                }
+            }
+
             for (int i = 0; i < arr.Length; ++i)
             {
                 float val = arr[i].Target.RequirementType switch
                 {
                     CampaignRequirementType.ACC => acc,
-                    CampaignRequirementType.AP => _calc.GetAp(acc, diff.Complexity),
+                    CampaignRequirementType.AP => calc!.GetAp(acc, diff.Complexity),
                     CampaignRequirementType.SCORE => score.Score,
                     CampaignRequirementType.STREAK_115 => score.Streak115,
                     CampaignRequirementType.FC => score.Mistakes > 0 ? 0f : 1f,

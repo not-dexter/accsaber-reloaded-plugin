@@ -42,23 +42,27 @@ namespace AccSaber.UI.ViewControllers
         private SiraLog _log = null!;
         private PluginConfig _pluginConfig = null!;
         private AccSaberStore _accSaberStore = null!;
+        private CategoryUtils _categoryUtils = null!;
         private TimeTweeningManager _timeTweeningManager = null!;
         private AccSaberMainFlowCoordinator _mainFlowCoordinator = null!;
         private AccSaberCampaignFlow _campaignFlowCoordinator = null!;
         private AccsaberAPI _api = null!;
+        private Throttler _throttler = null!;
 
         public event Action? OnSettingsClicked, OnLogoClicked;
 
         [Inject]
-        public void Construct(SiraLog siraLog, PluginConfig pluginConfig, AccSaberStore accSaberStore, TimeTweeningManager timeTweeningManager, AccSaberMainFlowCoordinator accSaberMainFlowCoordinator, AccsaberAPI api, AccSaberCampaignFlow accSaberCampaignFlow)
+        public void Construct(SiraLog siraLog, PluginConfig pluginConfig, AccSaberStore accSaberStore, CategoryUtils categoryUtils, TimeTweeningManager timeTweeningManager, AccSaberMainFlowCoordinator accSaberMainFlowCoordinator, AccsaberAPI api, Throttler throttler, AccSaberCampaignFlow accSaberCampaignFlow)
         {
             _log = siraLog;
             _pluginConfig = pluginConfig;
             _accSaberStore = accSaberStore;
+            _categoryUtils = categoryUtils;
             _timeTweeningManager = timeTweeningManager;
             _mainFlowCoordinator = accSaberMainFlowCoordinator;
             _campaignFlowCoordinator = accSaberCampaignFlow;
             _api = api;
+            _throttler = throttler;
         }
 
         private void AccSaberStoreOnOnAccSaberRankedMapUpdated(AccSaberBasicDifficulty? mapInfo)
@@ -197,8 +201,8 @@ namespace AccSaber.UI.ViewControllers
             Color originalColor = background.color0;
             Color targetColor = GetCategoryColor(category);
 
-            var firstTween = new ColorTween(originalColor, targetColor, val => background.color0 = val, 0.25f, EaseType.InSine);
-            var secondTween = new ColorTween(originalColor, targetColor, val => background.color1 = val.ColorWithAlpha(0), 0.25f, EaseType.InSine, 0.15f);
+            ColorTween firstTween = new(originalColor, targetColor, val => background.color0 = val, 0.25f, EaseType.InSine);
+            ColorTween secondTween = new(originalColor, targetColor, val => background.color1 = val.ColorWithAlpha(0), 0.25f, EaseType.InSine, 0.15f);
 
             _timeTweeningManager.AddTween(firstTween, this);
             _timeTweeningManager.AddTween(secondTween, this);
@@ -215,11 +219,11 @@ namespace AccSaber.UI.ViewControllers
 
             if (enable)
             {
-                var tween = new FloatTween(0f, 1, val => background.color0 = Color.HSVToRGB((val + 0.2f) % 1f, 1f, 1f), 6f, EaseType.Linear)
+                FloatTween tween = new(0f, 1, val => background.color0 = Color.HSVToRGB((val + 0.2f) % 1f, 1f, 1f), 6f, EaseType.Linear)
                 {
                     loop = true
                 };
-                var tween2 = new FloatTween(0f, 1, val => background.color1 = Color.HSVToRGB(val, 1f, 1f).ColorWithAlpha(0), 6f, EaseType.Linear)
+                FloatTween tween2 = new(0f, 1, val => background.color1 = Color.HSVToRGB(val, 1f, 1f).ColorWithAlpha(0), 6f, EaseType.Linear)
                 {
                     loop = true
                 };
@@ -239,7 +243,7 @@ namespace AccSaber.UI.ViewControllers
                 if (_accSaberStore.CurrentRankedMap?.Category is not null)
                 {
                     AccSaberBasicDifficulty mapInfo = _accSaberStore.CurrentRankedMap;
-                    SetBannerColor(mapInfo is AccSaberDifficulty diff && diff.Status != MapStatus.Ranked ? diff.RankedStatus : mapInfo.Category?.ToString() ?? string.Empty);
+                    SetBannerColor(mapInfo is AccSaberDifficulty diff && diff.Status != MapStatus.Ranked ? diff.RankedStatus : mapInfo.Category.ToString());
                 }
             }
         }
@@ -335,7 +339,8 @@ namespace AccSaber.UI.ViewControllers
         {
             get
             {
-                AccSaberPlayerStats? currentOverallUser = _accSaberStore.CurrentUser?.Statistics?.FirstOrDefault(stat => stat.Category == APCategory.Overall);
+                Guid overallId = _categoryUtils.CategoryToReloadedCategoryId(APCategory.Overall);
+                AccSaberPlayerStats? currentOverallUser = _accSaberStore.CurrentUser?.Statistics?.FirstOrDefault(stat => stat.CategoryId == overallId);
 
                 if (_accSaberStore.CurrentRankedMap is not AccSaberDifficulty diff || diff.Status == MapStatus.Ranked)
                     return $"<color=#EDFF55>  Ranking:</color> #{currentOverallUser?.Rank} <size=75%>(<color={ColorUtils.GetColor(_accSaberStore.CurrentRankedMap?.Category)}>{currentOverallUser?.AP:N2} AP</color>)";
@@ -348,7 +353,8 @@ namespace AccSaber.UI.ViewControllers
         {
             get
             {
-                AccSaberPlayerStats? currentCategoryUser = _accSaberStore.CurrentUser?.Statistics?.FirstOrDefault(stat => stat.Category == _accSaberStore.CurrentRankedMap?.Category);
+                Guid categoryId = _categoryUtils.CategoryToReloadedCategoryId(_accSaberStore.CurrentRankedMap?.Category ?? APCategory.Overall);
+                AccSaberPlayerStats? currentCategoryUser = _accSaberStore.CurrentUser?.Statistics?.FirstOrDefault(stat => stat.CategoryId == categoryId);
 
                 if (_accSaberStore.CurrentRankedMap is not AccSaberDifficulty diff || diff.Status == MapStatus.Ranked)
                     return $"<color=#EDFF55> Category Ranking:</color> #{currentCategoryUser?.Rank} <size=75%>(<color={ColorUtils.GetColor(_accSaberStore.CurrentRankedMap?.Category)}>{currentCategoryUser?.AP:N2} AP</color>)";
@@ -359,6 +365,6 @@ namespace AccSaber.UI.ViewControllers
         [UIValue("map-complexity-text")]
         private string MapComplexityText => _accSaberStore.CurrentRankedMap is not AccSaberDifficulty diff || diff.Status == MapStatus.Ranked ?
             $"<color=#EDFF55>Map Complexity:</color> {_accSaberStore.CurrentRankedMap?.Complexity ?? -1f:0.##}" :
-            $"<color=#EDFF55>Category:</color> {EnumUtils.ReloadedCategoryIdToCategory(diff.CategoryId)}";
+            $"<color=#EDFF55>Category:</color> {_categoryUtils.ReloadedCategoryIdToCategory(diff.CategoryId)}";
     }
 }

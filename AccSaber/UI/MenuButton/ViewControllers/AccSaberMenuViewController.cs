@@ -46,7 +46,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         private int _maxPage = 1;
         private int _rankingsMaxPage = 1;
         private APCategory _categoryValue = APCategory.Overall;
-        private string _rankingCategory = string.Empty;
+        private Guid _rankingCategory;
         private string _username = string.Empty;
         private string _clan = string.Empty;
         private string _pagnation = string.Empty;
@@ -58,23 +58,12 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         private string _xp = null!;
         private string _plays = null!;
         private string _headset = null!;
-        private MenuTab _currentTab;
-        private RankingsTab _rankingTab;
-        private RankingsScope _rankingScope;
         private readonly Color _selectedColor = new(0.60f, 0.80f, 1);
 
         private enum MenuTab
         {
             Profile,
             Rankings
-        }
-
-        private enum RankingsTab
-        {
-            Overall,
-            True,
-            Standard,
-            Tech
         }
 
         internal enum RankingsScope
@@ -86,40 +75,33 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
         private MenuTab CurrentTab
         {
-            get => _currentTab;
+            get;
             set
             {
-                _currentTab = value;
+                field = value;
                 NotifyPropertyChanged(nameof(IsProfileTab));
                 NotifyPropertyChanged(nameof(IsRankingsTab));
             }
         }
 
-        private RankingsTab RankingTab
+        private APCategory RankingTab
         {
-            get => _rankingTab;
+            get;
             set
             {
-                _rankingTab = value;
+                field = value;
                 _rankingsPageNumber = 0;
-                _rankingCategory = RankingTab switch
-                {
-                    RankingsTab.Overall => "b0000000-0000-0000-0000-000000000005",
-                    RankingsTab.True => "b0000000-0000-0000-0000-000000000001",
-                    RankingsTab.Standard => "b0000000-0000-0000-0000-000000000002",
-                    RankingsTab.Tech => "b0000000-0000-0000-0000-000000000003",
-                    _ => throw new NotImplementedException()
-                };
+                _rankingCategory = categoryUtils.CategoryToReloadedCategoryId(RankingTab);
                 _ = UpdateRankings();
             }
         }
 
         private RankingsScope RankingScope
         {
-            get => _rankingScope;
+            get;
             set
             {
-                _rankingScope = value;
+                field = value;
                 RankingsPageNumber = 0;
             }
         }
@@ -138,12 +120,14 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [Inject] private readonly AccSaberClanWarsFlow clanWarsFlow = null!;
         [Inject] private readonly AccSaberPlaylistModalController playlistModal = null!;
         [Inject] private readonly LevelUtils levelUtils = null!;
+        [Inject] private readonly CategoryUtils categoryUtils = null!;
         [Inject] private readonly AccSaberMainFlowCoordinator parentCoordinator = null!;
         // [Inject] private readonly TimeTweeningManager _timeTweeningManager = null!;
         [Inject] private readonly AccSaberNotificationModal asnm = null!;
         [Inject] private readonly PluginConfig PC = null!;
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
         [Inject] private readonly APIHandler api = null!;
+        [Inject] private readonly Throttler throttler = null!;
         [Inject] private readonly AccsaberAPI accApi = null!;
         [Inject] private readonly AccSaberStore accSaberStore = null!;
         [Inject] private readonly SerializationHandler serialHandler = null!;
@@ -455,7 +439,13 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         }
 
         [UIAction("rankings-tab-selected")]
-        private void RankingsTabSelected(SegmentedControl segmentedControl, int index) => RankingTab = (RankingsTab)index;
+        private void RankingsTabSelected(SegmentedControl segmentedControl, int index) => RankingTab = index switch
+        {
+            1 => APCategory.True,
+            2 => APCategory.Standard,
+            3 => APCategory.Tech,
+            0 or _ => APCategory.Overall
+        };
 
         public void UpdateTabs()
         {
@@ -561,7 +551,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [UIAction("on-global-clicked")]
         private void OnGlobalClicked()
         {
-            if (_rankingScope == RankingsScope.Global)
+            if (RankingScope == RankingsScope.Global)
                 return;
 
             RankingScope = RankingsScope.Global;
@@ -573,7 +563,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [UIAction("on-followed-clicked")]
         private void OnFollowedClicked()
         {
-            if (_rankingScope == RankingsScope.Followed)
+            if (RankingScope == RankingsScope.Followed)
                 return;
 
             RankingScope = RankingsScope.Followed;
@@ -585,7 +575,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [UIAction("on-country-clicked")]
         private void OnCountryClicked()
         {
-            if (_rankingScope == RankingsScope.Country)
+            if (RankingScope == RankingsScope.Country)
                 return;
 
             RankingScope = RankingsScope.Country;
@@ -598,8 +588,8 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         private async void OnYouClicked()
         {
             AccSaberPlayer curUser = await accSaberStore.GetCurrentUserAsync();
-            _rankingsPageNumber = (int)Math.Ceiling(curUser.Statistics.FirstOrDefault(x => x.CategoryId == Guid.Parse(_rankingCategory)).Rank / 5F) - 1;
-            _rankingScope = RankingsScope.Global;
+            _rankingsPageNumber = (int)Math.Ceiling(curUser.Statistics.FirstOrDefault(x => x.CategoryId == _rankingCategory).Rank / 5F) - 1;
+            RankingScope = RankingsScope.Global;
             _globalImage.DefaultColor = _selectedColor;
             _followedImage.DefaultColor = Color.white;
             _countryImage.DefaultColor = Color.white;
@@ -761,7 +751,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             if (titleRoutine is not null)
                 StopCoroutine(titleRoutine);
 
-            await userInfo.LoadItems(api);
+            await userInfo.LoadItems(api, throttler);
 
             IEnumerator WaitThenUpdate()
             {
@@ -871,7 +861,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 
                 try
                 {
-                    List<AccSaberLeaderboardPlayer> content = await accSaberStore.GetLeaderboardRanking(_rankingCategory, _rankingsPageNumber, _rankingScope);
+                    List<AccSaberLeaderboardPlayer> content = await accSaberStore.GetLeaderboardRanking(_rankingCategory, _rankingsPageNumber, RankingScope);
 
                     _rankingsMaxPage = content.First().MaxPage;
 
@@ -880,7 +870,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                     int placement = 1;
                     foreach (AccSaberLeaderboardPlayer player in content)
                     {
-                        _playerCells.Add(new PlayerCell(player, Guid.Parse(_rankingCategory), _rankingScope, _rankingsPageNumber, placement, api));
+                        _playerCells.Add(new PlayerCell(player, RankingTab, RankingScope, _rankingsPageNumber, placement, api));
                         placement++;
                     }
 
@@ -914,7 +904,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             parentCoordinator.OnHubDeactivated -= OnClose;
         }
 
-        internal class PlayerCell(AccSaberLeaderboardPlayer data, Guid category, RankingsScope scope, int page, int placement, APIHandler api) : Utils.Safety.SafeNotifyPropertyChanged, ICellDataSource
+        internal class PlayerCell(AccSaberLeaderboardPlayer data, APCategory category, RankingsScope scope, int page, int placement, APIHandler api) : Utils.Safety.SafeNotifyPropertyChanged, ICellDataSource
         {
             public string TemplatePath => ResourcePaths.ACC_SABER_MENU_PLAYER_CELL;
             public float CellSize => 9f;
@@ -939,7 +929,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             private readonly string _playerName = data.UserName;
 
             [UIValue("player-ap")]
-            private readonly string _playerAP = $"<color={ColorUtils.GetColor(EnumUtils.ReloadedCategoryIdToCategory(category))}>{data.AP:N2} AP</color>";
+            private readonly string _playerAP = $"<color={ColorUtils.GetColor(category)}>{data.AP:N2} AP</color>";
 
             [UIValue("play-count")]
             private readonly string _playCount = $"{data.RankedPlays}";
@@ -996,7 +986,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             private readonly string _scoreWeighted = $"<color={ColorUtils.GREY}>({data.WeightedAp:F2} AP)</color>";
 
             [UIValue("map-category")]
-            private string MapCategory => CategoryName(EnumUtils.CategoryToReloadedCategoryId(Data.Category!.Value));
+            private string MapCategory => CategoryName(Data.Category);
 
             [UIValue("show-status")]
             public bool ShowStatus
@@ -1041,13 +1031,13 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                 return returnString;
             }
 
-            private string CategoryName(Guid CategoryId)
+            private string CategoryName(APCategory? category)
             {
-                string returnString = CategoryId.ToString() switch
+                string returnString = category switch
                 {
-                    "b0000000-0000-0000-0000-000000000001" => "<color=#22c55e>True</color>",
-                    "b0000000-0000-0000-0000-000000000003" => "<color=#ef4444>Tech</color>",
-                    "b0000000-0000-0000-0000-000000000002" => "<color=#3b82f6>Standard</color>",
+                    APCategory.True => "<color=#22c55e>True</color>",
+                    APCategory.Standard => "<color=#3b82f6>Standard</color>",
+                    APCategory.Tech => "<color=#ef4444>Tech</color>",
                     _ => string.Empty
                 };
                 return returnString;

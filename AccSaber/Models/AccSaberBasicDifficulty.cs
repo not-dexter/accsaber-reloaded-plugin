@@ -10,7 +10,7 @@ using Newtonsoft.Json;
 namespace AccSaber.Models
 {
     [UsedImplicitly]
-    internal class AccSaberBasicDifficulty : IModel, IEquatable<AccSaberBasicDifficulty>, IComparable<AccSaberBasicDifficulty>, IComparable
+    internal class AccSaberBasicDifficulty : CategoryModel, IEquatable<AccSaberBasicDifficulty>, IComparable<AccSaberBasicDifficulty>, IComparable
     {
         [JsonIgnore]
         public BeatmapDifficulty Difficulty { get; set; }
@@ -34,10 +34,10 @@ namespace AccSaber.Models
         public float Complexity { get; set; }
 
         [JsonProperty("categoryCode")]
-        public ReloadedAPCategory? CategoryCode { get; set; }
+        public string CategoryCode { get; set; } = string.Empty;
 
         [JsonIgnore]
-        public APCategory? Category { get; set; }
+        public override APCategory? Category { get; set; }
 
         // [JsonProperty("ssLeaderboardId")]
         // public string? SsLeaderboardId { get; set; }
@@ -67,7 +67,7 @@ namespace AccSaber.Models
 
             if (CategoryCode is not null)
             {
-                Category = EnumUtils.ReloadedCategoryToCategory(CategoryCode.Value);
+                Category = CategoryHelper.ReloadedCategoryToCategory(CategoryCode);
             }
 
             if (string.IsNullOrEmpty(Characteristic))

@@ -35,6 +35,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Milestones
         private static readonly Dictionary<Guid, AccSaberFullMilestone> MilestoneCache = [];
 
         [Inject] private readonly APIHandler _api = null!;
+        [Inject] private readonly Throttler _throttler = null!;
 
         private IEnumerator? _updateTimeRoutine;
         private CancellationTokenSource? TimeUpdaterCanceller = null;
@@ -277,37 +278,37 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Milestones
 
         public void PopupSuccess(object cellObj)
         {
-            if (cellObj is not MilestoneCell cell)
+            if (cellObj is not MilestoneCell cell || cell.data.Category is null)
                 return;
 
             void CloseMenu() => parentFlowCoordinator.CloseToMainMenu();
 
             if (cell.data.TargetValue < 1f) // This should handle all accuracy milestones
-                _ = levelUtils.LoadPlaylistAcc(cell.data.Category, playerInfo.PlayerID!, cell.data.TargetValue, ComparisonType.LT, CloseMenu, cell.UpdateStatus);
+                _ = levelUtils.LoadPlaylistAcc(cell.data.Category.Value, playerInfo.PlayerID!, cell.data.TargetValue, ComparisonType.LT, CloseMenu, cell.UpdateStatus);
             else if (ApRegex.Match(cell.data.Description).Success)
             {
                 async Task ApTask()
                 {
                     if (!MilestoneCache.TryGetValue(cell.data.MilestoneId, out AccSaberFullMilestone? milestone))
                     {
-                        milestone = await _api.CallAPI_Json<AccSaberFullMilestone>(string.Format(HelpfulPaths.APAPI_MILESTONE_ID, cell.data.MilestoneId), AccsaberAPI.Throttler);
+                        milestone = await _api.CallAPI_Json<AccSaberFullMilestone>(string.Format(HelpfulPaths.APAPI_MILESTONE_ID, cell.data.MilestoneId), _throttler);
                         if (milestone is not null)
                             MilestoneCache.Add(cell.data.MilestoneId, milestone);
                     }
 
                     if (milestone is null || milestone.QuerySpec.Having is null || milestone.QuerySpec.Having.Operator is null || !milestone.QuerySpec.From.Equals("scores", StringComparison.OrdinalIgnoreCase))
                     {
-                        await levelUtils.LoadPlaylist(cell.data.Category, CloseMenu, cell.UpdateStatus);
+                        await levelUtils.LoadPlaylist(cell.data.Category.Value, CloseMenu, cell.UpdateStatus);
                         return;
                     }
 
-                    await levelUtils.LoadPlaylistAp(cell.data.Category, playerInfo.PlayerID!, cell.data.TargetValue, milestone.QuerySpec.Having.Operator.FromComparisonString().Flip(), CloseMenu, cell.UpdateStatus);
+                    await levelUtils.LoadPlaylistAp(cell.data.Category.Value, playerInfo.PlayerID!, cell.data.TargetValue, milestone.QuerySpec.Having.Operator.FromComparisonString().Flip(), CloseMenu, cell.UpdateStatus);
                 }
 
                 _ = ApTask();
             }
             else
-                _ = levelUtils.LoadPlaylist(cell.data.Category, CloseMenu, cell.UpdateStatus);
+                _ = levelUtils.LoadPlaylist(cell.data.Category.Value, CloseMenu, cell.UpdateStatus);
         }
 
         public void UpdateTabs()

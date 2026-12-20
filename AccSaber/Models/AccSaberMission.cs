@@ -9,7 +9,7 @@ using Newtonsoft.Json;
 namespace AccSaber.Models
 {
     [UsedImplicitly]
-    internal class AccSaberMission : IModel
+    internal class AccSaberMission : CategoryModel
     {
         [JsonProperty("id")]
         public Guid Id { get; set; }
@@ -51,10 +51,10 @@ namespace AccSaber.Models
         public Guid? CategoryId { get; set; }
 
         [JsonIgnore]
-        public APCategory Category { get; set; }
+        public override APCategory? Category { get; set; }
 
         [JsonProperty("categoryCode")]
-        public ReloadedAPCategory? CategoryCode { get; set; }
+        public string? CategoryCode { get; set; }
 
         [JsonProperty("targetMapDifficultyId")]
         public Guid? TargetMapDifficultyId { get; set; }
@@ -121,14 +121,14 @@ namespace AccSaber.Models
         {
             MissionPool = Enum.TryParse(Pool, true, out MissionPool pool) ? pool : null;
             Type = Enum.TryParse(TypeStr, true, out MissionType type) ? type : null;
-            Band = Enum.TryParse(BandStr, out MissionBand band) ? band : null;
-            Status = Enum.TryParse(StatusStr, out MissionStatus status) ? status : null;
-            Category = EnumUtils.ReloadedCategoryIdToCategory(CategoryId);
+            Band = Enum.TryParse(BandStr, true, out MissionBand band) ? band : null;
+            Status = Enum.TryParse(StatusStr, true, out MissionStatus status) ? status : null;
+            Category = CategoryHelper.ReloadedCategoryIdToCategory(CategoryId);
         }
     }
 
     [UsedImplicitly]
-    internal class AccSaberMissionResponse : IModel
+    internal class AccSaberMissionResponse : CategoryModel
     {
 
         [JsonProperty("userId")]
@@ -174,7 +174,7 @@ namespace AccSaber.Models
         public string CategoryCodeStr { get; set; } = string.Empty;
 
         [JsonIgnore]
-        public ReloadedAPCategory? CategoryCode { get; set; }
+        public override APCategory? Category { get; set; }
 
         [JsonProperty("targetMapDifficultyId")]
         public string TargetMapDifficultyId { get; set; } = null!;
@@ -186,8 +186,7 @@ namespace AccSaber.Models
         public string ItemAwardedId { get; set; } = null!;
 
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context) =>
-            CategoryCode = Enum.TryParse(CategoryCodeStr, out ReloadedAPCategory category) ? category : null;
+        private void OnDeserialized(StreamingContext context) => Category = CategoryHelper.ReloadedCategoryToCategory(CategoryCodeStr);
     }
 
 }
