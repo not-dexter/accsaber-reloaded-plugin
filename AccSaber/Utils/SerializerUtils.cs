@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using AccSaber.Consts;
+using AccSaber.Models.Base;
 using AccSaber.Models.CacheModels;
 using AccSaber.Utils.JsonConverters;
 using AccSaber.Utils.Misc;
@@ -16,6 +17,7 @@ namespace AccSaber.Utils
         [Inject] private readonly SerializationHandler handler = null!;
         [Inject(Id = MiscConsts.ModId)] private readonly JsonSerializerSettings serializerSettings = null!;
         [Inject] private readonly CategoryUtils utils = null!;
+        [Inject] private readonly DiContainer container = null!;
 
         private JsonSerializer serializer = null!;
 
@@ -44,6 +46,7 @@ namespace AccSaber.Utils
         private void SetupGlobalSerializer()
         {
             serializerSettings.Converters.Add(new CategoryJsonConverter(utils));
+            serializerSettings.Converters.Add(new InjectionJsonConverter(container, type => typeof(IInjectableModel).IsAssignableFrom(type)));
 
             serializer = JsonSerializer.Create(serializerSettings);
         }

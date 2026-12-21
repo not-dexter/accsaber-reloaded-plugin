@@ -1056,7 +1056,7 @@ namespace AccSaber.API
             {
                 bool playerCached = playerInfoCacher.TryGetCachedItem(userId, out AccSaberPlayer? outp);
                 bool statsCached = playerCached && outp.Statistics is not null;
-                bool statDiffCached = statsCached && statDiff && outp.LoadStatDiffs(api, throttler, categoryUtils).IsCompleted;
+                bool statDiffCached = statsCached && statDiff && outp.LoadStatDiffs().IsCompleted;
 
                 // Plugin.Log.Info($"cached = {playerCached}, stats cached = {statsCached}, diff cached = {statDiffCached} || want stats ? {stats}, want diff {statDiff}");
                 if (playerCached && (statsCached || !stats) && (statDiffCached || !statDiff))
@@ -1066,7 +1066,7 @@ namespace AccSaber.API
 
                 if (statsCached && statDiff)
                 {
-                    await outp.LoadStatDiffs(api, throttler, categoryUtils);
+                    await outp.LoadStatDiffs();
                     return outp;
                 }
 
@@ -1079,7 +1079,7 @@ namespace AccSaber.API
 
                 if (statDiff)
                 {
-                    await outp.LoadStatDiffs(api, throttler, categoryUtils);
+                    await outp.LoadStatDiffs();
                 }
 
                 playerInfoCacher.CacheItem(userId, outp);

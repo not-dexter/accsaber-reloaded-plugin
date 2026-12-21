@@ -127,7 +127,6 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [Inject(Id = MiscConsts.ModId)] private readonly PluginConfig PC = null!;
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
         [Inject] private readonly APIHandler api = null!;
-        [Inject(Id = MiscConsts.ModId)] private readonly Throttler throttler = null!;
         [Inject] private readonly AccsaberAPI accApi = null!;
         [Inject] private readonly AccSaberStore accSaberStore = null!;
         [Inject] private readonly SerializationHandler serialHandler = null!;
@@ -751,7 +750,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             if (titleRoutine is not null)
                 StopCoroutine(titleRoutine);
 
-            await userInfo.LoadItems(api, throttler);
+            await userInfo.LoadItems();
 
             IEnumerator WaitThenUpdate()
             {

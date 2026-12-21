@@ -5,7 +5,7 @@ using Zenject;
 
 namespace AccSaber.Utils.JsonConverters
 {
-    internal class InjectionJsonConverter : JsonConverter
+    public class InjectionJsonConverter : JsonConverter
     {
         private readonly DiContainer _container;
         private readonly Func<Type, bool>? _allowedTypes;

@@ -100,8 +100,6 @@ namespace AccSaber.UI.ViewControllers
         [Inject] private readonly MainFlowCoordinator _mainFlowCoordinator = null!;
         [Inject] private readonly LevelUtils _levelUtils = null!;
         [Inject] private readonly PlayerSocialLife _playerData = null!;
-        [Inject] private readonly APIHandler _api = null!;
-        [Inject(Id = MiscConsts.ModId)] private readonly Throttler _throttler = null!;
         [Inject] private readonly AccsaberAPI _accApi = null!;
 
         #region UI Values
@@ -483,7 +481,7 @@ namespace AccSaber.UI.ViewControllers
             {
                 MainThreadDispatcher.AssertOnMainThread();
 
-                if (stats.StatDiffs is null && !await stats.LoadStatDiff(_api, _throttler, ct))
+                if (stats.StatDiffs is null && !await stats.LoadStatDiff(ct))
                     return;
 
                 // this stat diff positioning fix is so lazy LMAO
@@ -500,7 +498,7 @@ namespace AccSaber.UI.ViewControllers
                 if (titleRoutine is not null)
                     _mainThreadDispatcher.StopCoroutine(titleRoutine);
 
-                await userInfo.LoadItems(_api, _throttler);
+                await userInfo.LoadItems();
 
                 IEnumerator WaitThenUpdate()
                 {
