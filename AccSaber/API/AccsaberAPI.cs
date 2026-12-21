@@ -10,7 +10,6 @@ using AccSaber.Models;
 using AccSaber.Models.CacheModels;
 using AccSaber.Models.PlayerModels;
 using AccSaber.Utils;
-using AccSaber.Utils.JsonConverters;
 using AccSaber.Utils.Misc;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -37,7 +36,7 @@ namespace AccSaber.API
         public readonly Func<string, Func<AccSaberLeaderboardEntry, bool>> CountryFilterMaker = country => token => token.Country.Equals(country);
 
         [Inject] private readonly APIHandler api = null!;
-        [Inject] private readonly Throttler throttler = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Throttler throttler = null!;
         [Inject] private readonly CategoryUtils categoryUtils = null!;
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
         [Inject] private readonly SerializationHandler serialHandler = null!;
@@ -928,15 +927,7 @@ namespace AccSaber.API
 
         public async Task<List<AccSaberBasicMap>> LoadAllBasicDiffs(CancellationToken ct = default)
         {
-            string? dataStr = await api.CallAPI_String(APAPI_DIFFS, throttler, ct: ct);
-
-            if (string.IsNullOrEmpty(dataStr))
-            {
-                Plugin.Log.Error("Failed to get basic diffs, the json returned was null!");
-                return [];
-            }
-
-            List<AccSaberBasicDifficulty>? diffData = JsonConvert.DeserializeObject<List<AccSaberBasicDifficulty>>(dataStr!, new CategoryJsonConverter(container));
+            List<AccSaberBasicDifficulty>? diffData = await api.CallAPI_Json<List<AccSaberBasicDifficulty>>(APAPI_DIFFS, throttler, ct: ct);
 
             if (diffData is null)
             {
@@ -1303,7 +1294,7 @@ namespace AccSaber.API
                 SetLoginState(LoginState.InProgress);
 
 #if V41
-                IPlatform platformUserModel = container.TryResolve<IPlatform>();
+                IPlatform platformUserModel = container.Resolve<IPlatform>();
                 UserInfo.Platform platform = platformUserModel.vendor switch
                 {
                     Vendor.Valve => UserInfo.Platform.Steam,
@@ -1311,7 +1302,7 @@ namespace AccSaber.API
                     _ => throw new NotImplementedException()
                 };
 #else
-                IPlatformUserModel platformUserModel = container.TryResolve<IPlatformUserModel>();
+                IPlatformUserModel platformUserModel = container.Resolve<IPlatformUserModel>();
                 PlatformUserAuthTokenData authToken = await platformUserModel.GetUserAuthToken();
                 UserInfo userInfo = await platformUserModel.GetUserInfo();
                 UserInfo.Platform platform = userInfo.platform;

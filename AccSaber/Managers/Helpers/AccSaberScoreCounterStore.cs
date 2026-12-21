@@ -15,7 +15,7 @@ namespace AccSaber.Managers.Helpers
     {
         [Inject] private readonly PlayerSocialLife _playerInfo = null!;
         [Inject] private readonly APIHandler _api = null!;
-        [Inject] private readonly Throttler _throttler = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Throttler _throttler = null!;
         [Inject] private readonly AccsaberAPI _accApi = null!;
         [Inject] private readonly SerializationHandler _serialHandler = null!;
 

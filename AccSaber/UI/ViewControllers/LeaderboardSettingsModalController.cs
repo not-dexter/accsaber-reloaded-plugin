@@ -27,7 +27,7 @@ namespace AccSaber.UI.ViewControllers
 
         public event Action? OnCombineRelations;
 
-        [Inject] private readonly PluginConfig PC = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly PluginConfig PC = null!;
         [Inject] private readonly AccsaberAPI api = null!;
 
         private void Parse(Transform parentTransform)

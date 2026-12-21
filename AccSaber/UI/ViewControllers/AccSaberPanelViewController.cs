@@ -7,7 +7,6 @@ using AccSaber.Managers;
 using AccSaber.Models;
 using AccSaber.Models.PlayerModels;
 using AccSaber.UI.MenuButton;
-using AccSaber.UI.MenuButton.Campaigns;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
 using AccSaber.Utils.Safety;
@@ -15,7 +14,6 @@ using BeatSaberMarkupLanguage;
 using BeatSaberMarkupLanguage.Attributes;
 using BeatSaberMarkupLanguage.Components;
 using HMUI;
-using SiraUtil.Logging;
 using Tweening;
 using UnityEngine;
 using Zenject;
@@ -39,31 +37,14 @@ namespace AccSaber.UI.ViewControllers
 
         public bool LogoDoesTransition { get; set; } = true;
 
-        private SiraLog _log = null!;
-        private PluginConfig _pluginConfig = null!;
-        private AccSaberStore _accSaberStore = null!;
-        private CategoryUtils _categoryUtils = null!;
-        private TimeTweeningManager _timeTweeningManager = null!;
-        private AccSaberMainFlowCoordinator _mainFlowCoordinator = null!;
-        private AccSaberCampaignFlow _campaignFlowCoordinator = null!;
-        private AccsaberAPI _api = null!;
-        private Throttler _throttler = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly PluginConfig _pluginConfig = null!;
+        [Inject] private readonly AccSaberStore _accSaberStore = null!;
+        [Inject] private readonly CategoryUtils _categoryUtils = null!;
+        [Inject] private readonly TimeTweeningManager _timeTweeningManager = null!;
+        [Inject] private readonly AccSaberMainFlowCoordinator _mainFlowCoordinator = null!;
+        [Inject] private readonly AccsaberAPI _api = null!;
 
         public event Action? OnSettingsClicked, OnLogoClicked;
-
-        [Inject]
-        public void Construct(SiraLog siraLog, PluginConfig pluginConfig, AccSaberStore accSaberStore, CategoryUtils categoryUtils, TimeTweeningManager timeTweeningManager, AccSaberMainFlowCoordinator accSaberMainFlowCoordinator, AccsaberAPI api, Throttler throttler, AccSaberCampaignFlow accSaberCampaignFlow)
-        {
-            _log = siraLog;
-            _pluginConfig = pluginConfig;
-            _accSaberStore = accSaberStore;
-            _categoryUtils = categoryUtils;
-            _timeTweeningManager = timeTweeningManager;
-            _mainFlowCoordinator = accSaberMainFlowCoordinator;
-            _campaignFlowCoordinator = accSaberCampaignFlow;
-            _api = api;
-            _throttler = throttler;
-        }
 
         private void AccSaberStoreOnOnAccSaberRankedMapUpdated(AccSaberBasicDifficulty? mapInfo)
         {

@@ -43,13 +43,13 @@ namespace AccSaber.Utils
         [Inject] private readonly PlaylistUtils _playlistUtils = null!;
         [Inject] private readonly CategoryUtils _categoryUtils = null!;
         [Inject] private readonly APIHandler _api = null!;
-        [Inject] private readonly Throttler _throttler = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Throttler _throttler = null!;
         [Inject] private readonly AccsaberAPI _accApi = null!;
         [Inject] private readonly SerializationHandler _serialHandler = null!;
         [Inject] private readonly AccSaberLeaderboardViewController _leaderboardVC = null!;
         [Inject] private readonly MainThreadDispatcher _threadDispatcher = null!;
         [Inject] private readonly PlayerSocialLife _playerInfo = null!;
-        [Inject] private readonly PluginConfig _config = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly PluginConfig _config = null!;
 
         public event Action<string?>? StatusTextChanged;
 

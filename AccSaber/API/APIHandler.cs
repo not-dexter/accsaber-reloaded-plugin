@@ -5,7 +5,6 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
-using AccSaber.Utils.JsonConverters;
 using AccSaber.Utils.Misc;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -17,8 +16,8 @@ namespace AccSaber.API
     internal class APIHandler
     {
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
-        [Inject] private readonly Throttler throttler = null!;
-        [Inject] private readonly DiContainer container = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Throttler throttler = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly JsonSerializerSettings serializerSettings = null!;
 
         private readonly TimeSpan badHealthTimeout = TimeSpan.FromMinutes(10);
         private readonly ConcurrentDictionary<string, (DateTime lastFailedCheck, bool isHealthy)> serverHealthCache = [];
@@ -316,7 +315,7 @@ namespace AccSaber.API
 
             try
             {
-                return JsonConvert.DeserializeObject<T>(dataStr!, new CategoryJsonConverter(container));
+                return JsonConvert.DeserializeObject<T>(dataStr!, serializerSettings);
             }
             catch (Exception ex)
             {

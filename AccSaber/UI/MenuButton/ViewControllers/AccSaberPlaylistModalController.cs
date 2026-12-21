@@ -21,11 +21,11 @@ namespace AccSaber.UI.MenuButton.ViewControllers
     internal class AccSaberPlaylistModalController : Utils.Safety.SafeNotifyPropertyChanged, IInitializable, IDisposable
     {
         [Inject] private readonly APIHandler api = null!;
-        [Inject] private readonly Throttler throttler = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Throttler throttler = null!;
         [Inject] private readonly AccSaberMainFlowCoordinator mainFlowCoordinator = null!;
         [Inject] private readonly LevelUtils levelUtils = null!;
         [Inject] private readonly PlaylistUtils playlistUtils = null!;
-        [Inject] private readonly PluginConfig PC = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly PluginConfig PC = null!;
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
 
         private ButtonType buttonType;

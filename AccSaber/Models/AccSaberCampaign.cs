@@ -10,7 +10,6 @@ using AccSaber.Utils.JsonConverters;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
 using UnityEngine;
-using Zenject;
 
 namespace AccSaber.Models
 {
@@ -471,7 +470,7 @@ namespace AccSaber.Models
     [UsedImplicitly]
     internal class AccSaberCampaignMap : AccSaberCampaignPositionableSizablePrereq, ICategoryModel
     {
-        [JsonIgnore, Inject]
+        [JsonIgnore]
         CategoryUtils ICategoryModel.CategoryHelper { get => CategoryHelper; set => CategoryHelper = value; }
 
         [JsonIgnore]

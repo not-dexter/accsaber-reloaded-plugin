@@ -35,7 +35,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Milestones
         private static readonly Dictionary<Guid, AccSaberFullMilestone> MilestoneCache = [];
 
         [Inject] private readonly APIHandler _api = null!;
-        [Inject] private readonly Throttler _throttler = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Throttler _throttler = null!;
 
         private IEnumerator? _updateTimeRoutine;
         private CancellationTokenSource? TimeUpdaterCanceller = null;
@@ -92,7 +92,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Milestones
         [Inject] private readonly AccSaberClanMissionController clanMission = null!;
         [Inject] private readonly AccSaberNotificationModal asnm = null!;
         [Inject] private readonly LevelUtils levelUtils = null!;
-        [Inject] private readonly PluginConfig PC = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly PluginConfig PC = null!;
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
         [Inject] private readonly SerializationHandler _serialHandler = null!;
 

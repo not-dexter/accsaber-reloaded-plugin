@@ -19,13 +19,13 @@ namespace AccSaber.Utils.Abstract
     internal abstract class AccSaberMissionClickHandler<T> : SafeNotifyPropertyChanged, AccSaberNotificationModal.IPopup where T : IMissionCell
     {
         [Inject] protected internal readonly APIHandler _api = null!;
-        [Inject] private readonly Throttler _throttler = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] protected internal readonly Throttler _throttler = null!;
         [Inject] protected internal readonly AccSaberMainFlowCoordinator _parentFlowCoordinator = null!;
         [Inject] protected internal readonly LevelUtils _levelUtils = null!;
         [Inject] protected internal readonly PlaylistUtils _playlistUtils = null!;
         [Inject] protected internal readonly PlayerSocialLife _playerData = null!;
         [Inject] protected internal readonly SerializationHandler _serialHandler = null!;
-        [Inject] protected internal readonly PluginConfig _config = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] protected internal readonly PluginConfig _config = null!;
         [Inject] protected internal readonly AccSaberNotificationModal _asnm = null!;
 
         [UIObject("container")]

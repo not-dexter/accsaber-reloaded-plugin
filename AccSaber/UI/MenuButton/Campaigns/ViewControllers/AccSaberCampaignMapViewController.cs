@@ -42,7 +42,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
         [Inject] private readonly APIHandler api = null!;
         [Inject] private readonly SerializationHandler serialHandler = null!;
         [Inject] private readonly AccSaberStore store = null!;
-        [Inject] private readonly PluginConfig config = null!;
+        [Inject(Id = MiscConsts.ModId)] private readonly PluginConfig config = null!;
         [Inject] private readonly AccSaberCampaignViewController acvc = null!;
 
         [Inject] private readonly CampaignMapNode.Factory mapNodeFactory = null!;
@@ -1388,14 +1388,13 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
             private CancellationTokenSource? imageTaskToken;
             private readonly AsyncLock onClickLock = new();
 
-            private readonly APIHandler api;
-            private readonly AccSaberCampaignFlow campaignFlow;
-            private readonly AccSaberCampaignMapViewController parent;
-            private readonly AccSaberCampaignViewController campaignController;
-            private readonly LevelUtils levelUtils;
-            private readonly SerializationHandler serialUtils;
-            private readonly Utils.Safety.MainThreadDispatcher threadDispatcher;
-            private readonly PluginConfig config;
+            [Inject] private readonly APIHandler api = null!;
+            [Inject] private readonly AccSaberCampaignFlow campaignFlow = null!;
+            [Inject] private readonly AccSaberCampaignMapViewController parent = null!;
+            [Inject] private readonly AccSaberCampaignViewController campaignController = null!;
+            [Inject] private readonly LevelUtils levelUtils = null!;
+            [Inject] private readonly SerializationHandler serialUtils = null!;
+            [Inject(Id = MiscConsts.ModId)] private readonly PluginConfig config = null!;
 
             public readonly AccSaberCampaignMap Map;
             public readonly string Hash;
@@ -1490,24 +1489,15 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 }
             }
 
-            public CampaignMapNode( // AccSaberCampaignMap, string, AccSaberCampaignOffsetData
+            public CampaignMapNode(
             AccSaberCampaignMap map,
             string mapHash,
-            AccSaberCampaignOffsetData offsetData,
-            APIHandler api,
-            AccSaberCampaignMapViewController parent,
-            AccSaberCampaignFlow flow,
-            AccSaberCampaignViewController campaignViewController,
-            LevelUtils levelUtils,
-            SerializationHandler serialUtils,
-            Utils.Safety.MainThreadDispatcher threadDispatcher,
-            PluginConfig config)
+            AccSaberCampaignOffsetData offsetData)
             {
                 Map = map;
                 Hash = mapHash;
                 OffsetData = offsetData;
-                this.api = api;
-                this.parent = parent;
+
                 Shape = map.BorderShape switch
                 {
                     "square" => NodeShape.Square,
@@ -1516,23 +1506,22 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                     _ => NodeShape.Hexagon
                 };
 
-                campaignFlow = flow;
-                campaignController = campaignViewController;
-                this.levelUtils = levelUtils;
-                this.serialUtils = serialUtils;
-                this.threadDispatcher = threadDispatcher;
-                this.config = config;
-
-                IsComplete = Progress.Completion == CampaignProgress.CompletionStatus.Complete;
-                IsTerminal = config.ShowTerminalIndicator && Map.Terminal;
                 requiresAllPrereqs = map.PrerequisiteMode == CampaignPrerequisiteMode.AND;
-                ShowPrereqIndicator = config.ShowPrereqIndicator && requiresAllPrereqs;
-
-                if (!string.IsNullOrWhiteSpace(Map.CheckpointLabel) && !(Map.CheckpointLabelPosition == CampaignLabelPosition.NONE))
-                    offsetData.OnScaleChanging += UpdateCheckpointLabel;
 
                 offsetData.OnScaleChanged += OnOffsetDataChanged;
                 UpdateMapCovers += UpdateCover;
+            }
+
+            [Inject]
+            private void PostInject()
+            {
+                IsComplete = Progress.Completion == CampaignProgress.CompletionStatus.Complete;
+                IsTerminal = config.ShowTerminalIndicator && Map.Terminal;
+                ShowPrereqIndicator = config.ShowPrereqIndicator && requiresAllPrereqs;
+
+                if (!string.IsNullOrWhiteSpace(Map.CheckpointLabel) && !(Map.CheckpointLabelPosition == CampaignLabelPosition.NONE))
+                    OffsetData.OnScaleChanging += UpdateCheckpointLabel;
+
                 config.PropertyChanged += OnPluginUpdate;
             }
 

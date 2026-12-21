@@ -19,7 +19,7 @@ namespace AccSaber.UI.Cells
 {
     internal class LeaderboardEntryDisplay : ICellDataSource, INotifyPropertyChanged
     {
-        public string TemplatePath => ResourcePaths.LEADERBOARD_CELL;
+        public string TemplatePath { get; } = ResourcePaths.LEADERBOARD_CELL;
         public float CellSize => Parent.OnPlayerPage ? BIG_CELL_SIZE : SMALL_CELL_SIZE;
         public int TemplateId { get; set; }
 
@@ -29,16 +29,13 @@ namespace AccSaber.UI.Cells
         public Coroutine? BackgroundFadeRoutine { get; set; }
 
         public readonly AccSaberLeaderboardEntry ScoreData;
-        private readonly AccSaberLeaderboardViewController Parent;
-        private readonly PlayerSocialLife PlayerInfo;
-        private readonly PluginConfig Config;
+        [Inject] private readonly AccSaberLeaderboardViewController Parent = null!;
+        [Inject] private readonly PlayerSocialLife PlayerInfo = null!;
+        [Inject(Id = MiscConsts.ModId)] private readonly PluginConfig Config = null!;
 
-        internal LeaderboardEntryDisplay(AccSaberLeaderboardEntry data, AccSaberLeaderboardViewController parent, PlayerSocialLife playerInfo, PluginConfig config)
+        internal LeaderboardEntryDisplay(AccSaberLeaderboardEntry data)
         {
             ScoreData = data;
-            Parent = parent;
-            PlayerInfo = playerInfo;
-            Config = config;
         }
 
         [UIComponent(nameof(Container))] public readonly CustomBackground Container = null!;

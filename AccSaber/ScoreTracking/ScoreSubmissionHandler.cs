@@ -34,7 +34,7 @@ namespace AccSaber.ScoreTracking
 #endif
 
         [Inject] private readonly APIHandler api = null!;
-        [Inject] private readonly Throttler throttler = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Throttler throttler = null!;
 
         private readonly Queue<AccSaberScore> scoresToSubmit = new();
         private readonly HashSet<Task> activeSubmissionTasks = [];

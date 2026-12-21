@@ -8,6 +8,7 @@ using AccSaber.UI.ViewControllers.Helpers;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
 using AccSaber.Utils.Misc.Interfaces;
+using Newtonsoft.Json;
 using Zenject;
 
 namespace AccSaber.Installers
@@ -25,8 +26,10 @@ namespace AccSaber.Installers
 
         public override void InstallBindings()
         {
-            Container.BindInstance(_config).AsSingle();
-            Container.BindInstance(_mainThrottler).AsSingle();
+            Container.BindInstance(_config).WithId(Consts.MiscConsts.ModId).AsSingle();
+            Container.BindInstance(_mainThrottler).WithId(Consts.MiscConsts.ModId).AsSingle();
+
+            Container.Bind<JsonSerializerSettings>().WithId(Consts.MiscConsts.ModId).AsSingle();
 
             Container.Bind<APIHandler>().AsSingle();
             Container.BindInterfacesAndSelfTo<SerializerUtils>().AsSingle();
@@ -38,6 +41,8 @@ namespace AccSaber.Installers
             Container.Bind<ICampaignCounterInfo>().To<AccSaberCampaignCounterInfo>().AsSingle();
             Container.Bind<ILeaderboardCounterInfo>().To<AccSaberLeaderboardCounterInfo>().AsSingle();
             Container.Bind<IScoreCounterStore>().To<AccSaberScoreCounterStore>().AsSingle();
+
+            Container.BindExecutionOrder<SerializerUtils>(-1000);
 
             Container.BindInterfacesAndSelfTo<ScoreSubmissionHandler>().AsSingle();
 

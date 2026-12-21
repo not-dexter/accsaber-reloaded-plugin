@@ -54,7 +54,7 @@ namespace AccSaber
             zenjector.Install<AccSaberMenuInstaller>(Location.Menu);
             zenjector.Install<AccSaberGameInstaller>(Location.StandardPlayer);
 
-            harmony = new("AccSaber.Leaderboard");
+            harmony = new(MiscConsts.ModId + ".Leaderboard");
 
             SubmissionPatch.ApplyKnownPatches(harmony);
             MiscPatch.ApplyPatches(harmony);

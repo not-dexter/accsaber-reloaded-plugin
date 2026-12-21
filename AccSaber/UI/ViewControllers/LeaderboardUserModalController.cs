@@ -101,7 +101,7 @@ namespace AccSaber.UI.ViewControllers
         [Inject] private readonly LevelUtils _levelUtils = null!;
         [Inject] private readonly PlayerSocialLife _playerData = null!;
         [Inject] private readonly APIHandler _api = null!;
-        [Inject] private readonly Throttler _throttler = null!;
+        [Inject(Id = MiscConsts.ModId)] private readonly Throttler _throttler = null!;
         [Inject] private readonly AccsaberAPI _accApi = null!;
 
         #region UI Values
@@ -337,11 +337,11 @@ namespace AccSaber.UI.ViewControllers
 
                 _userInfoCanvasGroup = _userInfo.gameObject.AddComponent<CanvasGroup>();
 
-                _profileImage.material = ResourcePaths.BORDER_MATERIAL;
-                _playerImageBackground.material = ResourcePaths.BORDER_MATERIAL;
-                _playerImageBorder.material = ResourcePaths.BORDER_MATERIAL;
-                // _friendButtonBG.background!.material = ResourcePaths.BORDER_MATERIAL;
-                // _rivalButtonBG.background!.material = ResourcePaths.BORDER_MATERIAL;
+                _profileImage.material = MiscConsts.BORDER_MATERIAL;
+                _playerImageBackground.material = MiscConsts.BORDER_MATERIAL;
+                _playerImageBorder.material = MiscConsts.BORDER_MATERIAL;
+                // _friendButtonBG.background!.material = MiscConsts.BORDER_MATERIAL;
+                // _rivalButtonBG.background!.material = MiscConsts.BORDER_MATERIAL;
 
                 // _friendButton.HighlightColor = ColorUtils.RELOADED.Color();
                 // _rivalButton.HighlightColor = ColorUtils.TARGETED.Color();

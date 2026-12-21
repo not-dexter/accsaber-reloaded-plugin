@@ -13,7 +13,7 @@ namespace AccSaber.Utils
     internal sealed class CategoryUtils : AsyncInit, IInitializable
     {
         [Inject] private readonly APIHandler _api = null!;
-        [Inject] private readonly Throttler _throttler = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Throttler _throttler = null!;
         [Inject] private readonly CalcUtils _calc = null!;
 
         private readonly Dictionary<string, AccSaberCategory> _categoryCacher = [];

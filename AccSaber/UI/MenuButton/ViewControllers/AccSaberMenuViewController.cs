@@ -124,10 +124,10 @@ namespace AccSaber.UI.MenuButton.ViewControllers
         [Inject] private readonly AccSaberMainFlowCoordinator parentCoordinator = null!;
         // [Inject] private readonly TimeTweeningManager _timeTweeningManager = null!;
         [Inject] private readonly AccSaberNotificationModal asnm = null!;
-        [Inject] private readonly PluginConfig PC = null!;
+        [Inject(Id = MiscConsts.ModId)] private readonly PluginConfig PC = null!;
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
         [Inject] private readonly APIHandler api = null!;
-        [Inject] private readonly Throttler throttler = null!;
+        [Inject(Id = MiscConsts.ModId)] private readonly Throttler throttler = null!;
         [Inject] private readonly AccsaberAPI accApi = null!;
         [Inject] private readonly AccSaberStore accSaberStore = null!;
         [Inject] private readonly SerializationHandler serialHandler = null!;
@@ -468,9 +468,9 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             {
                 _userInfoCanvasGroup = _userInfo.gameObject.AddComponent<CanvasGroup>();
 
-                _profileImage.material = ResourcePaths.BORDER_MATERIAL;
-                _playerImageBackground.material = ResourcePaths.BORDER_MATERIAL;
-                _playerImageBorder.material = ResourcePaths.BORDER_MATERIAL;
+                _profileImage.material = MiscConsts.BORDER_MATERIAL;
+                _playerImageBackground.material = MiscConsts.BORDER_MATERIAL;
+                _playerImageBorder.material = MiscConsts.BORDER_MATERIAL;
 
                 VersionUtils.Parse(ResourcePaths.ACC_SABER_PLAYLIST_MODAL, gameObject, playlistModal);
 
@@ -940,7 +940,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             [UIAction("#post-parse")]
             private void Parse()
             {
-                cover.material = ResourcePaths.BORDER_MATERIAL;
+                cover.material = MiscConsts.BORDER_MATERIAL;
 
                 _ = cover.LoadImage(Data.AvatarUrl, api, tokenSource.Token);
             }
@@ -1049,7 +1049,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             [UIAction("#post-parse")]
             private void Parse()
             {
-                cover.material = ResourcePaths.BORDER_MATERIAL;
+                cover.material = MiscConsts.BORDER_MATERIAL;
 
                 _ = cover.LoadCoverImage(MapHash, Data.CoverUrl, api, tokenSource.Token);
             }
