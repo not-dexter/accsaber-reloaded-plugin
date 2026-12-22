@@ -393,12 +393,15 @@ namespace AccSaber.ScoreTracking
                 await SubmitThrottler.Call(ct).ConfigureAwait(false);
                 bool success = true;
 #else
-                (bool success, HttpContent? _) = await api.CallAPI(
+                (bool success, HttpResponseMessage? response) = await api.CallAPI_Response(
                         request,
                         AccsaberAPI.Throttler,
                         maxRetries: 1,
                         ct: ct)
                     .ConfigureAwait(false);
+
+                if (success && response!.Headers.TryGetValues("X-AccSaber-Replay-For", out IEnumerable<string> endedAt))
+                    _ = UploadReplay(score, endedAt.First(), ct);
 #endif
 
                 if (success)
@@ -426,6 +429,8 @@ namespace AccSaber.ScoreTracking
 
                     RequeueScore(score);
                 }
+                else
+                    _ = UploadReplay(score, score.TimeSet.ToString("O"), ct);
 
                 return false;
             }
@@ -444,6 +449,44 @@ namespace AccSaber.ScoreTracking
                 // score is invalid. Preserve it rather than silently losing it.
                 RequeueScore(score);
                 return false;
+            }
+        }
+
+        private async Task UploadReplay(AccSaberScore score, string endedAt, CancellationToken ct)
+        {
+            if (score.Replay is null)
+                return;
+
+            try
+            {
+                byte[] replay = await score.Replay.ConfigureAwait(false);
+
+                while (true)
+                {
+                    using HttpRequestMessage request = new(HttpMethod.Put, string.Format(HelpfulPaths.APAPI_REPLAY, endedAt))
+                    {
+                        Content = new ByteArrayContent(replay)
+                    };
+
+                    request.Content.Headers.ContentType = new("application/octet-stream");
+
+                    (bool success, HttpResponseMessage? response) = await api.CallAPI_Response(request, AccsaberAPI.Throttler, ct: ct).ConfigureAwait(false);
+
+                    if (success)
+                    {
+                        Plugin.Log.Info("Replay uploaded!");
+                        return;
+                    }
+
+                    if (response is not null && (int)response.StatusCode is >= 400 and < 500 and not (401 or 429))
+                        return;
+
+                    await Task.Delay(LoopDelayThreshold, ct).ConfigureAwait(false);
+                }
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.Error("There was an error uploading a replay!\n" + e);
             }
         }
 

@@ -274,14 +274,19 @@ namespace AccSaber.API
         /// </returns>
         public async Task<(bool Success, HttpContent? Content)> CallAPI(HttpRequestMessage request, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
         {
+            (bool success, HttpResponseMessage? response) = await CallAPI_Response(request, throttler, quiet, maxRetries, ct);
+            return (success, success ? response!.Content : null);
+        }
+
+        public async Task<(bool Success, HttpResponseMessage? Response)> CallAPI_Response(HttpRequestMessage request, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
+        {
             if (!await CheckDomain(request.RequestUri.Host))
             {
                 Plugin.Log?.Warn($"Aborting API call to {request.RequestUri} since the server is currently unhealthy.");
                 return (false, null);
             }
 
-            (bool success, HttpResponseMessage? response) = await CallAPI_Internal(request, throttler, quiet, maxRetries, ct);
-            return (success, success ? response!.Content : null);
+            return await CallAPI_Internal(request, throttler, quiet, maxRetries, ct);
         }
 
         public async Task<(bool Success, HttpContent? Content)> CallAPI(string path, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)

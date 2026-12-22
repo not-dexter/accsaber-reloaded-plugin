@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using AccSaber.Models.Base;
 using AccSaber.Utils;
 using JetBrains.Annotations;
@@ -75,6 +76,9 @@ namespace AccSaber.Models.ScoreModels
 
         [JsonIgnore]
         public bool BeatPreviousScore { get; set; } = false;
+
+        [JsonIgnore]
+        public Task<byte[]>? Replay { get; set; }
 
         public enum EndType
         {

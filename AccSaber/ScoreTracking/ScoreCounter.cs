@@ -25,6 +25,7 @@ namespace AccSaber.ScoreTracking
         [Inject] private readonly PauseController pause = null!;
         [Inject] private readonly AudioTimeSyncController audio = null!;
         [Inject] private readonly ScoreSubmissionHandler submission = null!;
+        [Inject] private readonly ReplayRecorder replay = null!;
 
         [Inject] private readonly SerializationHandler serialHandler = null!;
         [Inject] private readonly AccSaberManager manager = null!;
@@ -271,6 +272,7 @@ namespace AccSaber.ScoreTracking
             wall.headDidEnterObstacleEvent -= OnWallHit;
             pause.didResumeEvent -= OnUnpause;
             energy?.gameEnergyDidReach0Event -= OnFail;
+            replay.Stop();
 
             subscribed = false;
         }
@@ -422,6 +424,7 @@ namespace AccSaber.ScoreTracking
             wall.headDidEnterObstacleEvent += OnWallHit;
             pause.didResumeEvent += OnUnpause;
             energy?.gameEnergyDidReach0Event += OnFail;
+            replay.Start();
         }
 
         protected virtual int GetTotalNoteCount()
@@ -529,6 +532,8 @@ namespace AccSaber.ScoreTracking
                     scoreBeaten = aslvc.Value.LoadUntilNextRefreshIfScoreBeaten((int)score.Score, overridePlayerScore: true, TimeSpan.FromSeconds(7));
 
                 score.BeatPreviousScore = scoreBeaten;
+
+                score.Replay = replay.Encode();
 
                 bool submitted = await submission.AttemptSubmitScore(score);
                 SerializationHandler.LastScoreTime = DateTime.UtcNow;
