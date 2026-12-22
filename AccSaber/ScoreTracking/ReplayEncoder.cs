@@ -7,16 +7,16 @@ using CompressionLevel = System.IO.Compression.CompressionLevel;
 
 namespace AccSaber.ScoreTracking
 {
-    internal static class ReplayEncoder
+    internal class ReplayEncoder : IReplayEncoder
     {
         private const float HandleStep = 0.006f;
         private const float BladeStep = 0.005f;
         private const float HeadStep = 0.01f;
         private const float RotationStep = 0.01f;
 
-        private static readonly byte[] Header = [(byte)'A', (byte)'C', (byte)'R', 1];
+        private readonly byte[] Header = [0x41, 0x43, 0x52, 0x01];
 
-        public static byte[] Encode(List<ReplayFrame> frames, float startTime, bool leftHanded)
+        public byte[] Encode(List<ReplayFrame> frames, float startTime, bool leftHanded)
         {
             using MemoryStream file = new();
             file.Write(Header, 0, Header.Length);
@@ -38,7 +38,7 @@ namespace AccSaber.ScoreTracking
             return file.ToArray();
         }
 
-        private static Func<int, float>[] Channels(List<ReplayFrame> frames, Quaternion[] rotations) =>
+        private Func<int, float>[] Channels(List<ReplayFrame> frames, Quaternion[] rotations) =>
         [
             i => frames[i].LeftHandle.x / HandleStep,
             i => frames[i].LeftHandle.y / HandleStep,
@@ -59,9 +59,9 @@ namespace AccSaber.ScoreTracking
             i => rotations[i].w / RotationStep
         ];
 
-        private static Vector2 Project(Vector3 blade) => new Vector2(blade.x, blade.y) / Mathf.Max(0.02f, 1f + blade.z);
+        private Vector2 Project(Vector3 blade) => new Vector2(blade.x, blade.y) / Mathf.Max(0.02f, 1f + blade.z);
 
-        private static Quaternion[] ContinuousRotations(List<ReplayFrame> frames)
+        private Quaternion[] ContinuousRotations(List<ReplayFrame> frames)
         {
             Quaternion[] rotations = new Quaternion[frames.Count];
 
@@ -76,7 +76,7 @@ namespace AccSaber.ScoreTracking
             return rotations;
         }
 
-        private static byte[] Residuals(Func<int, float> channel, int count, Stream overflow)
+        private byte[] Residuals(Func<int, float> channel, int count, Stream overflow)
         {
             byte[] residuals = new byte[count];
             int previous = 0, beforePrevious = 0;

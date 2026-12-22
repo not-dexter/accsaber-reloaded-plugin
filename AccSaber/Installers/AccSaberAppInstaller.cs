@@ -35,6 +35,7 @@ namespace AccSaber.Installers
             Container.Bind<ICampaignCounterInfo>().To<AccSaberCampaignCounterInfo>().AsSingle();
             Container.Bind<ILeaderboardCounterInfo>().To<AccSaberLeaderboardCounterInfo>().AsSingle();
             Container.Bind<IScoreCounterStore>().To<AccSaberScoreCounterStore>().AsSingle();
+            Container.Bind<IReplayEncoder>().To<ReplayEncoder>().AsSingle();
 
             Container.BindInterfacesAndSelfTo<ScoreSubmissionHandler>().AsSingle();
 

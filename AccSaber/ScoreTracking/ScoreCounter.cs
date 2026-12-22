@@ -272,6 +272,7 @@ namespace AccSaber.ScoreTracking
             wall.headDidEnterObstacleEvent -= OnWallHit;
             pause.didResumeEvent -= OnUnpause;
             energy?.gameEnergyDidReach0Event -= OnFail;
+
             replay.Stop();
 
             subscribed = false;
@@ -424,6 +425,7 @@ namespace AccSaber.ScoreTracking
             wall.headDidEnterObstacleEvent += OnWallHit;
             pause.didResumeEvent += OnUnpause;
             energy?.gameEnergyDidReach0Event += OnFail;
+
             replay.Start();
         }
 
