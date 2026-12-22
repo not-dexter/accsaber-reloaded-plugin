@@ -22,7 +22,9 @@ namespace AccSaber.Models.ScoreModels
         public AccSaberWallHit(ObstacleData wall, float songTime)
         {
 #if NEW_VERSION
-            Beat = wall.endBeat;
+            Beat = wall.beat;
+            if (wall.duration > 0f)
+                Beat += (songTime - wall.time) / wall.duration * (wall.endBeat - wall.beat);
 #else
             Beat = wall.time;
 #endif
