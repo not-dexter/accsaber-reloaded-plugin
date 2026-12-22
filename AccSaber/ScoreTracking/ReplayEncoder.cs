@@ -13,7 +13,7 @@ namespace AccSaber.ScoreTracking
         private const byte NoHsvConfig = 0;
         private const byte PcHsvConfig = 1;
 
-        private readonly byte[] Header = [0x41, 0x43, 0x52, 0x01];
+        private readonly byte[] Header = [0x52, 0x41, 0x43, 0x43, 0x01];
 
         public byte[] Encode(List<ReplayFrame> frames, bool leftHanded, byte[] hsvConfig)
         {

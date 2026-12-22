@@ -26,10 +26,16 @@ namespace AccSaber.Models.ScoreModels
         public uint PostSwingMax { get; set; }
 
         [JsonProperty("offset")]
-        public int? Offset { get; set; }
+        public float? Offset { get; set; }
 
         [JsonProperty("angle")]
-        public int? Angle { get; set; }
+        public float? Angle { get; set; }
+
+        [JsonProperty("preSwingAngle")]
+        public float? PreSwingAngle { get; set; }
+
+        [JsonProperty("postSwingAngle")]
+        public float? PostSwingAngle { get; set; }
 
         [JsonProperty("timing")]
         public int? Timing { get; set; }
@@ -66,8 +72,10 @@ namespace AccSaber.Models.ScoreModels
                 AccValue = (uint)goodCutScoringElement.cutScoreBuffer.centerDistanceCutScore;
 
                 NoteCutInfo cut = goodCutScoringElement.cutScoreBuffer.noteCutInfo;
-                Offset = Mathf.RoundToInt(OffsetFromCenter(cut) * 1000f);
-                Angle = Mathf.RoundToInt(cut.cutDirDeviation);
+                Offset = OffsetFromCenter(cut) * 1000f;
+                Angle = cut.cutDirDeviation;
+                PreSwingAngle = goodCutScoringElement.cutScoreBuffer.beforeCutSwingRating * SaberSwingRating.kBeforeCutAngleFor1Rating;
+                PostSwingAngle = goodCutScoringElement.cutScoreBuffer.afterCutSwingRating * SaberSwingRating.kAfterCutAngleFor1Rating;
                 Timing = Mathf.RoundToInt(cut.timeDeviation * 1000f);
                 Speed = Mathf.RoundToInt(cut.saberSpeed * 100f);
             }
@@ -87,7 +95,7 @@ namespace AccSaber.Models.ScoreModels
         internal static float OffsetFromCenter(in NoteCutInfo cut)
         {
             Vector3 rightOfSwing = Vector3.Cross(cut.saberDir, cut.worldRotation * Vector3.forward);
-            float distance = Vector3.Dot(cut.cutPoint - cut.notePosition, cut.cutNormal);
+            float distance = Mathf.Sign(Vector3.Dot(cut.cutPoint - cut.notePosition, cut.cutNormal)) * cut.cutDistanceToCenter;
             return Vector3.Dot(cut.cutNormal, rightOfSwing) < 0f ? -distance : distance;
         }
     }
