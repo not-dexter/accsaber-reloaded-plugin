@@ -378,8 +378,16 @@ namespace AccSaber.ScoreTracking
                 return;
 
             score.Pauses++;
-            score.PauseInfo.Add(new(audio.songTime, Time.realtimeSinceStartup - pausedAt!.Value));
-            pausedAt = null;
+
+            if (pausedAt is not null)
+            {
+                score.PauseInfo.Add(new(audio.songTime, Time.realtimeSinceStartup - pausedAt.Value));
+                pausedAt = null;
+            }
+            else
+            {
+                Plugin.Log.Warn("There was no pause recorded on resume, something may be wrong.");
+            }
         }
 
         private void OnFail() => failed = true;
