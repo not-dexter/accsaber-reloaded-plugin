@@ -377,12 +377,14 @@ namespace AccSaber.ScoreTracking
                 // Always regenerate the nonce, including retry submissions.
                 score.Nonce = MiscUtils.GenerateNonce(64);
 
+                string json = await Task.Run(() => JsonConvert.SerializeObject(score), ct).ConfigureAwait(false);
+
                 using HttpRequestMessage request = new(
                     HttpMethod.Post,
                     HelpfulPaths.APAPI_SCORE_SUBMIT)
                 {
                     Content = new StringContent(
-                        JsonConvert.SerializeObject(score),
+                        json,
                         System.Text.Encoding.UTF8,
                         "application/json")
                 };
