@@ -8,7 +8,7 @@ namespace AccSaber.ScoreTracking
 {
     internal class ReplayRecorder : ILateTickable
     {
-        private const float FramesPerSecond = 60f;
+        private const float MaxFramesPerSecond = 144f;
 
         [Inject] private readonly AudioTimeSyncController audio = null!;
         [Inject] private readonly PlayerTransforms player = null!;
@@ -16,8 +16,7 @@ namespace AccSaber.ScoreTracking
         [Inject] private readonly IReplayEncoder encoder = null!;
 
         private List<ReplayFrame> frames = null!;
-        private ReplayFrame lastFrame;
-        private float startTime, lastTime;
+        private float lastTime;
         private bool recording = false;
         private readonly object recordingLock = new();
 
@@ -25,7 +24,8 @@ namespace AccSaber.ScoreTracking
         {
             lock (recordingLock)
             {
-                frames = [with((int)(audio.songLength * FramesPerSecond) + 1)];
+                frames = [with((int)(audio.songLength * MaxFramesPerSecond))];
+                lastTime = float.MinValue;
                 recording = true;
             }
         }
@@ -47,39 +47,26 @@ namespace AccSaber.ScoreTracking
                     Monitor.Wait(recordingLock);
             }
 
-            return Task.Run(() => encoder.Encode(frames, startTime, setup.playerSpecificSettings.leftHanded));
+            return Task.Run(() => encoder.Encode(
+                frames, setup.playerSpecificSettings.leftHanded, HitScoreVisualizerConfig.ReadSelected()));
         }
 
         public void LateTick()
         {
-            if (!recording || audio.state != AudioTimeSyncController.State.Playing)
+            float time = audio.songTime;
+
+            if (!recording || audio.state != AudioTimeSyncController.State.Playing || time <= lastTime)
                 return;
 
             lock (recordingLock)
             {
-                float time = audio.songTime;
-                ReplayFrame frame = new(
-                    player.leftHandPseudoLocalPos,
-                    player.leftHandPseudoLocalRot * Vector3.forward,
-                    player.rightHandPseudoLocalPos,
-                    player.rightHandPseudoLocalRot * Vector3.forward,
-                    player.headPseudoLocalPos,
-                    player.headPseudoLocalRot);
-
-                if (frames.Count == 0)
-                {
-                    startTime = time;
-                    frames.Add(frame);
-                }
-
-                for (float next = NextFrameTime(); next <= time; next = NextFrameTime())
-                    frames.Add(ReplayFrame.Lerp(lastFrame, frame, (next - lastTime) / (time - lastTime)));
-
-                lastFrame = frame;
+                frames.Add(new(
+                    time,
+                    new(player.leftHandPseudoLocalPos, player.leftHandPseudoLocalRot),
+                    new(player.rightHandPseudoLocalPos, player.rightHandPseudoLocalRot),
+                    new(player.headPseudoLocalPos, player.headPseudoLocalRot)));
                 lastTime = time;
             }
         }
-
-        private float NextFrameTime() => startTime + (frames.Count / FramesPerSecond);
     }
 }

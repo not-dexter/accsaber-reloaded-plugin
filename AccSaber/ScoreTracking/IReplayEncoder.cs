@@ -4,6 +4,6 @@ namespace AccSaber.ScoreTracking
 {
     internal interface IReplayEncoder
     {
-        byte[] Encode(List<ReplayFrame> frames, float startTime, bool leftHanded);
+        byte[] Encode(List<ReplayFrame> frames, bool leftHanded, byte[] hsvConfig);
     }
 }

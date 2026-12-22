@@ -9,14 +9,13 @@ namespace AccSaber.ScoreTracking
 {
     internal class ReplayEncoder : IReplayEncoder
     {
-        private const float HandleStep = 0.001f;
-        private const float BladeStep = 0.001f;
-        private const float HeadStep = 0.001f;
-        private const float RotationStep = 0.0005f;
+        private const float Step = 0.0001f;
+        private const byte NoHsvConfig = 0;
+        private const byte PcHsvConfig = 1;
 
         private readonly byte[] Header = [0x41, 0x43, 0x52, 0x01];
 
-        public byte[] Encode(List<ReplayFrame> frames, float startTime, bool leftHanded)
+        public byte[] Encode(List<ReplayFrame> frames, bool leftHanded, byte[] hsvConfig)
         {
             using MemoryStream file = new();
             file.Write(Header, 0, Header.Length);
@@ -24,50 +23,52 @@ namespace AccSaber.ScoreTracking
             using (BinaryWriter writer = new(new DeflateStream(file, CompressionLevel.Optimal, leaveOpen: true)))
             {
                 writer.Write(frames.Count);
-                writer.Write(startTime);
                 writer.Write(leftHanded);
 
                 using MemoryStream overflow = new();
 
-                foreach (Func<int, float> channel in Channels(frames, ContinuousRotations(frames)))
+                foreach (Func<int, float> channel in Channels(frames))
                     writer.Write(Residuals(channel, frames.Count, overflow));
 
                 writer.Write(overflow.ToArray());
+                writer.Write(hsvConfig.Length > 0 ? PcHsvConfig : NoHsvConfig);
+                writer.Write(hsvConfig);
             }
 
             return file.ToArray();
         }
 
-        private Func<int, float>[] Channels(List<ReplayFrame> frames, Quaternion[] rotations) =>
+        private Func<int, float>[] Channels(List<ReplayFrame> frames) =>
         [
-            i => frames[i].LeftHandle.x / HandleStep,
-            i => frames[i].LeftHandle.y / HandleStep,
-            i => frames[i].LeftHandle.z / HandleStep,
-            i => Project(frames[i].LeftBlade).x / BladeStep,
-            i => Project(frames[i].LeftBlade).y / BladeStep,
-            i => frames[i].RightHandle.x / HandleStep,
-            i => frames[i].RightHandle.y / HandleStep,
-            i => frames[i].RightHandle.z / HandleStep,
-            i => Project(frames[i].RightBlade).x / BladeStep,
-            i => Project(frames[i].RightBlade).y / BladeStep,
-            i => frames[i].Head.x / HeadStep,
-            i => frames[i].Head.y / HeadStep,
-            i => frames[i].Head.z / HeadStep,
-            i => rotations[i].x / RotationStep,
-            i => rotations[i].y / RotationStep,
-            i => rotations[i].z / RotationStep,
-            i => rotations[i].w / RotationStep
+            i => frames[i].Time,
+            .. PoseChannels(frames, frame => frame.Left),
+            .. PoseChannels(frames, frame => frame.Right),
+            .. PoseChannels(frames, frame => frame.Head)
         ];
 
-        private Vector2 Project(Vector3 blade) => new Vector2(blade.x, blade.y) / Mathf.Max(0.02f, 1f + blade.z);
+        private Func<int, float>[] PoseChannels(List<ReplayFrame> frames, Func<ReplayFrame, Pose> pose)
+        {
+            Quaternion[] rotations = ContinuousRotations(frames, pose);
 
-        private Quaternion[] ContinuousRotations(List<ReplayFrame> frames)
+            return
+            [
+                i => pose(frames[i]).position.x,
+                i => pose(frames[i]).position.y,
+                i => pose(frames[i]).position.z,
+                i => rotations[i].x,
+                i => rotations[i].y,
+                i => rotations[i].z,
+                i => rotations[i].w
+            ];
+        }
+
+        private Quaternion[] ContinuousRotations(List<ReplayFrame> frames, Func<ReplayFrame, Pose> pose)
         {
             Quaternion[] rotations = new Quaternion[frames.Count];
 
             for (int i = 0; i < rotations.Length; i++)
             {
-                Quaternion rotation = frames[i].HeadRotation;
+                Quaternion rotation = pose(frames[i]).rotation;
                 rotations[i] = i > 0 && Quaternion.Dot(rotations[i - 1], rotation) < 0f
                     ? new(-rotation.x, -rotation.y, -rotation.z, -rotation.w)
                     : rotation;
@@ -83,7 +84,7 @@ namespace AccSaber.ScoreTracking
 
             for (int i = 0; i < count; i++)
             {
-                int value = Mathf.RoundToInt(channel(i));
+                int value = Mathf.RoundToInt(channel(i) / Step);
                 int residual = value - (i < 2 ? previous : (2 * previous) - beforePrevious);
                 int zigzag = (residual << 1) ^ (residual >> 31);
 

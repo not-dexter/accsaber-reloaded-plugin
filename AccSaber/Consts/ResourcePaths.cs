@@ -104,6 +104,8 @@ namespace AccSaber.Consts
 
         public static readonly string ACC_SABER_DATA_FOLDER = Path.Combine(Environment.CurrentDirectory, "UserData", FOLDER_NAME);
 
+        public static readonly string HIT_SCORE_VISUALIZER_FOLDER = Path.Combine(Environment.CurrentDirectory, "UserData", "HitScoreVisualizer");
+
         public static readonly string CUSTOM_SONGS = Path.Combine(Environment.CurrentDirectory, "Beat Saber_Data", "CustomLevels");
         public static readonly string CUSTOM_PLAYLISTS = Path.Combine(Environment.CurrentDirectory, "Playlists");
 
