@@ -39,7 +39,7 @@ namespace AccSaber.ScoreTracking
             }
         }
 
-        public async Task<byte[]> Encode()
+        public Task<byte[]> Encode()
         {
             lock (recordingLock)
             {
@@ -47,7 +47,7 @@ namespace AccSaber.ScoreTracking
                     Monitor.Wait(recordingLock);
             }
 
-            return encoder.Encode(frames, startTime, setup.playerSpecificSettings.leftHanded);
+            return Task.Run(() => encoder.Encode(frames, startTime, setup.playerSpecificSettings.leftHanded));
         }
 
         public void LateTick()
