@@ -15,7 +15,7 @@ namespace AccSaber.ScoreTracking
 
         private readonly byte[] Header = [0x52, 0x41, 0x43, 0x43, 0x01];
 
-        public byte[] Encode(List<ReplayFrame> frames, bool leftHanded, byte[] hsvConfig)
+        public byte[] Encode(List<ReplayFrame> frames, bool leftHanded, ColorScheme colorScheme, byte[] hsvConfig)
         {
             using MemoryStream file = new();
             file.Write(Header, 0, Header.Length);
@@ -24,6 +24,15 @@ namespace AccSaber.ScoreTracking
             {
                 writer.Write(frames.Count);
                 writer.Write(leftHanded);
+                writer.Write(colorScheme.supportsEnvironmentColorBoost);
+
+                foreach (Color color in Colors(colorScheme))
+                {
+                    writer.Write(color.r);
+                    writer.Write(color.g);
+                    writer.Write(color.b);
+                    writer.Write(color.a);
+                }
 
                 using MemoryStream overflow = new();
 
@@ -38,12 +47,27 @@ namespace AccSaber.ScoreTracking
             return file.ToArray();
         }
 
+        private Color[] Colors(ColorScheme colorScheme) =>
+        [
+            colorScheme.saberAColor,
+            colorScheme.saberBColor,
+            colorScheme.obstaclesColor,
+            colorScheme.environmentColor0,
+            colorScheme.environmentColor1,
+            colorScheme.environmentColorW,
+            colorScheme.environmentColor0Boost,
+            colorScheme.environmentColor1Boost,
+            colorScheme.environmentColorWBoost
+        ];
+
         private Func<int, float>[] Channels(List<ReplayFrame> frames) =>
         [
             i => frames[i].Time,
             .. PoseChannels(frames, frame => frame.Left),
             .. PoseChannels(frames, frame => frame.Right),
-            .. PoseChannels(frames, frame => frame.Head)
+            .. PoseChannels(frames, frame => frame.Head),
+            i => frames[i].JumpDistance,
+            i => frames[i].PlayerHeight
         ];
 
         private Func<int, float>[] PoseChannels(List<ReplayFrame> frames, Func<ReplayFrame, Pose> pose)

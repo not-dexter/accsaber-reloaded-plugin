@@ -14,6 +14,12 @@ namespace AccSaber.ScoreTracking
         [Inject] private readonly PlayerTransforms player = null!;
         [Inject] private readonly GameplayCoreSceneSetupData setup = null!;
         [Inject] private readonly IReplayEncoder encoder = null!;
+        [InjectOptional] private readonly PlayerHeightDetector? heightDetector = null;
+#if V40
+        [Inject] private readonly IVariableMovementDataProvider movement = null!;
+#else
+        [Inject] private readonly BeatmapObjectSpawnController movement = null!;
+#endif
 
         private List<ReplayFrame> frames = null!;
         private float lastTime;
@@ -48,7 +54,7 @@ namespace AccSaber.ScoreTracking
             }
 
             return Task.Run(() => encoder.Encode(
-                frames, setup.playerSpecificSettings.leftHanded, HitScoreVisualizerConfig.ReadSelected()));
+                frames, setup.playerSpecificSettings.leftHanded, setup.colorScheme, HitScoreVisualizerConfig.ReadSelected()));
         }
 
         public void LateTick()
@@ -64,7 +70,9 @@ namespace AccSaber.ScoreTracking
                     time,
                     new(player.leftHandPseudoLocalPos, player.leftHandPseudoLocalRot),
                     new(player.rightHandPseudoLocalPos, player.rightHandPseudoLocalRot),
-                    new(player.headPseudoLocalPos, player.headPseudoLocalRot)));
+                    new(player.headPseudoLocalPos, player.headPseudoLocalRot),
+                    movement.jumpDistance,
+                    heightDetector?.playerHeight ?? setup.playerSpecificSettings.playerHeight));
                 lastTime = time;
             }
         }
