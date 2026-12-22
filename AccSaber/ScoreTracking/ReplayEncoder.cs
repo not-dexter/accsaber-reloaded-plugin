@@ -9,10 +9,10 @@ namespace AccSaber.ScoreTracking
 {
     internal class ReplayEncoder : IReplayEncoder
     {
-        private const float HandleStep = 0.006f;
-        private const float BladeStep = 0.005f;
-        private const float HeadStep = 0.01f;
-        private const float RotationStep = 0.01f;
+        private const float HandleStep = 0.001f;
+        private const float BladeStep = 0.001f;
+        private const float HeadStep = 0.001f;
+        private const float RotationStep = 0.0005f;
 
         private readonly byte[] Header = [0x41, 0x43, 0x52, 0x01];
 
