@@ -41,6 +41,7 @@ namespace AccSaber.ScoreTracking
 
         private AccSaberScore score = null!;
         private AccSaberBasicDifficulty? currentMap;
+        private float? pausedAt;
 
         private Task initTask = null!;
 
@@ -81,6 +82,7 @@ namespace AccSaber.ScoreTracking
             scoreSubmitStarted = false;
             failed = false;
             currentMap = null;
+            pausedAt = null;
 
             current115Streak = 0;
             combo = 0;
@@ -270,6 +272,7 @@ namespace AccSaber.ScoreTracking
             sc.scoringForNoteFinishedEvent -= NoteScoring;
             bomb.noteWasCutEvent -= OnBombHit;
             wall.headDidEnterObstacleEvent -= OnWallHit;
+            pause.didPauseEvent -= OnPause;
             pause.didResumeEvent -= OnUnpause;
             energy?.gameEnergyDidReach0Event -= OnFail;
 
@@ -361,12 +364,22 @@ namespace AccSaber.ScoreTracking
             OnMistake?.Invoke();
         }
 
+        private void OnPause()
+        {
+            if (disposing || AtEndsOfMap)
+                return;
+
+            pausedAt ??= Time.realtimeSinceStartup;
+        }
+
         private void OnUnpause()
         {
             if (disposing || AtEndsOfMap)
                 return;
 
             score.Pauses++;
+            score.PauseInfo.Add(new(audio.songTime, Time.realtimeSinceStartup - pausedAt!.Value));
+            pausedAt = null;
         }
 
         private void OnFail() => failed = true;
@@ -423,6 +436,7 @@ namespace AccSaber.ScoreTracking
             sc.scoringForNoteFinishedEvent += NoteScoring;
             bomb.noteWasCutEvent += OnBombHit;
             wall.headDidEnterObstacleEvent += OnWallHit;
+            pause.didPauseEvent += OnPause;
             pause.didResumeEvent += OnUnpause;
             energy?.gameEnergyDidReach0Event += OnFail;
 

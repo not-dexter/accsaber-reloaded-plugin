@@ -71,6 +71,9 @@ namespace AccSaber.Models.ScoreModels
         [JsonProperty("wallInfo")]
         public List<AccSaberWallHit> WallInfo { get; set; } = [];
 
+        [JsonProperty("pauseInfo")]
+        public List<AccSaberPause> PauseInfo { get; set; } = [];
+
         [JsonIgnore]
         public int Mistakes => Misses + BadCuts + BombHits + WallHits;
 
