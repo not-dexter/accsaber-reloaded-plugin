@@ -85,13 +85,13 @@ namespace AccSaber.Utils.Abstract
 
         protected async Task GoToMission(T cell)
         {
-            void CloseMenu() => _parentFlowCoordinator.CloseToMainMenu();
-
             if (cell.Data.Category is null)
             {
                 Plugin.Log.Warn("Cannot go to mission as the category is null");
                 return;
             }
+
+            void CloseMenu() => _parentFlowCoordinator.CloseToMainMenu();
 
             switch (cell.Data.Type)
             {

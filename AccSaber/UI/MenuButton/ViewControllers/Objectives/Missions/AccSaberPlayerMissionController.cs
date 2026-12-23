@@ -160,7 +160,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Missions
 
                     while (forceNewContent && (missions.Count == 0 || missions.First(mission => mission.MissionPool == MissionPool.Daily).ExpiresAt <= expiration))
                     {
-                        await Task.Delay(15000);
+                        await Task.Delay(15_000);
                         missions = await _accSaberStore.GetMissions();
                     }
 

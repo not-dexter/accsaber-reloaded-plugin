@@ -76,12 +76,30 @@ namespace AccSaber.Utils
                 Plugin.Log.Warn("Some categories could not be mapped to known enum values.\nCategories: " + knownCategoryNames.Print());
         }
 
+        public bool WaitForLoadTask()
+        {
+            if (LoadTask.IsCompleted)
+                return true;
+
+            if (IPA.Utilities.UnityGame.OnMainThread)
+            {
+                Plugin.Log.Warn("Cannot block the main thread! CategoryUtils call failed.");
+                return false;
+            }
+
+            LoadTask.GetAwaiter().GetResult();
+            return true;
+        }
+
         public AccSaberCategory? GetCategory(string code) => _categoryCacher.TryGetValue(code, out AccSaberCategory category) ? category : null;
 
         public Guid? GetId(string code) => GetCategory(code)?.Id;
 
         public APCategory? ReloadedCategoryToCategory(string code)
         {
+            if (!WaitForLoadTask())
+                return null;
+
             AccSaberCategory? category = GetCategory(code);
 
             if (category is null)
@@ -100,6 +118,9 @@ namespace AccSaber.Utils
 
         public CategoryId CategoryToCategoryId(APCategory category)
         {
+            if (!WaitForLoadTask())
+                throw new Exception("Cannot get category when load task has not finished.");
+
             return _knownCategoryToCode.TryGetValue(category, out string? code) ? (CategoryId)_categoryCacher[code] :
                 throw new ArgumentException($"Category not found and backup is not known: {category}");
         }
@@ -110,6 +131,9 @@ namespace AccSaber.Utils
 
         public APCategory? ReloadedCategoryIdToCategoryNullable(Guid? categoryId)
         {
+            if (!WaitForLoadTask())
+                return null;
+
             if (categoryId is null)
                 return APCategory.Overall;
 
@@ -124,10 +148,19 @@ namespace AccSaber.Utils
         public APCategory ReloadedCategoryIdToCategory(Guid? categoryId) => ReloadedCategoryIdToCategoryNullable(categoryId) ??
     throw new ArgumentException($"The given category id \"{categoryId}\" cannot be converted to an {nameof(APCategory)} enum.");
 
-        public APCalc? GetCalc(APCategory? category) => category is null ? null : _calcPerCategory[category.Value];
+        public APCalc? GetCalc(APCategory? category)
+        {
+            if (!WaitForLoadTask())
+                return null;
+
+            return category is null ? null : _calcPerCategory[category.Value];
+        }
 
         public APCalc? GetCalc(string categoryCode)
         {
+            if (!WaitForLoadTask())
+                return null;
+
             APCategory? category = _unknownCodeToCategory[categoryCode];
 
             if (category is null)

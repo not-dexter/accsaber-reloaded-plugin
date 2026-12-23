@@ -7,6 +7,8 @@ namespace AccSaber.Utils.JsonConverters
 {
     public class InjectionJsonConverter : JsonConverter
     {
+        private static readonly object _zenjectLock = new();
+
         private readonly DiContainer _container;
         private readonly Func<Type, bool>? _allowedTypes;
 
@@ -29,10 +31,15 @@ namespace AccSaber.Utils.JsonConverters
             if (reader.TokenType == JsonToken.Null)
                 return null;
 
-            object instance = existingValue ?? _container.Instantiate(objectType);
+            object instance;
 
-            if (existingValue is not null)
-                _container.Inject(existingValue);
+            lock (_zenjectLock)
+            {
+                instance = existingValue ?? _container.Instantiate(objectType);
+
+                if (existingValue is not null)
+                    _container.Inject(existingValue);
+            }
 
             JObject jObject = JObject.Load(reader);
             serializer.Populate(jObject.CreateReader(), instance);

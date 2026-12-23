@@ -39,7 +39,7 @@ namespace AccSaber.Models
         public MissionStatus? Status { get; set; }
 
         [JsonIgnore]
-        public bool Completed => Status == MissionStatus.completed;
+        public bool Completed => Status is MissionStatus.completed;
 
         [JsonProperty("band")]
         public string BandStr { get; set; } = string.Empty;

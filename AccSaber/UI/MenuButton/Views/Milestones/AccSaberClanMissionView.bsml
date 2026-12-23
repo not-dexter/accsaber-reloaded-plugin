@@ -1,7 +1,7 @@
 <bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation='https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd'>
   <vertical id='container' active='~active'>
 		<horizontal pad='2' spacing='1.5' child-expand-width='false' active='~is-not-loading'>
-			<vertical pref-width='130' child-expand-height='false' bg='panel-top' skew='0'>
+			<vertical pref-width='140' child-expand-height='false' bg='panel-top' skew='0'>
 				<horizontal child-expand-width='false' pref-height='10'>
 					<horizontal pad-left='2' pref-width='50'>
 						<text text='Clan Missions' align='Left' font-size='7'/>
@@ -10,9 +10,9 @@
 						<text id='clan-time-text' text='~clan-time' align='Right' font-size='4' word-wrapping='false'/>
 					</horizontal>
 				</horizontal>
-        <horizontal pref-height='35'>
-            <my-custom-list id='clan-list' contents='clan-cells' visible-cells='3' clickable-cells='true' cell-size='12' select-cell='on-cell-click' pref-width='65' pref-height='35'/>
-            <my-custom-list id='personal-clan-list' contents='personal-clan-cells' visible-cells='3' clickable-cells='true' cell-size='12' select-cell='on-cell-click' pref-width='65' pref-height='35'/>
+        <horizontal pref-height='45'>
+            <my-custom-list id='clan-list' contents='clan-cells' visible-cells='3' clickable-cells='true' cell-size='15' select-cell='on-cell-click' pref-width='70' pref-height='45'/>
+            <my-custom-list id='personal-clan-list' contents='personal-clan-cells' visible-cells='3' clickable-cells='true' cell-size='15' select-cell='on-cell-click' pref-width='70' pref-height='45'/>
         </horizontal>
 			</vertical>
 		</horizontal>

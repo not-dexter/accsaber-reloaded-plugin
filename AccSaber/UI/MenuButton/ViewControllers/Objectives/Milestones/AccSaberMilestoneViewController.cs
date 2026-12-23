@@ -35,7 +35,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Milestones
         private static readonly Dictionary<Guid, AccSaberFullMilestone> MilestoneCache = [];
 
         [Inject] private readonly APIHandler _api = null!;
-        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Throttler _throttler = null!;
+        [Inject(Id = MiscConsts.ModId)] private readonly Throttler _throttler = null!;
 
         private IEnumerator? _updateTimeRoutine;
         private CancellationTokenSource? TimeUpdaterCanceller = null;
@@ -92,7 +92,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Milestones
         [Inject] private readonly AccSaberClanMissionController clanMission = null!;
         [Inject] private readonly AccSaberNotificationModal asnm = null!;
         [Inject] private readonly LevelUtils levelUtils = null!;
-        [Inject(Id = Consts.MiscConsts.ModId)] private readonly PluginConfig PC = null!;
+        [Inject(Id = MiscConsts.ModId)] private readonly PluginConfig PC = null!;
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
         [Inject] private readonly SerializationHandler _serialHandler = null!;
 
@@ -161,10 +161,10 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Milestones
         private bool IsMissionEventsTab => CurrentTab == CategoryTab.Missions && CurrentEvent is not null;
 
         [UIValue("container-offset")]
-        private float ContainerOffset => CurrentTab == CategoryTab.Missions ? 7.5f : 0f;
+        private float ContainerOffset => CurrentTab == CategoryTab.Missions ? 12.5f : 0f;
 
         [UIValue("container-width")]
-        private float ContainerWidth => CurrentTab == CategoryTab.Missions ? 135f : 120f;
+        private float ContainerWidth => CurrentTab == CategoryTab.Missions ? 145f : 120f;
 
         private enum CategoryTab
         {

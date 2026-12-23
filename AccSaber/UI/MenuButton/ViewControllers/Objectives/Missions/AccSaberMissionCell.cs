@@ -16,7 +16,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Missions
     {
         public string TemplatePath => ResourcePaths.ACC_SABER_MISSION_CELL;
 
-        public float CellSize => 12;
+        public float CellSize => 15;
 
         public int TemplateId { get; set; }
 
@@ -123,9 +123,9 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Missions
         [UIComponent(nameof(PercentBarBottom))] private readonly ImageView PercentBarBottom_image = null!;
         [UIComponent(nameof(DescriptionText))] private readonly TextMeshProUGUI DescriptionText = null!;
 
-        [UIValue(nameof(listWidth))] public const float listWidth = 55f;
+        [UIValue(nameof(listWidth))] public const float listWidth = 60f;
         [UIValue(nameof(barSpacer))] public const float barSpacer = 0f;
-        [UIValue(nameof(exactProgLen))] public const float exactProgLen = 8f;
+        [UIValue(nameof(exactProgLen))] public const float exactProgLen = 13f;
         [UIValue(nameof(barLen))] public const float barLen = listWidth - barSpacer - exactProgLen;
 
         [UIAction("#post-parse")]
