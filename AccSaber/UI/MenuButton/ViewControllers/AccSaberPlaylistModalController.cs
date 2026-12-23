@@ -21,10 +21,11 @@ namespace AccSaber.UI.MenuButton.ViewControllers
     internal class AccSaberPlaylistModalController : Utils.Safety.SafeNotifyPropertyChanged, IInitializable, IDisposable
     {
         [Inject] private readonly APIHandler api = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Throttler throttler = null!;
         [Inject] private readonly AccSaberMainFlowCoordinator mainFlowCoordinator = null!;
         [Inject] private readonly LevelUtils levelUtils = null!;
         [Inject] private readonly PlaylistUtils playlistUtils = null!;
-        [Inject] private readonly PluginConfig PC = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly PluginConfig PC = null!;
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
 
         private ButtonType buttonType;
@@ -80,7 +81,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             SetLoading(true);
             try
             {
-                AccSaberPagedContent<AccSaberBatch>? content = await api.CallAPI_Json<AccSaberPagedContent<AccSaberBatch>>(string.Format(HelpfulPaths.APAPI_BATCHES, page, size), AccsaberAPI.Throttler);
+                AccSaberPagedContent<AccSaberBatch>? content = await api.CallAPI_Json<AccSaberPagedContent<AccSaberBatch>>(string.Format(HelpfulPaths.APAPI_BATCHES, page, size), throttler);
 
                 if (content is null || content.Content is null)
                     return default;

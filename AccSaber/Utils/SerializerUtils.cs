@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using AccSaber.Consts;
+using AccSaber.Models.Base;
 using AccSaber.Models.CacheModels;
+using AccSaber.Utils.JsonConverters;
 using AccSaber.Utils.Misc;
 using Newtonsoft.Json;
 using Zenject;
@@ -13,12 +15,21 @@ namespace AccSaber.Utils
     internal class SerializerUtils : IInitializable, IDisposable
     {
         [Inject] private readonly SerializationHandler handler = null!;
+        [Inject(Id = MiscConsts.ModId)] private readonly JsonSerializerSettings serializerSettings = null!;
+        [Inject] private readonly CategoryUtils utils = null!;
+        [Inject] private readonly DiContainer container = null!;
+
+        private JsonSerializer serializer = null!;
 
         private readonly List<AccSaberSerializedCache> caches = [];
 
         public IReadOnlyList<AccSaberSerializedCache> Caches => caches;
 
-        public void Initialize() => Task.Run(Load);
+        public void Initialize()
+        {
+            SetupGlobalSerializer();
+            Task.Run(Load);
+        }
 
         public void Dispose()
         {
@@ -32,6 +43,14 @@ namespace AccSaber.Utils
             }
         }
 
+        private void SetupGlobalSerializer()
+        {
+            serializerSettings.Converters.Add(new CategoryJsonConverter(utils));
+            serializerSettings.Converters.Add(new InjectionJsonConverter(container, type => typeof(IInjectableModel).IsAssignableFrom(type)));
+
+            serializer = JsonSerializer.Create(serializerSettings);
+        }
+
         private async Task Load()
         {
             try
@@ -39,13 +58,11 @@ namespace AccSaber.Utils
                 if (!Directory.Exists(ResourcePaths.ACC_SABER_DATA_FOLDER))
                     Directory.CreateDirectory(ResourcePaths.ACC_SABER_DATA_FOLDER);
 
-                JsonSerializer serializer = new();
-
                 foreach (string key in handler.CacheInfos.Keys)
                 {
                     if (handler.CacheInfos.TryGetValue(key, out SerializationHandler.CacheInfo cacheInfo))
                     {
-                        AccSaberSerializedCache? cache = Load(Path.Combine(ResourcePaths.ACC_SABER_DATA_FOLDER, key + ".json"), serializer, cacheInfo.CacheType);
+                        AccSaberSerializedCache? cache = Load(Path.Combine(ResourcePaths.ACC_SABER_DATA_FOLDER, key + ".json"), cacheInfo.CacheType);
 
                         if (cache is null || !await cacheInfo.Validate(cache))
                         {
@@ -75,7 +92,7 @@ namespace AccSaber.Utils
             }
         }
 
-        private AccSaberSerializedCache? Load(string file, JsonSerializer serializer, Type serializedType)
+        private AccSaberSerializedCache? Load(string file, Type serializedType)
         {
             try
             {
@@ -100,19 +117,15 @@ namespace AccSaber.Utils
             if (!Directory.Exists(ResourcePaths.ACC_SABER_DATA_FOLDER))
                 Directory.CreateDirectory(ResourcePaths.ACC_SABER_DATA_FOLDER);
 
-            JsonSerializer serializer = new();
-
             foreach (AccSaberSerializedCache cache in caches)
             {
                 string filepath = Path.Combine(ResourcePaths.ACC_SABER_DATA_FOLDER, cache.Name + ".json");
-                Save(filepath, cache, serializer);
+                Save(filepath, cache);
             }
         }
 
-        private void Save(string path, object data, JsonSerializer? serializer = null)
+        private void Save(string path, object data)
         {
-            serializer ??= new();
-
             using StreamWriter sw = new(path);
             using JsonWriter writer = new JsonTextWriter(sw);
 

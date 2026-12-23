@@ -11,7 +11,7 @@ namespace AccSaber.Models
 {
     [UsedImplicitly]
 
-    internal class AccSaberMilestone : IModel
+    internal class AccSaberMilestone : CategoryModel
     {
         [JsonProperty("milestoneId")]
         public Guid MilestoneId { get; set; }
@@ -59,10 +59,10 @@ namespace AccSaber.Models
         public Guid? CategoryId { get; set; }
 
         [JsonIgnore]
-        public APCategory Category { get; set; }
+        public override APCategory? Category { get; set; }
 
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context) => Category = EnumUtils.ReloadedCategoryIdToCategory(CategoryId);
+        private void OnDeserialized(StreamingContext context) => Category = CategoryHelper.ReloadedCategoryIdToCategory(CategoryId);
 
         public static float CalcProgress(float target, float progress, bool swap)
         {

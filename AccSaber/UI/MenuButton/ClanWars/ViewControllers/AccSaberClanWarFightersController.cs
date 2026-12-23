@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
-using AccSaber.API;
 using AccSaber.Consts;
 using AccSaber.Models.WarModels;
 using AccSaber.UI.MenuButton.ClanWars.ViewControllers.Cells;
@@ -27,9 +26,6 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
 #if !DEBUG
         [Inject] private readonly AccSaberStore store = null!;
 #endif
-
-        [Inject] private readonly APIHandler api = null!;
-
         private readonly AsyncLock setWarDataLock = new();
 
         [UIValue(nameof(PlayerInfoCellData))]
@@ -87,8 +83,8 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
             DefendingCells.Clear();
             AttackingCells.Clear();
 
-            DefendingCells.AddRange((await warDetails.War.DefendingClanData.LeadClan.GetWarringMembers(warId, playerId, api)).Select(f => new PlayerInfoCell(f)));
-            AttackingCells.AddRange((await warDetails.War.AttackingClanData.LeadClan.GetWarringMembers(warId, playerId, api)).Select(f => new PlayerInfoCell(f)));
+            DefendingCells.AddRange((await warDetails.War.DefendingClanData.LeadClan.GetWarringMembers(warId, playerId)).Select(f => new PlayerInfoCell(f)));
+            AttackingCells.AddRange((await warDetails.War.AttackingClanData.LeadClan.GetWarringMembers(warId, playerId)).Select(f => new PlayerInfoCell(f)));
 
             _mainThreadDispatcher.EnqueueAction(() => IsActive = true);
         }

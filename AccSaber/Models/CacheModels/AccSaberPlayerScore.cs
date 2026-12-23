@@ -50,7 +50,7 @@ namespace AccSaber.Models.CacheModels
 
         public AccSaberPlayerScore() { }
 
-        internal AccSaberPlayerScore(AccSaberLeaderboardEntry score)
+        internal AccSaberPlayerScore(AccSaberLeaderboardEntry score, CategoryUtils utils)
         {
             Rank = score.Rank;
             CoverUrl = score.CoverUrl;
@@ -62,7 +62,7 @@ namespace AccSaber.Models.CacheModels
             WeightedAp = score.WeightedAp;
             TimeSet = score.TimeSet;
             Difficulty = EnumUtils.ReloadedDiffToDiff(Enum.TryParse(score.Difficulty, out ReloadedDifficulty result) ? result : null);
-            Category = EnumUtils.ReloadedCategoryIdToCategory(score.CategoryId);
+            Category = utils.ReloadedCategoryIdToCategory(score.CategoryId);
         }
 
         internal AccSaberPlayerScore(AccSaberBasicPlayerScore score)
@@ -79,7 +79,18 @@ namespace AccSaber.Models.CacheModels
 
         internal void SetWeight(APCalc calc) => WeightedAp = AP * calc.GetWeight(PersonalRank);
 
-        internal void SetValues(AccSaberBasicDifficulty diff, APCalc calc)
+        internal void SetWeight(CategoryUtils utils)
+        {
+            if (Category is null)
+                return;
+
+            APCalc? calc = utils.GetCalc(Category.Value);
+
+            if (calc is not null)
+                SetWeight(calc);
+        }
+
+        internal void SetValues(AccSaberBasicDifficulty diff, CategoryUtils utils)
         {
             if (PersonalRank < 0)
                 throw new Exception("Cannot set values without the personal rank being set first.");
@@ -87,11 +98,18 @@ namespace AccSaber.Models.CacheModels
             Difficulty = diff.Difficulty;
             Category = diff.Category ?? APCategory.Overall;
 
+            APCalc? calc = utils.GetCalc(Category.Value);
+            if (calc is null)
+            {
+                Plugin.Log.Warn("Failed to set values due to null calculation.");
+                return;
+            }
+
             SetWeight(calc);
         }
 
-        internal void SetValues(SerializationHandler handler, APCalc calc) =>
-            SetValues(handler.GetDiffById(DifficultyId)!, calc);
+        internal void SetValues(SerializationHandler handler, CategoryUtils utils) =>
+            SetValues(handler.GetDiffById(DifficultyId)!, utils);
     }
 
     [UsedImplicitly]

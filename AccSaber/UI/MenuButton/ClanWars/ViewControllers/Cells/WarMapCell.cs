@@ -13,7 +13,7 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers.Cells
         public readonly string MapName = diff.SongName;
 
         [UIValue(nameof(MapComplexity))]
-        public readonly string MapComplexity = $"<color={ColorUtils.RANK}>{diff.Complexity:F2} " + ResourcePaths.Star + "</color>";
+        public readonly string MapComplexity = $"<color={ColorUtils.RANK}>{diff.Complexity:F2} " + MiscConsts.Star + "</color>";
 
         [UIValue(nameof(MapCategory))]
         public readonly string MapCategory = diff.Category?.ToString() is string s ? $"<color={diff.Category.ToColor()}>{s}</color>" : "Unknown";

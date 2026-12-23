@@ -8,12 +8,16 @@ using AccSaber.Models.ItemModels;
 using AccSaber.Utils;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
+using Zenject;
 
 namespace AccSaber.Models.PlayerModels
 {
     [UsedImplicitly]
-    internal sealed class AccSaberPlayer : IModel, IEquatable<AccSaberPlayer>
+    internal sealed class AccSaberPlayer : CallerModel, IEquatable<AccSaberPlayer>
     {
+        [JsonIgnore, Inject]
+        private readonly CategoryUtils utils = null!;
+
         [JsonIgnore]
         private Task? loadStatDiffs = null;
 
@@ -65,18 +69,18 @@ namespace AccSaber.Models.PlayerModels
 
         public AccSaberPlayerStats? GetStat(APCategory category) => Statistics?.FirstOrDefault(stat => stat.Category == category);
 
-        public Task LoadStatDiffs(APIHandler api)
+        public Task LoadStatDiffs()
         {
             if (loadStatDiffs is null)
             {
-                loadStatDiffs = LoadStatDiffsFunc(api);
+                loadStatDiffs = LoadStatDiffsFunc();
                 return loadStatDiffs;
             }
 
             return loadStatDiffs;
         }
 
-        private async Task LoadStatDiffsFunc(APIHandler api)
+        private async Task LoadStatDiffsFunc()
         {
             if (Statistics is null)
                 return;
@@ -86,29 +90,29 @@ namespace AccSaber.Models.PlayerModels
                 if (stat.Category is null)
                     continue;
 
-                ReloadedAPCategory category_id = EnumUtils.CategoryToReloadedCategory(stat.Category.Value);
+                CategoryUtils.CategoryId category_id = utils.CategoryToCategoryId(stat.Category.Value);
 
                 AccSaberPlayerStatsDiff? diff =
-                    await api.CallAPI_Json<AccSaberPlayerStatsDiff>(string.Format(HelpfulPaths.APAPI_PLAYER_STATDIFF, PlayerId, category_id), AccsaberAPI.Throttler);
+                    await api.CallAPI_Json<AccSaberPlayerStatsDiff>(string.Format(HelpfulPaths.APAPI_PLAYER_STATDIFF, PlayerId, category_id.Code), throttler);
 
                 if (diff is not null)
                     stat.StatDiffs = diff;
             }
         }
 
-        public Task LoadItems(APIHandler api)
+        public Task LoadItems()
         {
             if (loadItems is null)
             {
-                loadItems = LoadPlayerItems(api);
+                loadItems = LoadPlayerItems();
                 return loadItems;
             }
 
             return loadItems;
         }
 
-        private async Task LoadPlayerItems(APIHandler api) =>
-            Items = await api.CallAPI_Json<AccSaberEquippedItems>(string.Format(HelpfulPaths.APAPI_PLAYERID_ITEMS_EQUIPPED, PlayerId), AccsaberAPI.Throttler);
+        private async Task LoadPlayerItems() =>
+            Items = await api.CallAPI_Json<AccSaberEquippedItems>(string.Format(HelpfulPaths.APAPI_PLAYERID_ITEMS_EQUIPPED, PlayerId), throttler);
 
         public bool Equals(AccSaberPlayer? other) =>
             other is not null && PlayerId == other.PlayerId;

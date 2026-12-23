@@ -11,11 +11,6 @@ namespace AccSaber.Utils
         EASY = 1, NORMAL = 3, HARD = 5, EXPERT = 7, EXPERT_PLUS = 9
     }
 
-    public enum ReloadedAPCategory
-    {
-        true_acc, standard_acc, tech_acc, overall
-    }
-
     public enum APCategory
     {
         True, Standard, Tech, Overall
@@ -99,47 +94,9 @@ namespace AccSaber.Utils
 
     public static class EnumUtils
     {
-        // public static readonly Guid OverallReloadedCategory = Guid.Parse("b0000000-0000-0000-0000-000000000005");
-
         public static ReloadedDifficulty DiffToReloadedDiff(BeatmapDifficulty diff) => (ReloadedDifficulty)FromDiff(diff);
 
         public static BeatmapDifficulty ReloadedDiffToDiff(ReloadedDifficulty? diff) => diff is null ? default : ToDiff((int)diff);
-
-        public static APCategory? ReloadedCategoryIdToCategoryNullable(Guid? categoryId) => categoryId?.ToString() switch
-        {
-            "b0000000-0000-0000-0000-000000000001" => APCategory.True,
-            "b0000000-0000-0000-0000-000000000002" => APCategory.Standard,
-            "b0000000-0000-0000-0000-000000000003" => APCategory.Tech,
-            "b0000000-0000-0000-0000-000000000005" or null => APCategory.Overall,
-            _ => null
-        };
-
-        public static APCategory ReloadedCategoryIdToCategory(Guid? categoryId) => ReloadedCategoryIdToCategoryNullable(categoryId) ??
-            throw new ArgumentException($"The given category id \"{categoryId}\" cannot be converted to an {nameof(APCategory)} enum.");
-
-        public static Guid CategoryIdToReloadedCategoryId(string? category) => Guid.Parse(category switch
-        {
-            nameof(APCategory.True) => "b0000000-0000-0000-0000-000000000001",
-            nameof(APCategory.Standard) => "b0000000-0000-0000-0000-000000000002",
-            nameof(APCategory.Tech) => "b0000000-0000-0000-0000-000000000003",
-            nameof(APCategory.Overall) or null => "b0000000-0000-0000-0000-000000000005",
-            _ => throw new ArgumentException($"The given category \"{category}\" cannot be converted to a reloaded UUID.")
-        });
-
-        public static Guid CategoryToReloadedCategoryId(APCategory category) => CategoryIdToReloadedCategoryId(category.ToString());
-
-        public static ReloadedAPCategory CategoryToReloadedCategory(string? category) => category switch
-        {
-            nameof(APCategory.True) => ReloadedAPCategory.true_acc,
-            nameof(APCategory.Standard) => ReloadedAPCategory.standard_acc,
-            nameof(APCategory.Tech) => ReloadedAPCategory.tech_acc,
-            nameof(APCategory.Overall) or null => ReloadedAPCategory.overall,
-            _ => throw new ArgumentException($"The given category \"{category}\" cannot be converted to a {nameof(ReloadedAPCategory)} enum.")
-        };
-
-        public static ReloadedAPCategory CategoryToReloadedCategory(APCategory category) => (ReloadedAPCategory)(int)category;
-
-        public static APCategory ReloadedCategoryToCategory(ReloadedAPCategory category) => (APCategory)(int)category;
 
         public static string? EnumToRankedStatus(MapStatus status) => status switch
         {
@@ -160,6 +117,8 @@ namespace AccSaber.Utils
         public static int FromDiff(BeatmapDifficulty diff) => ((int)diff * 2) + 1;
 
         public static BeatmapDifficulty ToDiff(int diffNum) => (BeatmapDifficulty)((diffNum - 1) / 2);
+
+        internal static APCategory? ConvertToCategory(this string str, CategoryUtils utils) => utils.ReloadedCategoryToCategory(str);
 
         public static LeaderboardDisplayType Convert(this RelationType rt) => (LeaderboardDisplayType)BitOperations.Pow2((int)rt + 2);
 

@@ -41,13 +41,15 @@ namespace AccSaber.Utils
         [Inject] private readonly MainFlowCoordinator _mainFlowCoordinator = null!;
         [Inject] private readonly SoloFreePlayFlowCoordinator _soloCoordinator = null!;
         [Inject] private readonly PlaylistUtils _playlistUtils = null!;
+        [Inject] private readonly CategoryUtils _categoryUtils = null!;
         [Inject] private readonly APIHandler _api = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Throttler _throttler = null!;
         [Inject] private readonly AccsaberAPI _accApi = null!;
         [Inject] private readonly SerializationHandler _serialHandler = null!;
         [Inject] private readonly AccSaberLeaderboardViewController _leaderboardVC = null!;
         [Inject] private readonly MainThreadDispatcher _threadDispatcher = null!;
         [Inject] private readonly PlayerSocialLife _playerInfo = null!;
-        [Inject] private readonly PluginConfig _config = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly PluginConfig _config = null!;
 
         public event Action<string?>? StatusTextChanged;
 
@@ -83,8 +85,14 @@ namespace AccSaber.Utils
             HashSet<Guid> playerScoreDiffIds = [.. (type == APCategory.Overall ? _serialHandler.PlayerScores : _serialHandler.CategoryPlayerScores[(int)type])
                 .Select(score => score.DifficultyId)];
 
+            bool Filter(AccSaberBasicDifficulty diff)
+            {
+                APCategory? category = diff.Category;
+                return category is not null && category.Value == type;
+            }
+
             IEnumerable<AccSaberBasicDifficulty> diffs = type == APCategory.Overall ? _serialHandler.CachedDifficulties :
-                _serialHandler.CachedDifficulties.Where(diff => diff.Category is not null && diff.Category.Value == type);
+                _serialHandler.CachedDifficulties.Where(Filter);
 
             return GetMapsUnplayed_Internal(type, diffs.Where(diff => playerScoreDiffIds.Contains(diff.DifficultyId)));
         }
@@ -157,7 +165,7 @@ namespace AccSaber.Utils
                 throw new ArgumentException("Comparison type cannot be none.");
 
             string sort = (comp & ComparisonType.LT) != 0 ? "&sort=accuracy,desc" : "&sort=accuracy,asc";
-            AccSaberPagedContent<AccSaberLeaderboardEntry>? scores = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(string.Format(HelpfulPaths.APAPI_CATEGORY_SCORES, playerId, EnumUtils.CategoryToReloadedCategoryId(type), 0, 50) + sort, AccsaberAPI.Throttler);
+            AccSaberPagedContent<AccSaberLeaderboardEntry>? scores = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(string.Format(HelpfulPaths.APAPI_CATEGORY_SCORES, playerId, _categoryUtils.CategoryToReloadedCategoryId(type), 0, 50) + sort, _throttler);
 
             _serialHandler.PlayerScores.Where(score => comp.Compare<float>(score.Accuracy, accThreshold)).Select(entry => entry.DifficultyId);
 
@@ -228,7 +236,7 @@ namespace AccSaber.Utils
                 await _playerInfo.LoadTask;
                 bool isMainPlayer = playerId.Equals(_playerInfo.PlayerID);
 
-                string categoryName = EnumUtils.CategoryToReloadedCategory(type).ToString().Replace('_', '-');
+                string categoryName = _categoryUtils.CategoryToCategoryId(type).Code.Replace('_', '-');
                 string thresholdDirection = (comp & ComparisonType.GT) != 0 ? "above" : "below";
 
                 string filename = $"accsaber-reloaded-{categoryName}-{thresholdDirection}-{apThreshold:0.##}ap";
@@ -275,7 +283,7 @@ namespace AccSaber.Utils
                 await _playerInfo.LoadTask;
                 bool isMainPlayer = playerId.Equals(_playerInfo.PlayerID);
 
-                string categoryName = EnumUtils.CategoryToReloadedCategory(type).ToString().Replace('_', '-');
+                string categoryName = _categoryUtils.CategoryToCategoryId(type).Code.Replace('_', '-');
                 string thresholdDirection = (comp & ComparisonType.GT) != 0 ? "above" : "below";
 
                 string filename = $"accsaber-reloaded-{categoryName}-{thresholdDirection}-{accThreshold * 100f:0.##}%";
@@ -314,7 +322,7 @@ namespace AccSaber.Utils
             {
                 StatusTextChanged += statEvent;
 
-                string categoryName = EnumUtils.CategoryToReloadedCategory(type).ToString();
+                string categoryName = _categoryUtils.CategoryToCategoryId(type).Code;
 
                 string filename = $"accsaber-reloaded-missing-{playerId}-{categoryName.Replace('_', '-')}.bplist";
 
@@ -323,7 +331,7 @@ namespace AccSaber.Utils
 
                     StatusTextChanged?.Invoke("Downloading...");
 
-                    (byte[]? data, System.Net.Http.Headers.HttpContentHeaders? headers) = await _api.CallAPI_Bytes(string.Format(HelpfulPaths.APAPI_PLAYLIST_MISSING, playerId, categoryName), AccsaberAPI.Throttler);
+                    (byte[]? data, System.Net.Http.Headers.HttpContentHeaders? headers) = await _api.CallAPI_Bytes(string.Format(HelpfulPaths.APAPI_PLAYLIST_MISSING, playerId, categoryName), _throttler);
 
                     filename = FilenameRegex.Match(headers!.GetValues("Content-Disposition").First()).Value;
 
@@ -359,7 +367,7 @@ namespace AccSaber.Utils
             {
                 StatusTextChanged += statEvent;
 
-                string categoryName = EnumUtils.CategoryToReloadedCategory(type).ToString();
+                string categoryName = _categoryUtils.CategoryToCategoryId(type).Code;
 
                 string filename = $"accsaber-reloaded-{categoryName.Replace('_', '-')}.bplist";
 
@@ -370,7 +378,7 @@ namespace AccSaber.Utils
 
                     StatusTextChanged?.Invoke("Downloading...");
 
-                    (byte[]? data, System.Net.Http.Headers.HttpContentHeaders? headers) = await _api.CallAPI_Bytes(string.Format(HelpfulPaths.APAPI_PLAYLIST, categoryName), AccsaberAPI.Throttler);
+                    (byte[]? data, System.Net.Http.Headers.HttpContentHeaders? headers) = await _api.CallAPI_Bytes(string.Format(HelpfulPaths.APAPI_PLAYLIST, categoryName), _throttler);
 
                     filename = FilenameRegex.Match(headers!.GetValues("Content-Disposition").First()).Value;
 
@@ -406,13 +414,13 @@ namespace AccSaber.Utils
             {
                 StatusTextChanged += statEvent;
 
-                string filename = $"accsaber-snipe-{sniperId}-{targetId}-{EnumUtils.CategoryToReloadedCategory(category).ToString().Replace('_', '-')}.bplist";
+                string filename = $"accsaber-snipe-{sniperId}-{targetId}-{_categoryUtils.CategoryToCategoryId(category).Code.Replace('_', '-')}.bplist";
 
                 if (!CheckForCustomPlaylist(filename))
                 {
                     StatusTextChanged?.Invoke("Downloading...");
 
-                    (byte[]? data, System.Net.Http.Headers.HttpContentHeaders? headers) = await _api.CallAPI_Bytes(string.Format(HelpfulPaths.APAPI_PLAYLIST_SNIPE, sniperId, targetId, 0, EnumUtils.CategoryToReloadedCategory(category)), AccsaberAPI.Throttler);
+                    (byte[]? data, System.Net.Http.Headers.HttpContentHeaders? headers) = await _api.CallAPI_Bytes(string.Format(HelpfulPaths.APAPI_PLAYLIST_SNIPE, sniperId, targetId, 0, _categoryUtils.CategoryToCategoryId(category).Code), _throttler);
                     filename = FilenameRegex.Match(headers!.GetValues("Content-Disposition").First()).Value;
 
                     StatusTextChanged?.Invoke("Saving...");

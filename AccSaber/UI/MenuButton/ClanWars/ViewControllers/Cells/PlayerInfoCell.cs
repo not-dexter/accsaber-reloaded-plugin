@@ -9,7 +9,7 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers.Cells
         public readonly string PlayerName = member.Player.PlayerName;
 
         [UIValue(nameof(Health))]
-        public readonly string Health = $"<color=#F55>{member.Guard:F1} {Consts.ResourcePaths.Heart}</color>";
+        public readonly string Health = $"<color=#F55>{member.Guard:F1} {Consts.MiscConsts.Heart}</color>";
 
         [UIValue(nameof(HitAmount))]
         public readonly string HitAmount = member.StrikePreview is null ? string.Empty : $"<color=yellow>{member.StrikePreview.Damage:F1} On Hit</color>";

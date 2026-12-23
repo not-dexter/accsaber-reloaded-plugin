@@ -9,7 +9,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers
 {
     internal class AccSaberPlaylistSettingsModalController : Utils.Safety.SafeNotifyPropertyChanged, IInitializable, IDisposable
     {
-        [Inject] private readonly PluginConfig config = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly PluginConfig config = null!;
         [Inject] private readonly PlaylistUtils playlistUtils = null!;
         [Inject] private readonly AccSaberMainFlowCoordinator mainFlowCoordinator = null!;
 

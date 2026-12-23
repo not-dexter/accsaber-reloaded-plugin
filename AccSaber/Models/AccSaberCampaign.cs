@@ -294,7 +294,7 @@ namespace AccSaber.Models
             const float SHAPE_OFFSET = 0.75f;
 
             // This is the distance between logical map coordinates.
-            OffsetSize = SHAPE_OFFSET * CampaignModel.DEFAULT_NODE_SIZE * scaleFactor + NODE_PADDING;
+            OffsetSize = (SHAPE_OFFSET * DEFAULT_NODE_SIZE * scaleFactor) + NODE_PADDING;
 
             OnScaleChanging?.Invoke();
 
@@ -326,7 +326,7 @@ namespace AccSaber.Models
             float width = right - left;
             float height = top - bottom;
 
-            ContainerSize = IgnorePadding ? new(width, height) : new(width + NODE_CONTAINER_PADDING * 2f, height + NODE_CONTAINER_PADDING * 2f);
+            ContainerSize = IgnorePadding ? new(width, height) : new(width + (NODE_CONTAINER_PADDING * 2f), height + (NODE_CONTAINER_PADDING * 2f));
 
             Vector2 boundsCenter = new((left + right) * 0.5f, (bottom + top) * 0.5f);
 
@@ -468,8 +468,14 @@ namespace AccSaber.Models
     }
 
     [UsedImplicitly]
-    internal class AccSaberCampaignMap : AccSaberCampaignPositionableSizablePrereq
+    internal class AccSaberCampaignMap : AccSaberCampaignPositionableSizablePrereq, ICategoryModel
     {
+        [JsonIgnore]
+        CategoryUtils ICategoryModel.CategoryHelper { get => CategoryHelper; set => CategoryHelper = value; }
+
+        [JsonIgnore]
+        private CategoryUtils CategoryHelper = null!;
+
         [JsonProperty("mapDifficultyId")]
         public Guid MapDifficultyId { get; set; }
 
@@ -479,8 +485,8 @@ namespace AccSaber.Models
         [JsonProperty("categoryId")]
         public Guid? CategoryId { get; set; }
 
-        [JsonIgnore, JsonConverter(typeof(EnumJsonConverter<APCategory>))]
-        public APCategory Category { get; set; } = APCategory.Overall;
+        [JsonIgnore]
+        public APCategory? Category { get; set; } = APCategory.Overall;
 
         // complexity?, beatsaverCode?, maxScore?
 
@@ -567,7 +573,7 @@ namespace AccSaber.Models
                 Scale = DEFAULT_NODE_SIZE;
 
             if (CategoryId is not null)
-                Category = EnumUtils.ReloadedCategoryIdToCategory(CategoryId);
+                Category = CategoryHelper.ReloadedCategoryIdToCategory(CategoryId);
         }
 
     }
@@ -758,11 +764,15 @@ namespace AccSaber.Models
         [JsonProperty("rewardsEarned")]
         public bool RewardsEarned { get; set; }
 
-        public static implicit operator Managers.CampaignProgress.CampaignProgressValue(AccSaberCampaignProgressDifficulty diffProgress) =>
-            new([.. diffProgress.Targets], Managers.CampaignProgress.GetCompletionStatus(diffProgress.Unlocked, diffProgress.Completed));
+        public static implicit operator Managers.CampaignProgress.CampaignProgressValue(AccSaberCampaignProgressDifficulty diffProgress)
+        {
+            return new([.. diffProgress.Targets], Managers.CampaignProgress.GetCompletionStatus(diffProgress.Unlocked, diffProgress.Completed));
+        }
 
-        public static explicit operator KeyValuePair<Guid, Managers.CampaignProgress.CampaignProgressValue>(AccSaberCampaignProgressDifficulty diffProgress) =>
-            new(diffProgress.Node.Id, diffProgress);
+        public static explicit operator KeyValuePair<Guid, Managers.CampaignProgress.CampaignProgressValue>(AccSaberCampaignProgressDifficulty diffProgress)
+        {
+            return new(diffProgress.Node.Id, diffProgress);
+        }
     }
 
     [UsedImplicitly]
@@ -777,8 +787,10 @@ namespace AccSaber.Models
         [JsonProperty("met")]
         public bool Met { get; set; }
 
-        public static implicit operator Managers.CampaignProgress.CampaignTargetProgess(AccSaberCampaignProgressTarget targetProgress) =>
-            new(targetProgress.Target.Id, targetProgress.UserValue);
+        public static implicit operator Managers.CampaignProgress.CampaignTargetProgess(AccSaberCampaignProgressTarget targetProgress)
+        {
+            return new(targetProgress.Target.Id, targetProgress.UserValue);
+        }
     }
 
     [UsedImplicitly]
@@ -796,14 +808,20 @@ namespace AccSaber.Models
         [JsonProperty("unlocked")]
         public bool Unlocked { get; set; }
 
-        public static implicit operator Managers.CampaignProgress.CampaignTargetProgess(AccSaberCampaignProgressBarrier barrierProgress) =>
-            new(barrierProgress.Barrier.Id, barrierProgress.CurrentValue);
+        public static implicit operator Managers.CampaignProgress.CampaignTargetProgess(AccSaberCampaignProgressBarrier barrierProgress)
+        {
+            return new(barrierProgress.Barrier.Id, barrierProgress.CurrentValue);
+        }
 
-        public static implicit operator Managers.CampaignProgress.CampaignProgressValue(AccSaberCampaignProgressBarrier barrierProgress) =>
-            new([barrierProgress], Managers.CampaignProgress.GetCompletionStatus(barrierProgress.Unlocked, barrierProgress.Satisfied));
+        public static implicit operator Managers.CampaignProgress.CampaignProgressValue(AccSaberCampaignProgressBarrier barrierProgress)
+        {
+            return new([barrierProgress], Managers.CampaignProgress.GetCompletionStatus(barrierProgress.Unlocked, barrierProgress.Satisfied));
+        }
 
-        public static explicit operator KeyValuePair<Guid, Managers.CampaignProgress.CampaignProgressValue>(AccSaberCampaignProgressBarrier barrierProgress) =>
-            new(barrierProgress.Barrier.Id, barrierProgress);
+        public static explicit operator KeyValuePair<Guid, Managers.CampaignProgress.CampaignProgressValue>(AccSaberCampaignProgressBarrier barrierProgress)
+        {
+            return new(barrierProgress.Barrier.Id, barrierProgress);
+        }
     }
 
 }

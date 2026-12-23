@@ -7,12 +7,16 @@ using AccSaber.Models.Base;
 using AccSaber.Utils;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
+using Zenject;
 
 namespace AccSaber.Models.PlayerModels
 {
     [UsedImplicitly]
-    internal class AccSaberPlayerStats : IModel
+    internal class AccSaberPlayerStats : CallerModel
     {
+        [JsonIgnore, Inject]
+        private readonly CategoryUtils utils = null!;
+
         [JsonProperty("ap")]
         public float AP { get; set; }
 
@@ -53,22 +57,21 @@ namespace AccSaber.Models.PlayerModels
         [JsonIgnore]
         public AccSaberPlayerStatsDiff? StatDiffs { get; set; }
 
-        public async Task<bool> LoadStatDiff(APIHandler api, CancellationToken ct = default)
+        public async Task<bool> LoadStatDiff(CancellationToken ct = default)
         {
-            if (Category is null || StatDiffs is not null)
+            if (StatDiffs is not null)
                 return false;
 
-            string category_id = Category.ToString().ToLower();
+            await utils.LoadTask;
 
-            if (Category != APCategory.Overall)
-                category_id += "_acc";
+            APCategory category = utils.ReloadedCategoryIdToCategory(CategoryId);
 
-            StatDiffs = await api.CallAPI_Json<AccSaberPlayerStatsDiff>(string.Format(HelpfulPaths.APAPI_PLAYER_STATDIFF, PlayerId, category_id), AccsaberAPI.Throttler, ct: ct);
+            StatDiffs = await api.CallAPI_Json<AccSaberPlayerStatsDiff>(string.Format(HelpfulPaths.APAPI_PLAYER_STATDIFF, PlayerId, utils.CategoryToCategoryId(category).Code), throttler, ct: ct);
 
             return StatDiffs is not null;
         }
 
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context) => Category = EnumUtils.ReloadedCategoryIdToCategoryNullable(CategoryId);
+        private void OnDeserialized(StreamingContext context) => Category = utils.ReloadedCategoryIdToCategoryNullable(CategoryId);
     }
 }

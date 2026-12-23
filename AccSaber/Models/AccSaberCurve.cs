@@ -11,6 +11,9 @@ namespace AccSaber.Models
     [UsedImplicitly]
     internal class AccSaberCurve : IModel
     {
+        [JsonProperty("formula")]
+        public string? Formula { get; set; }
+
         [JsonProperty("id")]
         public Guid Id { get; set; }
 

@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using AccSaber.API;
 using AccSaber.Models;
 using AccSaber.Models.PlayerModels;
+using AccSaber.ScoreTracking;
 using AccSaber.UI.ViewControllers;
 using AccSaber.Utils;
 using AccSaber.Utils.Misc;
@@ -19,7 +20,6 @@ using Newtonsoft.Json.Linq;
 using Zenject;
 using static AccSaber.Managers.CampaignProgress;
 using static AccSaber.UI.MenuButton.ViewControllers.AccSaberMenuViewController;
-using AccSaber.ScoreTracking;
 
 #if V41
 using OculusStudios.Platform.Core;
@@ -35,8 +35,10 @@ namespace AccSaber.Managers
 #else
         [Inject] private readonly IPlatformUserModel _platformUserModel = null!;
 #endif
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly JsonSerializerSettings _serializerSettings = null!;
         [Inject] private readonly PlayerSocialLife _playerInfo = null!;
         [Inject] private readonly APIHandler _api = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Throttler _throttler = null!;
         [Inject] private readonly AccsaberAPI _accApi = null!;
         [Inject] private readonly SerializationHandler _serialHandler = null!;
         [Inject] private readonly AccSaberLeaderboardViewController _leaderboardVC = null!;
@@ -121,21 +123,16 @@ namespace AccSaber.Managers
             if (_playerInfo.PlayerID is not null)
             {
                 string call = string.Format(completed ? HelpfulPaths.APAPI_MILESTONE_COMPLETE : HelpfulPaths.APAPI_MILESTONE_INCOMPLETE, _playerInfo.PlayerID);
-                string? response = await _api.CallAPI_String(call, AccsaberAPI.Throttler);
+                List<AccSaberMilestone>? response = await _api.CallAPI_Json<List<AccSaberMilestone>>(call, _throttler);
 
                 if (response is not null)
                 {
-                    List<AccSaberMilestone>? outp = JsonConvert.DeserializeObject<List<AccSaberMilestone>>(response);
-
-                    if (outp is null)
-                        return [];
-
                     if (completed)
-                        return outp;
+                        return response;
 
                     List<AccSaberMilestone> newMilestones = [];
 
-                    foreach (AccSaberMilestone milestone in outp)
+                    foreach (AccSaberMilestone milestone in response)
                     {
                         if (milestone.Completed)
                             continue;
@@ -213,7 +210,7 @@ namespace AccSaber.Managers
 
             string call = string.Format(type == NewsType.All ? HelpfulPaths.APAPI_NEWS : HelpfulPaths.APAPI_NEWS_TYPE, typeString);
 
-            AccSaberPagedContent<AccSaberNewsEntry>? content = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberNewsEntry>>(call, AccsaberAPI.Throttler);
+            AccSaberPagedContent<AccSaberNewsEntry>? content = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberNewsEntry>>(call, _throttler);
 
             if (content is null)
                 return [];
@@ -230,14 +227,14 @@ namespace AccSaber.Managers
 
         public async Task<List<AccSaberCampaign>> GetCampaigns()
         {
-            AccSaberPagedContent<AccSaberCampaign>? content = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberCampaign>>(HelpfulPaths.APAPI_CAMPAIGNS_ALL, AccsaberAPI.Throttler);
+            AccSaberPagedContent<AccSaberCampaign>? content = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberCampaign>>(HelpfulPaths.APAPI_CAMPAIGNS_ALL, _throttler);
 
             return HandlePagedCampaign(content);
         }
 
         public async Task<List<AccSaberCampaign>> GetCampaigns(CampaignModel.CampaignStatus status)
         {
-            AccSaberPagedContent<AccSaberCampaign>? content = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberCampaign>>(string.Format(HelpfulPaths.APAPI_CAMPAIGNS, status), AccsaberAPI.Throttler);
+            AccSaberPagedContent<AccSaberCampaign>? content = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberCampaign>>(string.Format(HelpfulPaths.APAPI_CAMPAIGNS, status), _throttler);
 
             return HandlePagedCampaign(content);
         }
@@ -246,7 +243,7 @@ namespace AccSaber.Managers
         {
             string call = string.Format(HelpfulPaths.APAPI_CAMPAIGNS_STATUS, status, page, size);
 
-            AccSaberPagedContent<AccSaberCampaign>? content = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberCampaign>>(call, AccsaberAPI.Throttler);
+            AccSaberPagedContent<AccSaberCampaign>? content = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberCampaign>>(call, _throttler);
 
             return HandlePagedCampaign(content);
         }
@@ -268,20 +265,22 @@ namespace AccSaber.Managers
 
         public async Task<CampaignProgress> GetCampaignProgress(AccSaberCampaign campaign)
         {
-            // Plugin.Log.Info(await _api.CallAPI_String(string.Format(HelpfulPaths.APAPI_CAMPAIGN_PROGRESS, campaign.Id), AccsaberAPI.Throttler) ?? "null");
+            // Plugin.Log.Info(await _api.CallAPI_String(string.Format(HelpfulPaths.APAPI_CAMPAIGN_PROGRESS, campaign.Id), _throttler) ?? "null");
 
             JObject? campaignObj = await _api.CallAPI_Json<JObject>(
-                    string.Format(HelpfulPaths.APAPI_CAMPAIGN_PROGRESS, campaign.Id), AccsaberAPI.Throttler);
+                    string.Format(HelpfulPaths.APAPI_CAMPAIGN_PROGRESS, campaign.Id), _throttler);
 
             if (campaignObj is null)
                 return default;
 
-            List<AccSaberCampaignProgressDifficulty>? diffList = campaignObj["difficulties"]?.ToObject<List<AccSaberCampaignProgressDifficulty>>();
+            JsonSerializer serializer = JsonSerializer.Create(_serializerSettings);
+
+            List<AccSaberCampaignProgressDifficulty>? diffList = campaignObj["difficulties"]?.ToObject<List<AccSaberCampaignProgressDifficulty>>(serializer);
 
             if (diffList is null)
                 return default;
 
-            List<AccSaberCampaignProgressBarrier> barrierList = campaignObj["barriers"]?.ToObject<List<AccSaberCampaignProgressBarrier>>() ?? [];
+            List<AccSaberCampaignProgressBarrier> barrierList = campaignObj["barriers"]?.ToObject<List<AccSaberCampaignProgressBarrier>>(serializer) ?? [];
 
             // Cannot use .Cast, because it does not support explicit operators.
             IEnumerable<KeyValuePair<Guid, CampaignProgressValue>> outp = diffList.Select(d => (KeyValuePair<Guid, CampaignProgressValue>)d);
@@ -293,7 +292,7 @@ namespace AccSaber.Managers
         public async Task<List<AccSaberCampaign>> GetActiveCampaigns(int page = 0, int size = 100)
         {
             string call = string.Format(HelpfulPaths.APAPI_CAMPAIGNS_ACTIVE, page, size);
-            AccSaberPagedContent<AccSaberCampaignPaged>? content = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberCampaignPaged>>(call, AccsaberAPI.Throttler);
+            AccSaberPagedContent<AccSaberCampaignPaged>? content = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberCampaignPaged>>(call, _throttler);
 
             if (content is null)
                 return [];
@@ -315,7 +314,7 @@ namespace AccSaber.Managers
                 return item;
 
             string call = string.Format(HelpfulPaths.APAPI_CAMPAIGN, id);
-            AccSaberCampaign? content = await _api.CallAPI_Json<AccSaberCampaign>(call, AccsaberAPI.Throttler);
+            AccSaberCampaign? content = await _api.CallAPI_Json<AccSaberCampaign>(call, _throttler);
 
             if (content is null)
             {
@@ -334,7 +333,7 @@ namespace AccSaber.Managers
 
             HttpRequestMessage request = new(HttpMethod.Post, call);
 
-            (bool Success, HttpContent? _) = await _api.CallAPI(request, AccsaberAPI.Throttler, maxRetries: 1).ConfigureAwait(false);
+            (bool Success, HttpContent? _) = await _api.CallAPI(request, _throttler, maxRetries: 1).ConfigureAwait(false);
 
             return Success;
         }
@@ -342,7 +341,7 @@ namespace AccSaber.Managers
         public async Task<List<CampaignTag>> GetCampaignTags()
         {
 
-            List<CampaignTag>? content = await _api.CallAPI_Json<List<CampaignTag>>(HelpfulPaths.APAPI_CAMPAIGN_TAGS, AccsaberAPI.Throttler);
+            List<CampaignTag>? content = await _api.CallAPI_Json<List<CampaignTag>>(HelpfulPaths.APAPI_CAMPAIGN_TAGS, _throttler);
 
             if (content is null)
             {
@@ -379,7 +378,7 @@ namespace AccSaber.Managers
         {
             string call = string.Format(HelpfulPaths.APAPI_EVENT_ME, id);
 
-            AccSaberEventBegun? content = await _api.CallAPI_Json<AccSaberEventBegun>(call, AccsaberAPI.Throttler);
+            AccSaberEventBegun? content = await _api.CallAPI_Json<AccSaberEventBegun>(call, _throttler);
 
             if (content is null)
             {
@@ -396,14 +395,14 @@ namespace AccSaber.Managers
 
             HttpRequestMessage request = new(HttpMethod.Post, call);
 
-            (bool Success, _) = await _api.CallAPI(request, AccsaberAPI.Throttler, maxRetries: 1).ConfigureAwait(false);
+            (bool Success, _) = await _api.CallAPI(request, _throttler, maxRetries: 1).ConfigureAwait(false);
 
             return Success;
         }
 
         public async Task<AccSaberPlayer> GetCurrentUserAsync() => await _counterStore.GetCurrentUserAsync();
 
-        public async Task<List<AccSaberLeaderboardPlayer>> GetLeaderboardRanking(string category, int page, RankingsScope scope)
+        public async Task<List<AccSaberLeaderboardPlayer>> GetLeaderboardRanking(Guid category, int page, RankingsScope scope)
         {
             string call = string.Format(HelpfulPaths.APAPI_LEADERBOARD_CATEGORY, category, page);
 
@@ -412,7 +411,7 @@ namespace AccSaber.Managers
             else if (scope == RankingsScope.Followed)
                 call += $"&relation=follower";
 
-            AccSaberPagedContent<AccSaberLeaderboardPlayer>? content = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardPlayer>>(call, AccsaberAPI.Throttler);
+            AccSaberPagedContent<AccSaberLeaderboardPlayer>? content = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardPlayer>>(call, _throttler);
 
             if (content is null)
                 return [];

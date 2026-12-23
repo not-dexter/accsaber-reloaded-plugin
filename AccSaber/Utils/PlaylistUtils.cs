@@ -21,7 +21,7 @@ namespace AccSaber.Utils
         [Inject] private readonly LevelUtils levelUtils = null!;
         [Inject] private readonly SerializationHandler serialHandler = null!;
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
-        [Inject] private readonly PluginConfig pluginConfig = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly PluginConfig pluginConfig = null!;
 
         [BeatSaberMarkupLanguage.Attributes.UIComponent("customSyncButton")] private readonly UnityEngine.UI.Button customSyncButton = null!;
 

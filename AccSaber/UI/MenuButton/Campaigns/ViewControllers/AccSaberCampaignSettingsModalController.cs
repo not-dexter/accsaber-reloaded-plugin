@@ -9,7 +9,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 {
     internal class AccSaberCampaignSettingsModalController : Utils.Misc.BasicModalController
     {
-        [Inject] private readonly PluginConfig config = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly PluginConfig config = null!;
 
         [UIValue(nameof(StickScrolling))]
         private bool StickScrolling

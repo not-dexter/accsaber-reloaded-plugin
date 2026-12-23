@@ -13,32 +13,14 @@ namespace AccSaber.UI.MenuButton.Campaigns
     // Based off: https://github.com/HypersonicSharkz/SmartSongSuggest/blob/master/TaohSongSuggest/UI/TSSFlowCoordinator.cs unused for now
     internal class AccSaberCampaignFlow : FlowCoordinator
     {
-        private AccSaberMainFlowCoordinator _parentFlow = null!;
-        private AccSaberCampaignViewController _campaignController = null!;
-        private GameplaySetupViewController _gameplaySetupViewController = null!;
-        private PlatformLeaderboardViewController _leaderboardController = null!;
-        private AccSaberPanelViewController _panelViewController = null!;
-        private SongPreviewPlayer _songPreviewPlayer = null!;
-        private PluginConfig _pluginConfig = null!;
-
-        [Inject]
-        protected void Construct(
-            AccSaberCampaignViewController campaignController,
-            AccSaberMainFlowCoordinator parentCoordinator,
-            GameplaySetupViewController gameplaySetupViewController,
-            PlatformLeaderboardViewController platformLeaderboardViewController,
-            AccSaberPanelViewController panelViewController,
-            SongPreviewPlayer songPreviewPlayer,
-            PluginConfig pluginConfig)
-        {
-            _campaignController = campaignController;
-            _parentFlow = parentCoordinator;
-            _gameplaySetupViewController = gameplaySetupViewController;
-            _leaderboardController = platformLeaderboardViewController;
-            _panelViewController = panelViewController;
-            _songPreviewPlayer = songPreviewPlayer;
-            _pluginConfig = pluginConfig;
-        }
+        [Inject] private readonly AccSaberMainFlowCoordinator _parentFlow = null!;
+        [Inject] private readonly AccSaberCampaignViewController _campaignController = null!;
+        [Inject] private readonly AccSaberCampaignMapViewController _campaignMapViewController = null!;
+        [Inject] private readonly GameplaySetupViewController _gameplaySetupViewController = null!;
+        [Inject] private readonly PlatformLeaderboardViewController _leaderboardController = null!;
+        [Inject] private readonly AccSaberPanelViewController _panelViewController = null!;
+        [Inject] private readonly SongPreviewPlayer _songPreviewPlayer = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly PluginConfig _pluginConfig = null!;
 
         protected override void DidActivate(bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling)
         {
@@ -128,7 +110,7 @@ namespace AccSaber.UI.MenuButton.Campaigns
                                 {
                                     if (task2.IsCompletedSuccessfully)
                                     {
-                                        _campaignController._campaignMapViewController.ClickNode(mapId.Value);
+                                        _campaignMapViewController.ClickNode(mapId.Value);
                                     }
                                 },
                                 IPA.Utilities.Async.UnityMainThreadTaskScheduler.Default);

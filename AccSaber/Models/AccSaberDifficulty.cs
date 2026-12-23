@@ -37,7 +37,7 @@ namespace AccSaber.Models
         [OnDeserialized]
         private void OnDeserialized(StreamingContext context)
         {
-            Category ??= EnumUtils.ReloadedCategoryIdToCategory(CategoryId);
+            Category ??= CategoryHelper.ReloadedCategoryIdToCategory(CategoryId);
             Status = EnumUtils.RankedStatusToEnum(RankedStatus);
         }
     }

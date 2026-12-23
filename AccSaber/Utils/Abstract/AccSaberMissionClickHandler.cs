@@ -19,12 +19,13 @@ namespace AccSaber.Utils.Abstract
     internal abstract class AccSaberMissionClickHandler<T> : SafeNotifyPropertyChanged, AccSaberNotificationModal.IPopup where T : IMissionCell
     {
         [Inject] protected internal readonly APIHandler _api = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] protected internal readonly Throttler _throttler = null!;
         [Inject] protected internal readonly AccSaberMainFlowCoordinator _parentFlowCoordinator = null!;
         [Inject] protected internal readonly LevelUtils _levelUtils = null!;
         [Inject] protected internal readonly PlaylistUtils _playlistUtils = null!;
         [Inject] protected internal readonly PlayerSocialLife _playerData = null!;
         [Inject] protected internal readonly SerializationHandler _serialHandler = null!;
-        [Inject] protected internal readonly PluginConfig _config = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] protected internal readonly PluginConfig _config = null!;
         [Inject] protected internal readonly AccSaberNotificationModal _asnm = null!;
 
         [UIObject("container")]
@@ -86,16 +87,22 @@ namespace AccSaber.Utils.Abstract
         {
             void CloseMenu() => _parentFlowCoordinator.CloseToMainMenu();
 
+            if (cell.Data.Category is null)
+            {
+                Plugin.Log.Warn("Cannot go to mission as the category is null");
+                return;
+            }
+
             switch (cell.Data.Type)
             {
                 case (>= MissionType.ACC_ON_MAP and <= MissionType.STREAK_ON_MAP) or MissionType.COMEBACK_PB:
                     _ = _levelUtils.GoToSong(cell.Data.TargetMapDifficultyId!.Value, cell.Data.TargetPlayerId, CloseMenu, cell.UpdateStatus);
                     break;
                 case MissionType.PLAY_N_MAPS or MissionType.SCORES_N or MissionType.STREAK_N_IN_CATEGORY:
-                    _ = _levelUtils.LoadPlaylist(cell.Data.Category, CloseMenu, cell.UpdateStatus);
+                    _ = _levelUtils.LoadPlaylist(cell.Data.Category.Value, CloseMenu, cell.UpdateStatus);
                     break;
                 case MissionType.PB_ABOVE_THRESHOLD:
-                    _ = _levelUtils.LoadPlaylistAp(cell.Data.Category, _playerData.PlayerID!, cell.Data.TargetThresholdAp!.Value, ComparisonType.GTE, CloseMenu, cell.UpdateStatus);
+                    _ = _levelUtils.LoadPlaylistAp(cell.Data.Category.Value, _playerData.PlayerID!, cell.Data.TargetThresholdAp!.Value, ComparisonType.GTE, CloseMenu, cell.UpdateStatus);
                     break;
                 case MissionType.XP_IN_WINDOW or MissionType.STREAK_SUM_N or MissionType.AP_GAIN_OVERALL:
                     _ = _levelUtils.LoadPlaylist(APCategory.Overall, CloseMenu, cell.UpdateStatus);
@@ -108,7 +115,7 @@ namespace AccSaber.Utils.Abstract
                     async Task LoadBatch()
                     {
                         AccSaberPagedContent<AccSaberBatch>? batchData = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberBatch>>(
-                            string.Format(HelpfulPaths.APAPI_BATCHES, 0, 1) + "&sort=releasedAt,desc", AccsaberAPI.Throttler);
+                            string.Format(HelpfulPaths.APAPI_BATCHES, 0, 1) + "&sort=releasedAt,desc", _throttler);
 
                         if (batchData is null || batchData.Content is null)
                             return;
