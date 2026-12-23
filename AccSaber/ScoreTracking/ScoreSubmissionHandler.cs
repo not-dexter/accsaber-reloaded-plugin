@@ -471,7 +471,7 @@ namespace AccSaber.ScoreTracking
 
                     request.Content.Headers.ContentType = new("application/octet-stream");
 
-                    (bool success, HttpResponseMessage? response) = await api.CallAPI_Response(request, AccsaberAPI.Throttler, ct: ct).ConfigureAwait(false);
+                    (bool success, HttpResponseMessage? response) = await api.CallAPI_Response(request, throttler, ct: ct).ConfigureAwait(false);
 
                     if (success)
                     {
