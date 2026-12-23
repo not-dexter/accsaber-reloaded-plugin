@@ -29,7 +29,7 @@ namespace AccSaber.ScoreTracking
 
         [Inject] private readonly SerializationHandler serialHandler = null!;
         [Inject] private readonly AccSaberManager manager = null!;
-        [Inject] private readonly Configuration.PluginConfig config = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Configuration.PluginConfig config = null!;
         [Inject] private readonly ICampaignCounterInfo campaignVC = null!;
         [Inject] private readonly LazyInject<ILeaderboardCounterInfo> aslvc = null!;
         [Inject] private readonly IScoreCounterStore store = null!;
