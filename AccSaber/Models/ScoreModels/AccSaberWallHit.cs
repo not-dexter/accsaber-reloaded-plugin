@@ -27,6 +27,9 @@ namespace AccSaber.Models.ScoreModels
                 Beat += (songTime - wall.time) / wall.duration * (wall.endBeat - wall.beat);
 #else
             Beat = wall.time;
+            float endBeat = wall.time + wall.duration;
+            if (wall.duration > 0f)
+                Beat += (songTime - wall.time) / wall.duration * (endBeat - wall.time);
 #endif
             PosX = wall.lineIndex;
             PosY = (int)wall.lineLayer;
