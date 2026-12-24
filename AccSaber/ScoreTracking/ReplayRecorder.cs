@@ -61,7 +61,11 @@ namespace AccSaber.ScoreTracking
         {
             float time = audio.songTime;
 
+#if V41
+            if (!recording || audio.state != IAudioTimeSource.State.Playing || time <= lastTime)
+#else
             if (!recording || audio.state != AudioTimeSyncController.State.Playing || time <= lastTime)
+#endif
                 return;
 
             lock (recordingLock)
