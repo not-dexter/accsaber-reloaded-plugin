@@ -93,24 +93,83 @@ namespace AccSaber.Utils.Abstract
 
             void CloseMenu() => _parentFlowCoordinator.CloseToMainMenu();
 
+            if (cell.Data.Type is null)
+            {
+                Plugin.Log.Warn("cell mission type is null, this should not be possible.");
+                return;
+            }
+
+            GenericMissionType mission = cell.Data.Type.Value.Convert();
+
+            if ((mission & GenericMissionType.GenericMission) > 0)
+            {
+                bool hasTarget = (mission & GenericMissionType.TargetPlayer) > 0;
+                string? targetPlayerId = hasTarget ? cell.Data.TargetPlayerId : null;
+
+                if (hasTarget && targetPlayerId is null)
+                {
+                    Plugin.Log.Warn("The mission is expecting a target when the target player id is null. Please report this mission: " + cell.Data.Type.ToString());
+                    hasTarget = false;
+                }
+
+                if ((mission & GenericMissionType.SongMission) > 0)
+                {
+                    if (cell.Data.TargetMapDifficultyId is null)
+                    {
+                        Plugin.Log.Warn($"Target map difficulty ID is null for mission type: {cell.Data.Type}. This should not be possible!");
+                        return;
+                    }
+
+                    _ = _levelUtils.GoToSong(cell.Data.TargetMapDifficultyId.Value, targetPlayerId, CloseMenu, cell.UpdateStatus);
+                    return;
+                }
+
+                APCategory category = (mission & GenericMissionType.PlaylistCategory) > 0 ? cell.Data.Category.Value : APCategory.Overall;
+
+                bool apPlaylist = (mission & GenericMissionType.PlaylistAp) > 0;
+
+                if (hasTarget || apPlaylist)
+                {
+                    await _playerData.LoadTask;
+
+                    if (_playerData.PlayerID is null)
+                    {
+                        Plugin.Log.Warn("Player Id is null here somehow, something went wrong loading player data. Try restarting your game.");
+                        Plugin.Log.Warn("If the issue persists, please report the bug to the Discord.");
+                        return;
+                    }
+                }
+
+                if (apPlaylist)
+                {
+                    if (cell.Data.TargetThresholdAp is null)
+                    {
+                        Plugin.Log.Warn($"Target threshold AP is null for mission type: {cell.Data.Type}. This should not be possible!");
+                        return;
+                    }
+
+                    // PlayerID is null checked earlier, so the force null cast is fine here.
+                    _ = _levelUtils.LoadPlaylistAp(cell.Data.Category.Value, _playerData.PlayerID!, cell.Data.TargetThresholdAp.Value, ComparisonType.GTE, CloseMenu, cell.UpdateStatus);
+                    return;
+                }
+
+                if ((mission & GenericMissionType.PlaylistLastPlayed) > 0)
+                {
+                    // TODO: Currently no easy way to get a playlist of maps that a player has played after a certain date.
+                    return;
+                }
+
+                if (hasTarget)
+                    // Both PlayerID and targetPlayerId are null checked before this, so force null casting here will not cause an issue.
+                    _ = _levelUtils.LoadPlaylist(_playerData.PlayerID!, targetPlayerId!, category, CloseMenu, cell.UpdateStatus);
+                else
+                    _ = _levelUtils.LoadPlaylist(category, CloseMenu, cell.UpdateStatus);
+
+                return;
+            }
+
             switch (cell.Data.Type)
             {
-                case (>= MissionType.ACC_ON_MAP and <= MissionType.STREAK_ON_MAP) or MissionType.COMEBACK_PB:
-                    _ = _levelUtils.GoToSong(cell.Data.TargetMapDifficultyId!.Value, cell.Data.TargetPlayerId, CloseMenu, cell.UpdateStatus);
-                    break;
-                case MissionType.PLAY_N_MAPS or MissionType.SCORES_N or MissionType.STREAK_N_IN_CATEGORY:
-                    _ = _levelUtils.LoadPlaylist(cell.Data.Category.Value, CloseMenu, cell.UpdateStatus);
-                    break;
-                case MissionType.PB_ABOVE_THRESHOLD:
-                    _ = _levelUtils.LoadPlaylistAp(cell.Data.Category.Value, _playerData.PlayerID!, cell.Data.TargetThresholdAp!.Value, ComparisonType.GTE, CloseMenu, cell.UpdateStatus);
-                    break;
-                case MissionType.XP_IN_WINDOW or MissionType.STREAK_SUM_N or MissionType.AP_GAIN_OVERALL:
-                    _ = _levelUtils.LoadPlaylist(APCategory.Overall, CloseMenu, cell.UpdateStatus);
-                    break;
-                case MissionType.SNIPE_RIVAL_ANY_MAP:
-                    // Cannot be done really at all, would have to load 1000s of scores even if a player has like 2 rivals.
-                    _ = _levelUtils.LoadPlaylist(APCategory.Overall, CloseMenu, cell.UpdateStatus);
-                    break;
                 case MissionType.BATCH_PLAY_N:
                     async Task LoadBatch()
                     {
@@ -131,7 +190,7 @@ namespace AccSaber.Utils.Abstract
                     _ = LoadBatch();
                     break;
                 case MissionType.PB_RANKED_BEFORE_N:
-                    DateTime before = cell.Data.TargetRankedBefore!.Value;
+                    DateTime before = cell.Data.TargetRankedBefore ?? DateTime.UtcNow;
                     string beforeStr = $"{before.Day}-{before.Month}-{before.Year}";
 
                     _ = _levelUtils.LoadPlaylist(
@@ -142,7 +201,8 @@ namespace AccSaber.Utils.Abstract
                         CloseMenu,
                         cell.UpdateStatus);
                     break;
-                    // CAMPAIGN_COMPLETE_N (cannot generate a playlist for a campaign)
+                    // CAMPAIGN_COMPLETE_N (cannot generate a playlist for a campaign currently)
+                    // MISSIONS_COMPLETE_N (cannot generate a playlist for missions currently)
             }
         }
 

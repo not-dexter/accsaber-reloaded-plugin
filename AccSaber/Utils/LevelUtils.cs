@@ -43,13 +43,13 @@ namespace AccSaber.Utils
         [Inject] private readonly PlaylistUtils _playlistUtils = null!;
         [Inject] private readonly CategoryUtils _categoryUtils = null!;
         [Inject] private readonly APIHandler _api = null!;
-        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Throttler _throttler = null!;
+        [Inject(Id = MiscConsts.ModId)] private readonly Throttler _throttler = null!;
         [Inject] private readonly AccsaberAPI _accApi = null!;
         [Inject] private readonly SerializationHandler _serialHandler = null!;
         [Inject] private readonly AccSaberLeaderboardViewController _leaderboardVC = null!;
         [Inject] private readonly MainThreadDispatcher _threadDispatcher = null!;
         [Inject] private readonly PlayerSocialLife _playerInfo = null!;
-        [Inject(Id = Consts.MiscConsts.ModId)] private readonly PluginConfig _config = null!;
+        [Inject(Id = MiscConsts.ModId)] private readonly PluginConfig _config = null!;
 
         public event Action<string?>? StatusTextChanged;
 
@@ -207,6 +207,17 @@ namespace AccSaber.Utils
             return outp;
         }
 
+        /// <summary>
+        /// Loads a playlist and optionally navigates to it.
+        /// </summary>
+        /// <param name="filename">The path or identifier of the playlist.</param>
+        /// <param name="playlistName">The display name of the playlist.</param>
+        /// <param name="maps">The map entries to include in the playlist.</param>
+        /// <param name="customSyncData">Optional custom synchronization data for the playlist.</param>
+        /// <param name="closeMenu">An optional action that closes the current menu before navigation.</param>
+        /// <param name="statEvent">An optional callback for status text updates.</param>
+        /// <param name="endEvent">Whether to raise the end event for custom playlists.</param>
+        /// <returns>A task that represents the asynchronous playlist-loading operation.</returns>
         public async Task LoadPlaylist(string filename, string playlistName, IEnumerable<PlaylistUtils.PlaylistMapInfo> maps, string? customSyncData, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             StatusTextChanged += statEvent;
@@ -316,6 +327,16 @@ namespace AccSaber.Utils
             }
         }
 
+        /// <summary>
+        /// Gets a playlist for <paramref name="playerId"/> of all the maps they are missing in category
+        /// <paramref name="type"/>.
+        /// </summary>
+        /// <param name="type">The category for which to load missing maps.</param>
+        /// <param name="playerId">The ID of the player for whom to load missing maps.</param>
+        /// <param name="closeMenu">The action to call when closing the menu.</param>
+        /// <param name="statEvent">The event to call when updating the status text.</param>
+        /// <param name="endEvent">Whether to invoke the status text event when done.</param>
+        /// <returns>A task that represents the asynchronous playlist loading operation.</returns>
         public async Task LoadPlaylist(APCategory type, string playerId, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             try
@@ -332,6 +353,9 @@ namespace AccSaber.Utils
                     StatusTextChanged?.Invoke("Downloading...");
 
                     (byte[]? data, System.Net.Http.Headers.HttpContentHeaders? headers) = await _api.CallAPI_Bytes(string.Format(HelpfulPaths.APAPI_PLAYLIST_MISSING, playerId, categoryName), _throttler);
+
+                    if (data is null)
+                        throw new InvalidOperationException("Failed to download playlist data.");
 
                     filename = FilenameRegex.Match(headers!.GetValues("Content-Disposition").First()).Value;
 
@@ -361,6 +385,16 @@ namespace AccSaber.Utils
             }
         }
 
+        /// <summary>
+        /// Loads the playlist for the specified category, downloading it if needed.
+        /// </summary>
+        /// <remarks>If a matching custom playlist is unavailable, the playlist is downloaded, saved, and
+        /// refreshed.</remarks>
+        /// <param name="type">The category of playlist to load.</param>
+        /// <param name="closeMenu">The action used when navigating to the loaded playlist; if null, navigation is skipped.</param>
+        /// <param name="statEvent">The callback subscribed to playlist status updates.</param>
+        /// <param name="endEvent">Whether to raise a final status update clearing the status when <paramref name="closeMenu"/> is null.</param>
+        /// <returns>A task that represents the asynchronous playlist loading operation.</returns>
         public async Task LoadPlaylist(APCategory type, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             try
@@ -379,6 +413,9 @@ namespace AccSaber.Utils
                     StatusTextChanged?.Invoke("Downloading...");
 
                     (byte[]? data, System.Net.Http.Headers.HttpContentHeaders? headers) = await _api.CallAPI_Bytes(string.Format(HelpfulPaths.APAPI_PLAYLIST, categoryName), _throttler);
+
+                    if (data is null)
+                        throw new InvalidOperationException("Failed to download playlist data.");
 
                     filename = FilenameRegex.Match(headers!.GetValues("Content-Disposition").First()).Value;
 
@@ -408,6 +445,17 @@ namespace AccSaber.Utils
             }
         }
 
+        /// <summary>
+        /// Loads a sniper playlist for the specified players and category.
+        /// </summary>
+        /// <remarks>Downloads and saves the playlist when it is not already available locally.</remarks>
+        /// <param name="sniperId">The identifier of the sniper.</param>
+        /// <param name="targetId">The identifier of the target.</param>
+        /// <param name="category">The category used to select the playlist.</param>
+        /// <param name="closeMenu">An action that closes the menu after the playlist is loaded.</param>
+        /// <param name="statEvent">An optional status callback.</param>
+        /// <param name="endEvent">Whether to raise a final status event.</param>
+        /// <returns>A task that represents the asynchronous load operation.</returns>
         public async Task LoadPlaylist(string sniperId, string targetId, APCategory category, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             try
@@ -421,6 +469,10 @@ namespace AccSaber.Utils
                     StatusTextChanged?.Invoke("Downloading...");
 
                     (byte[]? data, System.Net.Http.Headers.HttpContentHeaders? headers) = await _api.CallAPI_Bytes(string.Format(HelpfulPaths.APAPI_PLAYLIST_SNIPE, sniperId, targetId, 0, _categoryUtils.CategoryToCategoryId(category).Code), _throttler);
+
+                    if (data is null)
+                        throw new InvalidOperationException("Failed to download playlist data.");
+
                     filename = FilenameRegex.Match(headers!.GetValues("Content-Disposition").First()).Value;
 
                     StatusTextChanged?.Invoke("Saving...");
@@ -449,6 +501,16 @@ namespace AccSaber.Utils
             }
         }
 
+        /// <summary>
+        /// Opens a playlist in the solo level selection flow.
+        /// </summary>
+        /// <remarks>Signals "Loading..." while the playlist is being resolved and removes the status
+        /// callback after the operation completes.</remarks>
+        /// <param name="filename">The filename of the playlist to open.</param>
+        /// <param name="closeMenu">The action that closes the current menu.</param>
+        /// <param name="statEvent">The optional status callback that receives loading and completion updates.</param>
+        /// <param name="endEvent">Whether to clear the status text after the playlist is opened.</param>
+        /// <returns>A task that represents the asynchronous operation.</returns>
         public async Task GoToPlaylist(string filename, Action closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             StatusTextChanged += statEvent;
@@ -501,7 +563,28 @@ namespace AccSaber.Utils
             _mainFlowCoordinator.StartCoroutine(PresentCoroutine());
         }
 
-        // Interpreted from: https://github.com/kinsi55/BeatSaber_BetterSongSearch/blob/master/UI/SelectedSongView.cs#L186
+        /// <summary>
+        /// Loads a cached map and difficulty, then presents the level in the solo level selection flow.
+        /// </summary>
+        /// <remarks>
+        /// For more information, see
+        /// <see href="https://github.com/kinsi55/BeatSaber_BetterSongSearch/blob/master/UI/SelectedSongView.cs#L186"/>
+        /// </remarks>
+        /// <param name="diffId">The identifier of the difficulty to open.</param>
+        /// <param name="targetPlayerId">
+        /// The player identifier whose leaderboard page is shown, or <see langword="null" /> to omit the action.
+        /// </param>
+        /// <param name="closeMenu">
+        /// The action that closes the current menu before presenting the level, or <see langword="null" />.
+        /// </param>
+        /// <param name="statEvent">
+        /// The handler that receives loading status updates, or <see langword="null" />.
+        /// </param>
+        /// <param name="endEvent">
+        /// <see langword="true" /> to clear the loading status when loading finishes; otherwise,
+        /// <see langword="false" />.
+        /// </param>
+        /// <returns>A task that represents the asynchronous operation.</returns>
         public async Task GoToSong(Guid diffId, string? targetPlayerId, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             AsyncLock.Releaser? locker = await OpenMapLock.TryLockAsync();

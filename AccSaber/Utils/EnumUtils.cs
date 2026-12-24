@@ -51,26 +51,237 @@ namespace AccSaber.Utils
 
     // From: https://github.com/accsaber/accsaber-reloaded-backend/blob/main/src/main/java/com/accsaber/backend/model/entity/mission/MissionType.java
     // Moved them around to group up specific types
+    /// <summary>
+    /// The mission types for the missions displayed in the main accsaber menu.
+    /// </summary>
     public enum MissionType
     {
+        /// <summary>
+        /// The clan completes n maps.
+        /// </summary>
         PLAY_N_MAPS,
+
+        /// <summary>
+        /// Legacy mission.
+        /// </summary>
         XP_IN_WINDOW,
+
+        /// <summary>
+        /// Legacy mission.
+        /// </summary>
         ACC_ON_MAP,
+
+        /// <summary>
+        /// Legacy mission.
+        /// </summary>
         AP_ON_MAP,
+
+        /// <summary>
+        /// Set a new PB on (most popular map of the week).
+        /// <br/>Set a new PB on (least popular map of the week).
+        /// </summary>
         PB_SPECIFIC_MAP,
+
+        /// <summary>
+        /// (Player of similar skill) passed you on (map) this week, take it back!
+        /// </summary>
         SNIPE_PLAYER_ON_MAP,
+
+        /// <summary>
+        /// Legacy mission.
+        /// </summary>
         STREAK_ON_MAP,
+
+        /// <summary>
+        /// Legacy mission.
+        /// </summary>
         PB_ABOVE_THRESHOLD,
+
+        /// <summary>
+        /// Legacy mission.
+        /// </summary>
         STREAK_N_IN_CATEGORY,
+
+        /// <summary>
+        /// Legacy mission.
+        /// </summary>
         STREAK_SUM_N,
+
+        /// <summary>
+        /// Legacy mission.
+        /// </summary>
         COMEBACK_PB,
+
+        /// <summary>
+        /// Legacy mission.
+        /// </summary>
         SCORES_N,
+
+        /// <summary>
+        /// Legacy mission.
+        /// </summary>
         SNIPE_RIVAL_ANY_MAP,
+
+        /// <summary>
+        /// Legacy mission.
+        /// </summary>
         AP_GAIN_OVERALL,
+
+        /// <summary>
+        /// Complete n maps in Batch m.
+        /// </summary>
         BATCH_PLAY_N,
+
+        /// <summary>
+        /// Legacy mission.
+        /// </summary>
         PB_RANKED_BEFORE_N,
+
+        /// <summary>
+        /// Legacy mission.
+        /// </summary>
         CAMPAIGN_COMPLETE_N,
-        MISSIONS_COMPLETE_N
+
+        /// <summary>
+        /// Legacy mission.
+        /// </summary>
+        MISSIONS_COMPLETE_N,
+
+        /// <summary>
+        /// Get n scores of (ap)+ AP on (category) maps where your last pb was more than (n time) ago.
+        /// <br/>The clan gets n PBs on maps untouched for (time).
+        /// </summary>
+        STALE_PB_N,
+
+        /// <summary>
+        /// Get a score within (delta)% of your PB on (map).
+        /// </summary>
+        NEAR_PB_ON_MAP,
+
+        /// <summary>
+        /// Hit (n) 115s today/this week.
+        /// </summary>
+        CUTS_115_N,
+
+        /// <summary>
+        /// Complete n maps without pausing. [Rotates with easy-daily missions]
+        /// </summary>
+        NO_PAUSE_N,
+
+        /// <summary>
+        /// Pass (A player with similar skill as you) in n (category) maps.
+        /// <br/>Beat (clanmate of similar skill) on n maps. [Rare]
+        /// </summary>
+        SNIPE_PLAYER_N_MAPS,
+
+        /// <summary>
+        /// Get a new top n play in (category).
+        /// </summary>
+        NEW_TOP_PLAY_N,
+
+        /// <summary>
+        /// Complete (map) with no cut below (number)
+        /// <br/>Hit nothing below (note acc) on the worst section of (map). (which is between (time) and (time) on all
+        /// players' averages).
+        /// </summary>
+        MIN_CUT_ON_MAP,
+
+        /// <summary>
+        /// Do not drop below (percentage) while playing (map) (counting from 8x Combo).
+        /// </summary>
+        ACC_FLOOR_ON_MAP,
+
+        /// <summary>
+        /// Score better on (one of the two halves) of (map).
+        /// </summary>
+        HALF_PB_ON_MAP,
+
+        /// <summary>
+        /// Improve a PB by (n)% accuracy this week.
+        /// </summary>
+        PB_ACC_GAIN,
+
+        /// <summary>
+        /// Be behind your PB at halftime on (map) and still beat it.
+        /// </summary>
+        TRAILING_PB_ON_MAP,
+
+        /// <summary>
+        /// Your (top row / bottom row / outer lanes / palm ups / inverts... etc) averages (note acc) on (map). <br/>
+        /// Average at least (note acc) next completion.
+        /// </summary>
+        NOTE_GROUP_ACC_ON_MAP,
+
+        /// <summary>
+        /// Complete (n) maps in a row without restarting.
+        /// </summary>
+        NO_RESTART_STREAK_N,
+
+        /// <summary>
+        /// Play AccSaber for (n) minutes today/this week.
+        /// <br/>The Clan plays AccSaber for n minutes.
+        /// </summary>
+        PLAYTIME_IN_WINDOW,
+
+        /// <summary>
+        /// Earn extra rewards for playing (map).
+        /// </summary>
+        PLAY_SPECIFIC_MAP,
+
+        /// <summary>
+        /// The clan sets scores on n different maps this week. (unplayed maps by player/clan on a certain time range
+        /// would be required)
+        /// </summary>
+        DISTINCT_MAPS_N,
+
+        /// <summary>
+        /// The clan snipes each other on n occasions on (category) maps.
+        /// </summary>
+        SNIPE_CLANMATE_ANY_MAP,
+
+        /// <summary>
+        /// At least n members of the clan play the map of the day during a single day.
+        /// </summary>
+        MEMBERS_PLAY_MAP_N
+    }
+
+    public enum GenericMissionType
+    {
+        /// <summary>
+        /// Represents a mission that is not generic.
+        /// </summary>
+        NonGenericMission = 0,
+
+        /// <summary>
+        /// Mission can be defined with generic modifiers.
+        /// </summary>
+        GenericMission = 1,
+
+        /// <summary>
+        /// Mission requires player to play a specific song instead of choosing a song from a playlist.
+        /// </summary>
+        SongMission = 2,
+
+        /// <summary>
+        /// Mission requires player to target another player's score.
+        /// </summary>
+        TargetPlayer = 4,
+
+        /// <summary>
+        /// Mission requires player to play a specific category to accuracy (eg true, tech, etc)
+        /// </summary>
+        PlaylistCategory = 8,
+
+        /// <summary>
+        /// Mission requires player to play maps that based off of a condition with their ap.
+        /// </summary>
+        PlaylistAp = 16,
+
+        /// <summary>
+        /// Mission requires player to play maps based off the time at which they last played them.
+        /// </summary>
+        PlaylistLastPlayed = 32,
+
     }
 
     // From: https://github.com/accsaber/accsaber-reloaded-backend/blob/main/src/main/java/com/accsaber/backend/model/entity/mission/MissionStatus.java
@@ -94,6 +305,35 @@ namespace AccSaber.Utils
 
     public static class EnumUtils
     {
+        public static GenericMissionType Convert(this MissionType type) => type switch
+        {
+            MissionType.XP_IN_WINDOW or MissionType.STREAK_SUM_N or MissionType.AP_GAIN_OVERALL or
+            MissionType.SNIPE_RIVAL_ANY_MAP or MissionType.CUTS_115_N or MissionType.NO_PAUSE_N or
+            MissionType.NO_RESTART_STREAK_N or MissionType.PLAYTIME_IN_WINDOW or MissionType.DISTINCT_MAPS_N => GenericMissionType.GenericMission,
+
+            MissionType.PLAY_N_MAPS or MissionType.SCORES_N or MissionType.STREAK_N_IN_CATEGORY or
+            MissionType.NEW_TOP_PLAY_N => GenericMissionType.GenericMission | GenericMissionType.PlaylistCategory,
+
+            (>= MissionType.ACC_ON_MAP and <= MissionType.STREAK_ON_MAP) or MissionType.COMEBACK_PB =>
+            GenericMissionType.GenericMission | GenericMissionType.SongMission | GenericMissionType.TargetPlayer,
+
+            MissionType.PB_ABOVE_THRESHOLD => GenericMissionType.GenericMission | GenericMissionType.PlaylistAp,
+
+            MissionType.STALE_PB_N => GenericMissionType.GenericMission | GenericMissionType.PlaylistCategory | GenericMissionType.PlaylistLastPlayed,
+
+            MissionType.PB_ACC_GAIN => GenericMissionType.GenericMission | GenericMissionType.PlaylistLastPlayed,
+
+            MissionType.NEAR_PB_ON_MAP or MissionType.MIN_CUT_ON_MAP or MissionType.ACC_FLOOR_ON_MAP or
+            MissionType.HALF_PB_ON_MAP or MissionType.TRAILING_PB_ON_MAP or MissionType.NOTE_GROUP_ACC_ON_MAP or
+            MissionType.PLAY_SPECIFIC_MAP or MissionType.MEMBERS_PLAY_MAP_N => GenericMissionType.GenericMission | GenericMissionType.SongMission,
+
+            MissionType.SNIPE_PLAYER_N_MAPS or MissionType.SNIPE_CLANMATE_ANY_MAP =>
+            GenericMissionType.GenericMission | GenericMissionType.TargetPlayer | GenericMissionType.PlaylistCategory,
+
+            // 14 - 17
+            _ => GenericMissionType.NonGenericMission
+        };
+
         public static ReloadedDifficulty DiffToReloadedDiff(BeatmapDifficulty diff) => (ReloadedDifficulty)FromDiff(diff);
 
         public static BeatmapDifficulty ReloadedDiffToDiff(ReloadedDifficulty? diff) => diff is null ? default : ToDiff((int)diff);
