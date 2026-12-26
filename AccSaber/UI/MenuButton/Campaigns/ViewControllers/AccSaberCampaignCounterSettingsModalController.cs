@@ -11,7 +11,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 {
     internal class AccSaberCampaignCounterSettingsModalController : BasicModalController
     {
-        [Inject] private readonly PluginConfig config = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly PluginConfig config = null!;
 
         [UIComponent("colorModal")]
         private readonly ModalView ColorModal = null!;

@@ -13,7 +13,7 @@ namespace AccSaber.Utils
     internal class CalcUtils
     {
         [Inject] private readonly APIHandler api = null!;
-        [Inject] private readonly Throttler throttler = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Throttler throttler = null!;
 
         public bool TryGetWeightConsts(AccSaberCurve curve, [NotNullWhen(true)] out CalculatorWeights? weights)
         {

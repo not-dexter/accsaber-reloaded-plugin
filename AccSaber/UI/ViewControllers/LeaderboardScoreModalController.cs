@@ -68,7 +68,7 @@ namespace AccSaber.UI.ViewControllers
         #region Normal Variables
 
         [Inject] private readonly LeaderboardUserModalController lumc = null!;
-        [Inject] private readonly PluginConfig PC = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly PluginConfig PC = null!;
         [Inject] private readonly AccsaberAPI api = null!;
         [Inject] private readonly MainThreadDispatcher mainThreadDispatcher = null!;
 

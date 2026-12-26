@@ -1,17 +1,10 @@
 using System;
 using System.IO;
-using System.Linq;
-using UnityEngine;
 
 namespace AccSaber.Consts
 {
     internal static class ResourcePaths
     {
-        public static Material BORDER_MATERIAL => Resources.FindObjectsOfTypeAll<Material>().Last(x => x.name == "UINoGlowRoundEdge");
-
-        public const char Star = (char)9733;
-        public const char Heart = (char)9829;
-
         #region Image File paths
 
         public const string RESOURCE_PATH = "AccSaber.Resources";
@@ -103,6 +96,8 @@ namespace AccSaber.Consts
         public const string EVENTS_CACHE_NAME = "EventsCache";
 
         public static readonly string ACC_SABER_DATA_FOLDER = Path.Combine(Environment.CurrentDirectory, "UserData", FOLDER_NAME);
+
+        public static readonly string HIT_SCORE_VISUALIZER_FOLDER = Path.Combine(Environment.CurrentDirectory, "UserData", "HitScoreVisualizer");
 
         public static readonly string CUSTOM_SONGS = Path.Combine(Environment.CurrentDirectory, "Beat Saber_Data", "CustomLevels");
         public static readonly string CUSTOM_PLAYLISTS = Path.Combine(Environment.CurrentDirectory, "Playlists");

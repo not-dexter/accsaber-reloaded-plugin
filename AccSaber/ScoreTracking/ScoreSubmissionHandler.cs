@@ -34,7 +34,7 @@ namespace AccSaber.ScoreTracking
 #endif
 
         [Inject] private readonly APIHandler api = null!;
-        [Inject] private readonly Throttler throttler = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Throttler throttler = null!;
 
         private readonly Queue<AccSaberScore> scoresToSubmit = new();
         private readonly HashSet<Task> activeSubmissionTasks = [];
@@ -378,12 +378,14 @@ namespace AccSaber.ScoreTracking
                 // Always regenerate the nonce, including retry submissions.
                 score.Nonce = MiscUtils.GenerateNonce(64);
 
+                string json = JsonConvert.SerializeObject(score);
+
                 using HttpRequestMessage request = new(
                     HttpMethod.Post,
                     HelpfulPaths.APAPI_SCORE_SUBMIT)
                 {
                     Content = new StringContent(
-                        JsonConvert.SerializeObject(score),
+                        json,
                         System.Text.Encoding.UTF8,
                         "application/json")
                 };
@@ -392,12 +394,15 @@ namespace AccSaber.ScoreTracking
                 await SubmitThrottler.Call(ct).ConfigureAwait(false);
                 bool success = true;
 #else
-                (bool success, HttpContent? _) = await api.CallAPI(
+                (bool success, HttpResponseMessage? response) = await api.CallAPI_Response(
                         request,
                         throttler,
                         maxRetries: 1,
                         ct: ct)
                     .ConfigureAwait(false);
+
+                if (success && response!.Headers.TryGetValues("X-AccSaber-Replay-For", out IEnumerable<string> endedAt))
+                    _ = UploadReplay(score, endedAt.First(), ct);
 #endif
 
                 if (success)
@@ -425,6 +430,8 @@ namespace AccSaber.ScoreTracking
 
                     RequeueScore(score);
                 }
+                else
+                    _ = UploadReplay(score, score.TimeSet.ToString("O"), ct);
 
                 return false;
             }
@@ -443,6 +450,44 @@ namespace AccSaber.ScoreTracking
                 // score is invalid. Preserve it rather than silently losing it.
                 RequeueScore(score);
                 return false;
+            }
+        }
+
+        private async Task UploadReplay(AccSaberScore score, string endedAt, CancellationToken ct)
+        {
+            if (score.Replay is null)
+                return;
+
+            try
+            {
+                byte[] replay = await score.Replay.ConfigureAwait(false);
+
+                while (true)
+                {
+                    using HttpRequestMessage request = new(HttpMethod.Put, string.Format(HelpfulPaths.APAPI_REPLAY, endedAt))
+                    {
+                        Content = new ByteArrayContent(replay)
+                    };
+
+                    request.Content.Headers.ContentType = new("application/octet-stream");
+
+                    (bool success, HttpResponseMessage? response) = await api.CallAPI_Response(request, throttler, ct: ct).ConfigureAwait(false);
+
+                    if (success)
+                    {
+                        Plugin.Log.Info("Replay uploaded!");
+                        return;
+                    }
+
+                    if (response is not null && (int)response.StatusCode is >= 400 and < 500 and not (401 or 429))
+                        return;
+
+                    await Task.Delay(LoopDelayThreshold, ct).ConfigureAwait(false);
+                }
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.Error("There was an error uploading a replay!\n" + e);
             }
         }
 

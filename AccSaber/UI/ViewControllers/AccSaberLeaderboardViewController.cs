@@ -141,9 +141,9 @@ namespace AccSaber.UI.ViewControllers
 
         [Inject] private readonly ILeaderboardCounterInfo counterInfo = null!;
 
-        [Inject] private readonly PluginConfig PC = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly PluginConfig PC = null!;
         [Inject] private readonly APIHandler api = null!;
-        [Inject] private readonly Throttler throttler = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Throttler throttler = null!;
         [Inject] private readonly AccsaberAPI accApi = null!;
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
         [Inject] private readonly AccSaberStore store = null!;

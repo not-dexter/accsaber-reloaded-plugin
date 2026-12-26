@@ -43,13 +43,13 @@ namespace AccSaber.Utils
         [Inject] private readonly PlaylistUtils _playlistUtils = null!;
         [Inject] private readonly CategoryUtils _categoryUtils = null!;
         [Inject] private readonly APIHandler _api = null!;
-        [Inject] private readonly Throttler _throttler = null!;
+        [Inject(Id = MiscConsts.ModId)] private readonly Throttler _throttler = null!;
         [Inject] private readonly AccsaberAPI _accApi = null!;
         [Inject] private readonly SerializationHandler _serialHandler = null!;
         [Inject] private readonly AccSaberLeaderboardViewController _leaderboardVC = null!;
         [Inject] private readonly MainThreadDispatcher _threadDispatcher = null!;
         [Inject] private readonly PlayerSocialLife _playerInfo = null!;
-        [Inject] private readonly PluginConfig _config = null!;
+        [Inject(Id = MiscConsts.ModId)] private readonly PluginConfig _config = null!;
 
         public event Action<string?>? StatusTextChanged;
 
@@ -207,6 +207,74 @@ namespace AccSaber.Utils
             return outp;
         }
 
+        internal async Task<IEnumerable<PlaylistUtils.PlaylistMapInfo>?> GetMapsScoreDate(APCategory type, string playerId, DateTime timeThreshold, ComparisonType comp)
+        {
+            if (comp == ComparisonType.NONE)
+                throw new ArgumentException("Comparison type cannot be none.");
+
+            string sort = (comp & ComparisonType.LT) != 0 ? "&sort=timeSet,desc" : "&sort=timeset,asc";
+
+            string call = type is APCategory.Overall ?
+                string.Format(HelpfulPaths.APAPI_SCORES, playerId, 0, 50) + sort :
+                string.Format(HelpfulPaths.APAPI_CATEGORY_SCORES, playerId, _categoryUtils.CategoryToReloadedCategoryId(type), 0, 50) + sort;
+
+            AccSaberPagedContent<AccSaberLeaderboardEntry>? scores = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(call, _throttler);
+
+            _serialHandler.PlayerScores.Where(score => comp.Compare<DateTime>(score.TimeSet, timeThreshold)).Select(entry => entry.DifficultyId);
+
+            if (scores is null || scores.Content is null)
+                return null;
+
+            int scoreSize = scores.Content.Count;
+
+            StatusTextChanged?.Invoke($"Found {scoreSize} {(scoreSize == 1 ? "map" : "maps")}.");
+
+            SpecifiedComparer<DateTime> comparer = comp.ToComparison<DateTime>();
+
+            IEnumerable<Guid> ids = scores.Content.Where(entry => comparer(entry.TimeSet, timeThreshold)).Select(entry => entry.DifficultyId);
+
+            List<PlaylistUtils.PlaylistMapInfo> outp = _playlistUtils.GetPlaylistData(ids);
+
+            if ((comp & ComparisonType.LT) != 0)
+                outp.AddRange(GetMapsUnplayed(type));
+
+            return outp;
+        }
+
+        internal IEnumerable<PlaylistUtils.PlaylistMapInfo> GetMapsScoreDate(APCategory type, DateTime timeThreshold, ComparisonType comp)
+        {
+            if (comp == ComparisonType.NONE)
+                throw new ArgumentException("Comparison type cannot be none.");
+
+            Func<AccSaberPlayerScore, bool> scorePredicate = type is APCategory.Overall ?
+                score => comp.Compare<DateTime>(score.TimeSet, timeThreshold) :
+                score => score.Category == type && comp.Compare<DateTime>(score.TimeSet, timeThreshold);
+
+            List<AccSaberPlayerScore> scores = [.. _serialHandler.PlayerScores.Where(scorePredicate)];
+            MyDatetimeComparer datetimeComp = new(comp.Invert());
+            scores.Sort((a, b) => datetimeComp.Compare(a.TimeSet, b.TimeSet));
+
+            IEnumerable<Guid> ids = scores.Select(entry => entry.DifficultyId);
+
+            List<PlaylistUtils.PlaylistMapInfo> outp = _playlistUtils.GetPlaylistData(ids);
+
+            if ((comp & ComparisonType.LT) != 0)
+                outp.AddRange(GetMapsUnplayed(type));
+
+            return outp;
+        }
+
+        /// <summary>
+        /// Loads a playlist and optionally navigates to it.
+        /// </summary>
+        /// <param name="filename">The path or identifier of the playlist.</param>
+        /// <param name="playlistName">The display name of the playlist.</param>
+        /// <param name="maps">The map entries to include in the playlist.</param>
+        /// <param name="customSyncData">Optional custom synchronization data for the playlist.</param>
+        /// <param name="closeMenu">An optional action that closes the current menu before navigation.</param>
+        /// <param name="statEvent">An optional callback for status text updates.</param>
+        /// <param name="endEvent">Whether to raise the end event for custom playlists.</param>
+        /// <returns>A task that represents the asynchronous playlist-loading operation.</returns>
         public async Task LoadPlaylist(string filename, string playlistName, IEnumerable<PlaylistUtils.PlaylistMapInfo> maps, string? customSyncData, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             StatusTextChanged += statEvent;
@@ -316,6 +384,16 @@ namespace AccSaber.Utils
             }
         }
 
+        /// <summary>
+        /// Gets a playlist for <paramref name="playerId"/> of all the maps they are missing in category
+        /// <paramref name="type"/>.
+        /// </summary>
+        /// <param name="type">The category for which to load missing maps.</param>
+        /// <param name="playerId">The ID of the player for whom to load missing maps.</param>
+        /// <param name="closeMenu">The action to call when closing the menu.</param>
+        /// <param name="statEvent">The event to call when updating the status text.</param>
+        /// <param name="endEvent">Whether to invoke the status text event when done.</param>
+        /// <returns>A task that represents the asynchronous playlist loading operation.</returns>
         public async Task LoadPlaylist(APCategory type, string playerId, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             try
@@ -332,6 +410,9 @@ namespace AccSaber.Utils
                     StatusTextChanged?.Invoke("Downloading...");
 
                     (byte[]? data, System.Net.Http.Headers.HttpContentHeaders? headers) = await _api.CallAPI_Bytes(string.Format(HelpfulPaths.APAPI_PLAYLIST_MISSING, playerId, categoryName), _throttler);
+
+                    if (data is null)
+                        throw new InvalidOperationException("Failed to download playlist data.");
 
                     filename = FilenameRegex.Match(headers!.GetValues("Content-Disposition").First()).Value;
 
@@ -361,6 +442,16 @@ namespace AccSaber.Utils
             }
         }
 
+        /// <summary>
+        /// Loads the playlist for the specified category, downloading it if needed.
+        /// </summary>
+        /// <remarks>If a matching custom playlist is unavailable, the playlist is downloaded, saved, and
+        /// refreshed.</remarks>
+        /// <param name="type">The category of playlist to load.</param>
+        /// <param name="closeMenu">The action used when navigating to the loaded playlist; if null, navigation is skipped.</param>
+        /// <param name="statEvent">The callback subscribed to playlist status updates.</param>
+        /// <param name="endEvent">Whether to raise a final status update clearing the status when <paramref name="closeMenu"/> is null.</param>
+        /// <returns>A task that represents the asynchronous playlist loading operation.</returns>
         public async Task LoadPlaylist(APCategory type, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             try
@@ -379,6 +470,9 @@ namespace AccSaber.Utils
                     StatusTextChanged?.Invoke("Downloading...");
 
                     (byte[]? data, System.Net.Http.Headers.HttpContentHeaders? headers) = await _api.CallAPI_Bytes(string.Format(HelpfulPaths.APAPI_PLAYLIST, categoryName), _throttler);
+
+                    if (data is null)
+                        throw new InvalidOperationException("Failed to download playlist data.");
 
                     filename = FilenameRegex.Match(headers!.GetValues("Content-Disposition").First()).Value;
 
@@ -408,6 +502,17 @@ namespace AccSaber.Utils
             }
         }
 
+        /// <summary>
+        /// Loads a sniper playlist for the specified players and category.
+        /// </summary>
+        /// <remarks>Downloads and saves the playlist when it is not already available locally.</remarks>
+        /// <param name="sniperId">The identifier of the sniper.</param>
+        /// <param name="targetId">The identifier of the target.</param>
+        /// <param name="category">The category used to select the playlist.</param>
+        /// <param name="closeMenu">An action that closes the menu after the playlist is loaded.</param>
+        /// <param name="statEvent">An optional status callback.</param>
+        /// <param name="endEvent">Whether to raise a final status event.</param>
+        /// <returns>A task that represents the asynchronous load operation.</returns>
         public async Task LoadPlaylist(string sniperId, string targetId, APCategory category, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             try
@@ -421,6 +526,10 @@ namespace AccSaber.Utils
                     StatusTextChanged?.Invoke("Downloading...");
 
                     (byte[]? data, System.Net.Http.Headers.HttpContentHeaders? headers) = await _api.CallAPI_Bytes(string.Format(HelpfulPaths.APAPI_PLAYLIST_SNIPE, sniperId, targetId, 0, _categoryUtils.CategoryToCategoryId(category).Code), _throttler);
+
+                    if (data is null)
+                        throw new InvalidOperationException("Failed to download playlist data.");
+
                     filename = FilenameRegex.Match(headers!.GetValues("Content-Disposition").First()).Value;
 
                     StatusTextChanged?.Invoke("Saving...");
@@ -449,6 +558,76 @@ namespace AccSaber.Utils
             }
         }
 
+        /// <summary>
+        /// Loads a playlist based off of <paramref name="playerId"/>'s scores. Specifically, when those scores were
+        /// set.
+        /// </summary>
+        /// <param name="type">The category of the playlist to load.</param>
+        /// <param name="playerId">The ID of the player whose scores to use.</param>
+        /// <param name="timeThreshold">The timestamp to use as a threshold.</param>
+        /// <param name="comp">The comparison type to use.</param>
+        /// <param name="closeMenu">The menu to close after loading the playlist.</param>
+        /// <param name="statEvent">The event to trigger when the status changes.</param>
+        /// <param name="endEvent">Whether to trigger the status change event when done.</param>
+        /// <returns>The task that represents the asynchronous operation.</returns>
+        public async Task LoadPlaylist(APCategory type, string playerId, DateTime timeThreshold, ComparisonType comp, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
+        {
+            try
+            {
+                if (comp == ComparisonType.NONE)
+                    throw new ArgumentException("Comparison type cannot be none.");
+
+                StatusTextChanged += statEvent;
+
+                StatusTextChanged?.Invoke("Loading...");
+
+                await _playerInfo.LoadTask;
+                bool isMainPlayer = playerId.Equals(_playerInfo.PlayerID);
+
+                string categoryName = _categoryUtils.CategoryToCategoryId(type).Code.Replace('_', '-');
+                string thresholdDirection = (comp & ComparisonType.GT) != 0 ? "after" : "before";
+                string dateStr = timeThreshold.ToString("dd/MM/yyyy").Replace('/', '-');
+
+                string filename = $"accsaber-reloaded-{categoryName}-{thresholdDirection}-{dateStr}";
+                string playlistName = $"{categoryName.Replace('-', ' ').CapitializeWords()} {thresholdDirection.Capitialize()} {timeThreshold:d}";
+
+                if (CheckForCustomPlaylist(filename))
+                {
+                    if (closeMenu is not null)
+                        await GoToPlaylist(filename, closeMenu);
+                    return;
+                }
+
+                IEnumerable<PlaylistUtils.PlaylistMapInfo>? maps = isMainPlayer ? GetMapsScoreDate(type, timeThreshold, comp) : await GetMapsScoreDate(type, playerId, timeThreshold, comp);
+
+                if (maps is null)
+                    return;
+
+                await LoadPlaylist(filename, playlistName, maps, $"{comp.ToComparisonString()},{dateStr},{playerId},{type},scoreDate", closeMenu);
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.Error("There was an exception loading the threshold playlist.\n" + e);
+            }
+            finally
+            {
+                if (endEvent)
+                    StatusTextChanged?.Invoke(null);
+
+                StatusTextChanged -= statEvent;
+            }
+        }
+
+        /// <summary>
+        /// Opens a playlist in the solo level selection flow.
+        /// </summary>
+        /// <remarks>Signals "Loading..." while the playlist is being resolved and removes the status
+        /// callback after the operation completes.</remarks>
+        /// <param name="filename">The filename of the playlist to open.</param>
+        /// <param name="closeMenu">The action that closes the current menu.</param>
+        /// <param name="statEvent">The optional status callback that receives loading and completion updates.</param>
+        /// <param name="endEvent">Whether to clear the status text after the playlist is opened.</param>
+        /// <returns>A task that represents the asynchronous operation.</returns>
         public async Task GoToPlaylist(string filename, Action closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             StatusTextChanged += statEvent;
@@ -501,7 +680,28 @@ namespace AccSaber.Utils
             _mainFlowCoordinator.StartCoroutine(PresentCoroutine());
         }
 
-        // Interpreted from: https://github.com/kinsi55/BeatSaber_BetterSongSearch/blob/master/UI/SelectedSongView.cs#L186
+        /// <summary>
+        /// Loads a cached map and difficulty, then presents the level in the solo level selection flow.
+        /// </summary>
+        /// <remarks>
+        /// For more information, see
+        /// <see href="https://github.com/kinsi55/BeatSaber_BetterSongSearch/blob/master/UI/SelectedSongView.cs#L186"/>
+        /// </remarks>
+        /// <param name="diffId">The identifier of the difficulty to open.</param>
+        /// <param name="targetPlayerId">
+        /// The player identifier whose leaderboard page is shown, or <see langword="null" /> to omit the action.
+        /// </param>
+        /// <param name="closeMenu">
+        /// The action that closes the current menu before presenting the level, or <see langword="null" />.
+        /// </param>
+        /// <param name="statEvent">
+        /// The handler that receives loading status updates, or <see langword="null" />.
+        /// </param>
+        /// <param name="endEvent">
+        /// <see langword="true" /> to clear the loading status when loading finishes; otherwise,
+        /// <see langword="false" />.
+        /// </param>
+        /// <returns>A task that represents the asynchronous operation.</returns>
         public async Task GoToSong(Guid diffId, string? targetPlayerId, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             AsyncLock.Releaser? locker = await OpenMapLock.TryLockAsync();

@@ -34,9 +34,23 @@ namespace AccSaber.Utils.Abstract
             {
                 if (!allowLoad || (loadTask is not null && !loadTask.IsCompleted))
                     return;
-                loadTask = LoadInitTask();
+
+                loadTask = LoadInitTaskInternal();
+
                 lock (loadLockObj)
                     Monitor.PulseAll(loadLockObj);
+            }
+        }
+
+        private async Task LoadInitTaskInternal()
+        {
+            try
+            {
+                await LoadInitTask();
+            }
+            catch (System.Exception e)
+            {
+                Plugin.Log.Error("There was an error!\n" + e);
             }
         }
 

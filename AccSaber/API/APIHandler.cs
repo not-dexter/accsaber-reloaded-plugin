@@ -5,7 +5,6 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
-using AccSaber.Utils.JsonConverters;
 using AccSaber.Utils.Misc;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -17,8 +16,8 @@ namespace AccSaber.API
     internal class APIHandler
     {
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
-        [Inject] private readonly Throttler throttler = null!;
-        [Inject] private readonly DiContainer container = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Throttler throttler = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly JsonSerializerSettings serializerSettings = null!;
 
         private readonly TimeSpan badHealthTimeout = TimeSpan.FromMinutes(10);
         private readonly ConcurrentDictionary<string, (DateTime lastFailedCheck, bool isHealthy)> serverHealthCache = [];
@@ -277,14 +276,19 @@ namespace AccSaber.API
         /// </returns>
         public async Task<(bool Success, HttpContent? Content)> CallAPI(HttpRequestMessage request, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
         {
+            (bool success, HttpResponseMessage? response) = await CallAPI_Response(request, throttler, quiet, maxRetries, ct);
+            return (success, success ? response!.Content : null);
+        }
+
+        public async Task<(bool Success, HttpResponseMessage? Response)> CallAPI_Response(HttpRequestMessage request, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
+        {
             if (!await CheckDomain(request.RequestUri.Host))
             {
                 Plugin.Log?.Warn($"Aborting API call to {request.RequestUri} since the server is currently unhealthy.");
                 return (false, null);
             }
 
-            (bool success, HttpResponseMessage? response) = await CallAPI_Internal(request, throttler, quiet, maxRetries, ct);
-            return (success, success ? response!.Content : null);
+            return await CallAPI_Internal(request, throttler, quiet, maxRetries, ct);
         }
 
         public async Task<(bool Success, HttpContent? Content)> CallAPI(string path, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
@@ -316,7 +320,7 @@ namespace AccSaber.API
 
             try
             {
-                return JsonConvert.DeserializeObject<T>(dataStr!, new CategoryJsonConverter(container));
+                return JsonConvert.DeserializeObject<T>(dataStr!, serializerSettings);
             }
             catch (Exception ex)
             {

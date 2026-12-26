@@ -21,11 +21,11 @@ namespace AccSaber.UI.MenuButton.ViewControllers
     internal class AccSaberPlaylistModalController : Utils.Safety.SafeNotifyPropertyChanged, IInitializable, IDisposable
     {
         [Inject] private readonly APIHandler api = null!;
-        [Inject] private readonly Throttler throttler = null!;
+        [Inject(Id = MiscConsts.ModId)] private readonly Throttler throttler = null!;
         [Inject] private readonly AccSaberMainFlowCoordinator mainFlowCoordinator = null!;
         [Inject] private readonly LevelUtils levelUtils = null!;
         [Inject] private readonly PlaylistUtils playlistUtils = null!;
-        [Inject] private readonly PluginConfig PC = null!;
+        [Inject(Id = MiscConsts.ModId)] private readonly PluginConfig PC = null!;
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
 
         private ButtonType buttonType;
@@ -211,7 +211,13 @@ namespace AccSaber.UI.MenuButton.ViewControllers
                     FinishLoadPlaylist(levelUtils.LoadPlaylist(category, CloseMenu, setter, GoToPlaylist), setter);
                     break;
                 case ButtonType.Missing:
-                    FinishLoadPlaylist(levelUtils.LoadPlaylist(category, playerInfo.PlayerID!, CloseMenu, setter, GoToPlaylist), setter);
+                    async Task Missing_LoadPlaylist()
+                    {
+                        await playerInfo.LoadTask;
+                        await levelUtils.LoadPlaylist(category, playerInfo.PlayerID!, CloseMenu, setter, GoToPlaylist);
+                    }
+
+                    FinishLoadPlaylist(Missing_LoadPlaylist(), setter);
                     break;
             }
         }

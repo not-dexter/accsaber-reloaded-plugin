@@ -694,6 +694,26 @@ namespace AccSaber.Utils
         }
     }
 
+    public class MyDatetimeComparer(ComparisonType compType = ComparisonType.LT) : IComparer<DateTime>
+    {
+        private readonly ComparisonType compType = compType;
+
+        public int Compare(DateTime x, DateTime y)
+        {
+            if (x.Equals(y))
+                return 0;
+
+            bool comp;
+            if ((compType & ComparisonType.GT) != 0)
+                comp = y < x;
+            else if ((compType & ComparisonType.LT) != 0)
+                comp = x < y;
+            else return -1;
+
+            return comp ? -1 : 1;
+        }
+    }
+
     public class SelectComparer<TBase, TComp>(Func<TBase, TComp> converter, IComparer<TComp> comparer, IComparer<TBase>? backupComparer = null) : IComparer<TBase>
     {
         private readonly Func<TBase, TComp> Converter = converter;

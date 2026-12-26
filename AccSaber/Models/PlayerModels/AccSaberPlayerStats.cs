@@ -7,12 +7,16 @@ using AccSaber.Models.Base;
 using AccSaber.Utils;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
+using Zenject;
 
 namespace AccSaber.Models.PlayerModels
 {
     [UsedImplicitly]
-    internal class AccSaberPlayerStats : CategoryModel
+    internal class AccSaberPlayerStats : CallerModel
     {
+        [JsonIgnore, Inject]
+        private readonly CategoryUtils utils = null!;
+
         [JsonProperty("ap")]
         public float AP { get; set; }
 
@@ -26,7 +30,7 @@ namespace AccSaber.Models.PlayerModels
         public Guid CategoryId { get; set; }
 
         [JsonIgnore]
-        public override APCategory? Category { get; set; }
+        public APCategory? Category { get; set; }
 
         [JsonProperty("countryRanking")]
         public int CountryRank { get; set; }
@@ -53,21 +57,21 @@ namespace AccSaber.Models.PlayerModels
         [JsonIgnore]
         public AccSaberPlayerStatsDiff? StatDiffs { get; set; }
 
-        public async Task<bool> LoadStatDiff(APIHandler api, Throttler throttler, CancellationToken ct = default)
+        public async Task<bool> LoadStatDiff(CancellationToken ct = default)
         {
             if (StatDiffs is not null)
                 return false;
 
-            await CategoryHelper.LoadTask;
+            await utils.LoadTask;
 
-            APCategory category = CategoryHelper.ReloadedCategoryIdToCategory(CategoryId);
+            APCategory category = utils.ReloadedCategoryIdToCategory(CategoryId);
 
-            StatDiffs = await api.CallAPI_Json<AccSaberPlayerStatsDiff>(string.Format(HelpfulPaths.APAPI_PLAYER_STATDIFF, PlayerId, CategoryHelper.CategoryToCategoryId(category).Code), throttler, ct: ct);
+            StatDiffs = await api.CallAPI_Json<AccSaberPlayerStatsDiff>(string.Format(HelpfulPaths.APAPI_PLAYER_STATDIFF, PlayerId, utils.CategoryToCategoryId(category).Code), throttler, ct: ct);
 
             return StatDiffs is not null;
         }
 
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context) => Category = CategoryHelper.ReloadedCategoryIdToCategoryNullable(CategoryId);
+        private void OnDeserialized(StreamingContext context) => Category = utils.ReloadedCategoryIdToCategoryNullable(CategoryId);
     }
 }

@@ -13,7 +13,6 @@ using AccSaber.Models.PlayerModels;
 using AccSaber.ScoreTracking;
 using AccSaber.UI.ViewControllers;
 using AccSaber.Utils;
-using AccSaber.Utils.JsonConverters;
 using AccSaber.Utils.Misc;
 using AccSaber.Utils.Misc.Interfaces;
 using Newtonsoft.Json;
@@ -36,10 +35,10 @@ namespace AccSaber.Managers
 #else
         [Inject] private readonly IPlatformUserModel _platformUserModel = null!;
 #endif
-        [Inject] private readonly DiContainer _container = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly JsonSerializerSettings _serializerSettings = null!;
         [Inject] private readonly PlayerSocialLife _playerInfo = null!;
         [Inject] private readonly APIHandler _api = null!;
-        [Inject] private readonly Throttler _throttler = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Throttler _throttler = null!;
         [Inject] private readonly AccsaberAPI _accApi = null!;
         [Inject] private readonly SerializationHandler _serialHandler = null!;
         [Inject] private readonly AccSaberLeaderboardViewController _leaderboardVC = null!;
@@ -274,8 +273,7 @@ namespace AccSaber.Managers
             if (campaignObj is null)
                 return default;
 
-            JsonSerializer serializer = new();
-            serializer.Converters.Add(new CategoryJsonConverter(_container));
+            JsonSerializer serializer = JsonSerializer.Create(_serializerSettings);
 
             List<AccSaberCampaignProgressDifficulty>? diffList = campaignObj["difficulties"]?.ToObject<List<AccSaberCampaignProgressDifficulty>>(serializer);
 

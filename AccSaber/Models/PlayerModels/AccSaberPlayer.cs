@@ -8,12 +8,16 @@ using AccSaber.Models.ItemModels;
 using AccSaber.Utils;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
+using Zenject;
 
 namespace AccSaber.Models.PlayerModels
 {
     [UsedImplicitly]
-    internal sealed class AccSaberPlayer : IModel, IEquatable<AccSaberPlayer>
+    internal sealed class AccSaberPlayer : CallerModel, IEquatable<AccSaberPlayer>
     {
+        [JsonIgnore, Inject]
+        private readonly CategoryUtils utils = null!;
+
         [JsonIgnore]
         private Task? loadStatDiffs = null;
 
@@ -65,18 +69,18 @@ namespace AccSaber.Models.PlayerModels
 
         public AccSaberPlayerStats? GetStat(APCategory category) => Statistics?.FirstOrDefault(stat => stat.Category == category);
 
-        public Task LoadStatDiffs(APIHandler api, Throttler throttler, CategoryUtils utils)
+        public Task LoadStatDiffs()
         {
             if (loadStatDiffs is null)
             {
-                loadStatDiffs = LoadStatDiffsFunc(api, throttler, utils);
+                loadStatDiffs = LoadStatDiffsFunc();
                 return loadStatDiffs;
             }
 
             return loadStatDiffs;
         }
 
-        private async Task LoadStatDiffsFunc(APIHandler api, Throttler throttler, CategoryUtils utils)
+        private async Task LoadStatDiffsFunc()
         {
             if (Statistics is null)
                 return;
@@ -96,18 +100,18 @@ namespace AccSaber.Models.PlayerModels
             }
         }
 
-        public Task LoadItems(APIHandler api, Throttler throttler)
+        public Task LoadItems()
         {
             if (loadItems is null)
             {
-                loadItems = LoadPlayerItems(api, throttler);
+                loadItems = LoadPlayerItems();
                 return loadItems;
             }
 
             return loadItems;
         }
 
-        private async Task LoadPlayerItems(APIHandler api, Throttler throttler) =>
+        private async Task LoadPlayerItems() =>
             Items = await api.CallAPI_Json<AccSaberEquippedItems>(string.Format(HelpfulPaths.APAPI_PLAYERID_ITEMS_EQUIPPED, PlayerId), throttler);
 
         public bool Equals(AccSaberPlayer? other) =>

@@ -31,7 +31,7 @@ namespace AccSaber.Counter.Hosts
         private AccSaberCampaignMap Map = null!;
         private AccSaberBasicDifficulty DiffInfo = null!;
         [Inject] private readonly Utils.Misc.Interfaces.ICampaignCounterInfo campaignVC = null!;
-        [Inject] private readonly PluginConfig PluginSettings = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly PluginConfig PluginSettings = null!;
         [Inject] private readonly CategoryUtils categoryUtils = null!;
         [Inject] private readonly ScoreController sc = null!;
         [Inject] private readonly ComboController cc = null!;

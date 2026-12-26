@@ -32,7 +32,7 @@ namespace AccSaber.UI.MenuButton.ClanWars.ViewControllers
         private readonly AsyncLock buttonLock = new();
 
         [Inject] private readonly APIHandler _api = null!;
-        [Inject] private readonly Throttler _throttler = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Throttler _throttler = null!;
         [Inject] private readonly AccSaberStore _store = null!;
         [Inject] private readonly AccSaberClanWarFightersController _fightersController = null!;
         [Inject] private readonly LevelUtils _levelUtils = null!;

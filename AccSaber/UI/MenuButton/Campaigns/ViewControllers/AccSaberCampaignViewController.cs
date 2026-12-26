@@ -132,11 +132,11 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
 
         [Inject] private readonly ICampaignCounterInfo _campaignCounterInfo = null!;
         [Inject] private readonly APIHandler _apiHandler = null!;
-        [Inject] private readonly Throttler _apiThrottler = null!;
+        [Inject(Id = MiscConsts.ModId)] private readonly Throttler _apiThrottler = null!;
         [Inject] private readonly AccSaberStore _accSaberStore = null!;
         [Inject] private readonly SerializationHandler _serialHandler = null!;
         [Inject] private readonly CategoryUtils _categoryUtils = null!;
-        [Inject] private readonly PluginConfig _config = null!;
+        [Inject(Id = MiscConsts.ModId)] private readonly PluginConfig _config = null!;
         [Inject] private readonly PlayerSocialLife _playerInfo = null!;
         [Inject] private readonly AccSaberCampaignFlow _campaignFlow = null!;
         [Inject] private readonly AccSaberCampaignMapViewController _campaignMapViewController = null!;
@@ -617,7 +617,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                     _textTemplate.gameObject.SetActive(false);
                 }
 
-                _campaignImage.material = ResourcePaths.BORDER_MATERIAL;
+                _campaignImage.material = MiscConsts.BORDER_MATERIAL;
                 _ = GetFilters();
             }
 

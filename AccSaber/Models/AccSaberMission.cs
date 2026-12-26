@@ -8,6 +8,7 @@ using Newtonsoft.Json;
 
 namespace AccSaber.Models
 {
+    // Based on: https://github.com/accsaber/accsaber-reloaded-backend/blob/main/src/main/java/com/accsaber/backend/model/entity/mission/UserMission.java
     [UsedImplicitly]
     internal class AccSaberMission : CategoryModel
     {
@@ -39,7 +40,7 @@ namespace AccSaber.Models
         public MissionStatus? Status { get; set; }
 
         [JsonIgnore]
-        public bool Completed => Status == MissionStatus.completed;
+        public bool Completed => Status is MissionStatus.completed;
 
         [JsonProperty("band")]
         public string BandStr { get; set; } = string.Empty;
@@ -91,6 +92,9 @@ namespace AccSaber.Models
 
         [JsonProperty("targetRankedBefore")]
         public DateTime? TargetRankedBefore { get; set; }
+
+        [JsonProperty("targetPlayedAfter")]
+        public DateTime? TargetPlayedAfter { get; set; }
 
         [JsonProperty("targetCuratedOnly")]
         public bool? TargetCuratedOnly { get; set; }

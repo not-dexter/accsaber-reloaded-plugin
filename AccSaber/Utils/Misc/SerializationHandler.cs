@@ -7,7 +7,6 @@ using AccSaber.API;
 using AccSaber.Consts;
 using AccSaber.Models;
 using AccSaber.Models.CacheModels;
-using AccSaber.Utils.JsonConverters;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Zenject;
@@ -16,9 +15,9 @@ namespace AccSaber.Utils.Misc
 {
     internal sealed class SerializationHandler
     {
-        [Inject] private readonly DiContainer container = null!;
+        [Inject(Id = MiscConsts.ModId)] private readonly JsonSerializerSettings serializerSettings = null!;
         [Inject] private readonly APIHandler api = null!;
-        [Inject] private readonly Throttler throttler = null!;
+        [Inject(Id = MiscConsts.ModId)] private readonly Throttler throttler = null!;
         [Inject] private readonly AccsaberAPI accApi = null!;
         [Inject] private readonly CategoryUtils categoryUtils = null!;
         [Inject] private readonly PlayerSocialLife playerInfo = null!;
@@ -222,9 +221,7 @@ namespace AccSaber.Utils.Misc
                     {
                         if (_eventMissions.ExtraData is not null && _eventMissions.ExtraData.Count > 0 && _eventMissions.ExtraData[0] is JObject obj)
                         {
-                            JsonSerializer serializer = new();
-                            serializer.Converters.Add(new CategoryJsonConverter(container));
-                            CurrentEvent = obj.ToObject<AccSaberEventResponse>(serializer);
+                            CurrentEvent = obj.ToObject<AccSaberEventResponse>(JsonSerializer.Create(serializerSettings));
                         }
 
                         if (CurrentEvent is null)
