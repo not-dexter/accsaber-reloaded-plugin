@@ -11,10 +11,10 @@ namespace AccSaber.API
     /// <param name="callsPerCycle">Maximum allowed calls inside a single cycle.</param>
     /// <param name="cycleLength">Length of a cycle in seconds.</param>
     /// <remarks>
-    /// - This class is thread-safe for concurrent callers of <see cref="Call"/>.
-    /// - It uses an internal lock to serialize access to the cycle bookkeeping.
+    /// - This class is thread-safe for concurrent callers of <see cref="Call"/>.<br/>
+    /// - It uses an internal lock to serialize access to the cycle bookkeeping.<br/>
     /// - When the number of attempts exceeds <see cref="CallsPerCycle"/> inside the current cycle,
-    ///   the implementation computes a remaining time to the end of the cycle and waits.
+    ///   the implementation computes a remaining time to the end of the cycle and waits.<br/>
     /// - Note: This implementation performs a blocking <see cref="Thread.Sleep(int)"/> while holding
     ///   the lock and then performs an asynchronous <see cref="Task.Delay(int)"/> of the same duration
     ///   after the lock is released. This mirrors the upstream source and results in both a synchronous
@@ -85,12 +85,12 @@ namespace AccSaber.API
         /// </returns>
         /// <remarks>
         /// - This method performs a fast, non-blocking pre-check to avoid acquiring the lock when the current cycle
-        ///   already contains exactly <see cref="CallsPerCycle"/> calls.
+        ///   already contains exactly <see cref="CallsPerCycle"/> calls.<br/>
         /// - The method then attempts to obtain the internal <see cref="AsyncLock"/> without awaiting; if the lock is
-        ///   unavailable, the method returns <c>false</c> rather than waiting for it.
+        ///   unavailable, the method returns <c>false</c> rather than waiting for it.<br/>
         /// - When the lock is obtained the call is forwarded to <see cref="CallInternal(AsyncLock.Releaser, CancellationToken)"/>,
         ///   which performs the cycle bookkeeping and any necessary throttling delay. If that call completes successfully,
-        ///   this method returns <c>true</c>.
+        ///   this method returns <c>true</c>.<br/>
         /// - Cancellation is only observed during any asynchronous delay performed by <see cref="CallInternal"/>.
         /// </remarks>
         public async Task<bool> TryCall(CancellationToken ct = default)
@@ -148,7 +148,7 @@ namespace AccSaber.API
 
                 if (CallsThisCycle > CallsPerCycle)
                 {
-                    int restTime = (int)(CycleLength * 1000 - diff.TotalMilliseconds);
+                    int restTime = (int)((CycleLength * 1000) - diff.TotalMilliseconds);
 
                     CallsThisCycle = 1;
                     CycleStartTime = now.AddMilliseconds(restTime);

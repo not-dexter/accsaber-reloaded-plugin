@@ -127,8 +127,9 @@ namespace AccSaber.Utils.Abstract
                 APCategory category = (mission & GenericMissionType.PlaylistCategory) > 0 ? cell.Data.Category.Value : APCategory.Overall;
 
                 bool apPlaylist = (mission & GenericMissionType.PlaylistAp) > 0;
+                bool playedAfterPlaylist = (mission & GenericMissionType.PlaylistLastPlayed) > 0;
 
-                if (hasTarget || apPlaylist)
+                if (hasTarget || apPlaylist || playedAfterPlaylist)
                 {
                     await _playerData.LoadTask;
 
@@ -153,9 +154,16 @@ namespace AccSaber.Utils.Abstract
                     return;
                 }
 
-                if ((mission & GenericMissionType.PlaylistLastPlayed) > 0)
+                if (playedAfterPlaylist)
                 {
-                    // TODO: Currently no easy way to get a playlist of maps that a player has played after a certain date.
+                    if (cell.Data.TargetPlayedAfter is null)
+                    {
+                        Plugin.Log.Warn($"Target played after date is null for mission type: {cell.Data.Type}. This should not be possible!");
+                        return;
+                    }
+
+                    // PlayerID is null checked earlier, so the force null cast is fine here.
+                    _ = _levelUtils.LoadPlaylist(category, _playerData.PlayerID!, cell.Data.TargetPlayedAfter.Value, ComparisonType.GTE, CloseMenu, cell.UpdateStatus);
                     return;
                 }
 

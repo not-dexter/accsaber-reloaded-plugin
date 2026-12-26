@@ -103,9 +103,7 @@ namespace AccSaber.Utils.JsonConverters
             }
         }
 
-        public override bool CanConvert(Type objectType) =>
-            // return typeof(T).IsAssignableFrom(objectType) || typeof(string).IsAssignableFrom(objectType);
-            true;
+        public override bool CanConvert(Type objectType) => typeof(T?).IsAssignableFrom(objectType);
     }
 #endif
 }

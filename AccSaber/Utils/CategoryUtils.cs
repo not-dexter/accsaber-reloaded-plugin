@@ -46,7 +46,7 @@ namespace AccSaber.Utils
                 if (knownCategoryNames.Contains(convertedCode))
                 {
                     // Enum.Parse is ok here as the code above is confirming that the convertedCode is a name for this enum and will not throw an error.
-                    APCategory apCategory = Enum.Parse<APCategory>(convertedCode);
+                    APCategory apCategory = (APCategory)Enum.Parse(typeof(APCategory), convertedCode);
                     _knownCategoryToCode[apCategory] = category.Code;
                     _unknownCodeToCategory[category.Code] = apCategory;
                     knownCategoryNames.Remove(convertedCode);

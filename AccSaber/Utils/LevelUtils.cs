@@ -207,6 +207,63 @@ namespace AccSaber.Utils
             return outp;
         }
 
+        internal async Task<IEnumerable<PlaylistUtils.PlaylistMapInfo>?> GetMapsScoreDate(APCategory type, string playerId, DateTime timeThreshold, ComparisonType comp)
+        {
+            if (comp == ComparisonType.NONE)
+                throw new ArgumentException("Comparison type cannot be none.");
+
+            string sort = (comp & ComparisonType.LT) != 0 ? "&sort=timeSet,desc" : "&sort=timeset,asc";
+
+            string call = type is APCategory.Overall ?
+                string.Format(HelpfulPaths.APAPI_SCORES, playerId, 0, 50) + sort :
+                string.Format(HelpfulPaths.APAPI_CATEGORY_SCORES, playerId, _categoryUtils.CategoryToReloadedCategoryId(type), 0, 50) + sort;
+
+            AccSaberPagedContent<AccSaberLeaderboardEntry>? scores = await _api.CallAPI_Json<AccSaberPagedContent<AccSaberLeaderboardEntry>>(call, _throttler);
+
+            _serialHandler.PlayerScores.Where(score => comp.Compare<DateTime>(score.TimeSet, timeThreshold)).Select(entry => entry.DifficultyId);
+
+            if (scores is null || scores.Content is null)
+                return null;
+
+            int scoreSize = scores.Content.Count;
+
+            StatusTextChanged?.Invoke($"Found {scoreSize} {(scoreSize == 1 ? "map" : "maps")}.");
+
+            SpecifiedComparer<DateTime> comparer = comp.ToComparison<DateTime>();
+
+            IEnumerable<Guid> ids = scores.Content.Where(entry => comparer(entry.TimeSet, timeThreshold)).Select(entry => entry.DifficultyId);
+
+            List<PlaylistUtils.PlaylistMapInfo> outp = _playlistUtils.GetPlaylistData(ids);
+
+            if ((comp & ComparisonType.LT) != 0)
+                outp.AddRange(GetMapsUnplayed(type));
+
+            return outp;
+        }
+
+        internal IEnumerable<PlaylistUtils.PlaylistMapInfo> GetMapsScoreDate(APCategory type, DateTime timeThreshold, ComparisonType comp)
+        {
+            if (comp == ComparisonType.NONE)
+                throw new ArgumentException("Comparison type cannot be none.");
+
+            Func<AccSaberPlayerScore, bool> scorePredicate = type is APCategory.Overall ?
+                score => comp.Compare<DateTime>(score.TimeSet, timeThreshold) :
+                score => score.Category == type && comp.Compare<DateTime>(score.TimeSet, timeThreshold);
+
+            List<AccSaberPlayerScore> scores = [.. _serialHandler.PlayerScores.Where(scorePredicate)];
+            MyDatetimeComparer datetimeComp = new(comp.Invert());
+            scores.Sort((a, b) => datetimeComp.Compare(a.TimeSet, b.TimeSet));
+
+            IEnumerable<Guid> ids = scores.Select(entry => entry.DifficultyId);
+
+            List<PlaylistUtils.PlaylistMapInfo> outp = _playlistUtils.GetPlaylistData(ids);
+
+            if ((comp & ComparisonType.LT) != 0)
+                outp.AddRange(GetMapsUnplayed(type));
+
+            return outp;
+        }
+
         /// <summary>
         /// Loads a playlist and optionally navigates to it.
         /// </summary>
@@ -498,6 +555,66 @@ namespace AccSaber.Utils
 
                     StatusTextChanged -= statEvent;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Loads a playlist based off of <paramref name="playerId"/>'s scores. Specifically, when those scores were
+        /// set.
+        /// </summary>
+        /// <param name="type">The category of the playlist to load.</param>
+        /// <param name="playerId">The ID of the player whose scores to use.</param>
+        /// <param name="timeThreshold">The timestamp to use as a threshold.</param>
+        /// <param name="comp">The comparison type to use.</param>
+        /// <param name="closeMenu">The menu to close after loading the playlist.</param>
+        /// <param name="statEvent">The event to trigger when the status changes.</param>
+        /// <param name="endEvent">Whether to trigger the status change event when done.</param>
+        /// <returns>The task that represents the asynchronous operation.</returns>
+        public async Task LoadPlaylist(APCategory type, string playerId, DateTime timeThreshold, ComparisonType comp, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
+        {
+            try
+            {
+                if (comp == ComparisonType.NONE)
+                    throw new ArgumentException("Comparison type cannot be none.");
+
+                StatusTextChanged += statEvent;
+
+                StatusTextChanged?.Invoke("Loading...");
+
+                await _playerInfo.LoadTask;
+                bool isMainPlayer = playerId.Equals(_playerInfo.PlayerID);
+
+                string categoryName = _categoryUtils.CategoryToCategoryId(type).Code.Replace('_', '-');
+                string thresholdDirection = (comp & ComparisonType.GT) != 0 ? "after" : "before";
+                string dateStr = timeThreshold.ToString("dd/MM/yyyy").Replace('/', '-');
+
+                string filename = $"accsaber-reloaded-{categoryName}-{thresholdDirection}-{dateStr}";
+                string playlistName = $"{categoryName.Replace('-', ' ').CapitializeWords()} {thresholdDirection.Capitialize()} {timeThreshold:d}";
+
+                if (CheckForCustomPlaylist(filename))
+                {
+                    if (closeMenu is not null)
+                        await GoToPlaylist(filename, closeMenu);
+                    return;
+                }
+
+                IEnumerable<PlaylistUtils.PlaylistMapInfo>? maps = isMainPlayer ? GetMapsScoreDate(type, timeThreshold, comp) : await GetMapsScoreDate(type, playerId, timeThreshold, comp);
+
+                if (maps is null)
+                    return;
+
+                await LoadPlaylist(filename, playlistName, maps, $"{comp.ToComparisonString()},{dateStr},{playerId},{type},scoreDate", closeMenu);
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.Error("There was an exception loading the threshold playlist.\n" + e);
+            }
+            finally
+            {
+                if (endEvent)
+                    StatusTextChanged?.Invoke(null);
+
+                StatusTextChanged -= statEvent;
             }
         }
 

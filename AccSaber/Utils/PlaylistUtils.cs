@@ -154,15 +154,22 @@ namespace AccSaber.Utils
             {
                 string[] args = currentCustomData.Split(',');
                 string comp = args[0];
-                float threshold = float.Parse(args[1]);
+                IComparable threshold;
+
+                if (float.TryParse(args[1], out float floatThreshold))
+                    threshold = floatThreshold;
+                else if (args[1].Count(c => c == '-') == 2 && args[1].Length == 10)
+                {
+                    int day = int.Parse(args[1][0..2]);
+                    int month = int.Parse(args[1][3..5]);
+                    int year = int.Parse(args[1][6..]);
+
+                    threshold = new DateTime(year, month, day);
+                }
+                else throw new Exception("Cannot parse threshold");
 
                 // Just in case localization using commas as decimals
                 int offset = 0;
-                if (args.Length > 5)
-                {
-                    threshold = float.Parse(args[1] + ',' + args[2]);
-                    offset = 1;
-                }
 
                 string playerId = args[2 + offset];
                 APCategory category = (APCategory?)MiscUtils.ParseEnumGeneric<APCategory>(args[3 + offset]) ??
@@ -188,10 +195,13 @@ namespace AccSaber.Utils
                 switch (type)
                 {
                     case "ap":
-                        maps = isMainPlayer ? levelUtils.GetMapsAp(category, threshold, compType) : await levelUtils.GetMapsAp(category, playerId, threshold, compType);
+                        maps = isMainPlayer ? levelUtils.GetMapsAp(category, (float)threshold, compType) : await levelUtils.GetMapsAp(category, playerId, (float)threshold, compType);
                         break;
                     case "accuracy":
-                        maps = isMainPlayer ? levelUtils.GetMapsAcc(category, threshold, compType) : await levelUtils.GetMapsAcc(category, playerId, threshold, compType);
+                        maps = isMainPlayer ? levelUtils.GetMapsAcc(category, (float)threshold, compType) : await levelUtils.GetMapsAcc(category, playerId, (float)threshold, compType);
+                        break;
+                    case "scoreDate":
+                        maps = isMainPlayer ? levelUtils.GetMapsScoreDate(category, (DateTime)threshold, compType) : await levelUtils.GetMapsScoreDate(category, playerId, (DateTime)threshold, compType);
                         break;
                 }
 

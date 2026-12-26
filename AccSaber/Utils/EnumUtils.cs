@@ -312,7 +312,7 @@ namespace AccSaber.Utils
             MissionType.NO_RESTART_STREAK_N or MissionType.PLAYTIME_IN_WINDOW or MissionType.DISTINCT_MAPS_N => GenericMissionType.GenericMission,
 
             MissionType.PLAY_N_MAPS or MissionType.SCORES_N or MissionType.STREAK_N_IN_CATEGORY or
-            MissionType.NEW_TOP_PLAY_N => GenericMissionType.GenericMission | GenericMissionType.PlaylistCategory,
+           MissionType.NEW_TOP_PLAY_N => GenericMissionType.GenericMission | GenericMissionType.PlaylistCategory,
 
             (>= MissionType.ACC_ON_MAP and <= MissionType.STREAK_ON_MAP) or MissionType.COMEBACK_PB =>
             GenericMissionType.GenericMission | GenericMissionType.SongMission | GenericMissionType.TargetPlayer,
