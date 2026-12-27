@@ -290,6 +290,17 @@ namespace AccSaber.Utils
             StatusTextChanged -= statEvent;
         }
 
+        /// <summary>
+        /// Loads a playlist containing maps that meet the specified accuracy points threshold and comparison criteria.
+        /// </summary>
+        /// <param name="type">The accuracy points category used to filter the maps.</param>
+        /// <param name="playerId">The identifier of the player whose map scores are used.</param>
+        /// <param name="apThreshold">The accuracy points threshold used to filter the maps.</param>
+        /// <param name="comp">The comparison operation applied to the accuracy points threshold.</param>
+        /// <param name="closeMenu">An optional action that closes the menu after the playlist is loaded.</param>
+        /// <param name="statEvent">An optional handler for status updates.</param>
+        /// <param name="endEvent">Whether to clear the status text after the playlist load completes.</param>
+        /// <returns>A task that represents the asynchronous playlist loading operation.</returns>
         public async Task LoadPlaylistAp(APCategory type, string playerId, float apThreshold, ComparisonType comp, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             try
@@ -337,6 +348,17 @@ namespace AccSaber.Utils
             }
         }
 
+        /// <summary>
+        /// Loads a playlist containing maps that meet the specified accuracy threshold and comparison criteria.
+        /// </summary>
+        /// <param name="type">The accuracy category used to filter the maps.</param>
+        /// <param name="playerId">The identifier of the player whose map scores are used.</param>
+        /// <param name="accThreshold">The accuracy threshold used to filter the maps.</param>
+        /// <param name="comp">The comparison operation applied to the accuracy threshold.</param>
+        /// <param name="closeMenu">An optional action that closes the menu after the playlist is loaded.</param>
+        /// <param name="statEvent">An optional handler for status updates.</param>
+        /// <param name="endEvent">Whether to clear the status text after the playlist load completes.</param>
+        /// <returns>A task that represents the asynchronous playlist loading operation.</returns>
         public async Task LoadPlaylistAcc(APCategory type, string playerId, float accThreshold, ComparisonType comp, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
         {
             try
@@ -382,6 +404,110 @@ namespace AccSaber.Utils
 
                 StatusTextChanged -= statEvent;
             }
+        }
+
+        /// <summary>
+        /// Loads a playlist based off of <paramref name="playerId"/>'s scores. Specifically, when those scores were
+        /// set.
+        /// </summary>
+        /// <param name="type">The category of the playlist to load.</param>
+        /// <param name="playerId">The ID of the player whose scores to use.</param>
+        /// <param name="timeThreshold">The timestamp to use as a threshold.</param>
+        /// <param name="comp">The comparison type to use.</param>
+        /// <param name="closeMenu">The menu to close after loading the playlist.</param>
+        /// <param name="statEvent">The event to trigger when the status changes.</param>
+        /// <param name="endEvent">Whether to trigger the status change event when done.</param>
+        /// <returns>The task that represents the asynchronous operation.</returns>
+        public async Task LoadPlaylist(APCategory type, string playerId, DateTime timeThreshold, ComparisonType comp, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
+        {
+            try
+            {
+                if (comp == ComparisonType.NONE)
+                    throw new ArgumentException("Comparison type cannot be none.");
+
+                StatusTextChanged += statEvent;
+
+                StatusTextChanged?.Invoke("Loading...");
+
+                await _playerInfo.LoadTask;
+                bool isMainPlayer = playerId.Equals(_playerInfo.PlayerID);
+
+                string categoryName = _categoryUtils.CategoryToCategoryId(type).Code.Replace('_', '-');
+                string thresholdDirection = (comp & ComparisonType.GT) != 0 ? "after" : "before";
+                string dateStr = timeThreshold.ToString("dd/MM/yyyy").Replace('/', '-');
+
+                string filename = $"accsaber-reloaded-{categoryName}-{thresholdDirection}-{dateStr}";
+                string playlistName = $"{categoryName.Replace('-', ' ').CapitializeWords()} {thresholdDirection.Capitialize()} {timeThreshold:d}";
+
+                if (CheckForCustomPlaylist(filename))
+                {
+                    if (closeMenu is not null)
+                        await GoToPlaylist(filename, closeMenu);
+                    return;
+                }
+
+                IEnumerable<PlaylistUtils.PlaylistMapInfo>? maps = isMainPlayer ? GetMapsScoreDate(type, timeThreshold, comp) : await GetMapsScoreDate(type, playerId, timeThreshold, comp);
+
+                if (maps is null)
+                    return;
+
+                await LoadPlaylist(filename, playlistName, maps, $"{comp.ToComparisonString()},{dateStr},{playerId},{type},scoreDate", closeMenu);
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.Error("There was an exception loading the threshold playlist.\n" + e);
+            }
+            finally
+            {
+                if (endEvent)
+                    StatusTextChanged?.Invoke(null);
+
+                StatusTextChanged -= statEvent;
+            }
+        }
+
+        public async Task LoadPlaylist(APCategory type, ThresholdList<DateTime> thresholds, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
+        {
+            if (thresholds.Thresholds.Count == 0)
+                return;
+
+            Threshold<DateTime> highest = thresholds.Aggregate(
+                new Threshold<DateTime>(DateTime.MinValue, ComparisonType.GT),
+                (max, threshold) => threshold.Value > max.Value ? threshold : max);
+
+            bool multiple = thresholds.Thresholds.Count > 1;
+            string transition, valString, nameString;
+
+            if (multiple)
+            {
+                transition = "between";
+                DateTime min = thresholds.Thresholds.Min(t => t.Value);
+                valString = $"{min:dd-MM-yyyy}-and-{highest.Value:dd-MM-yyyy}";
+                nameString = $"{min:d} and {highest.Value:d}";
+            }
+            else
+            {
+                transition = highest.CompType is ComparisonType.EQ ? "at" : (highest.CompType & ComparisonType.GT) > 0 ? "after" : "before";
+                valString = $"{highest.Value:dd-MM-yyyy}";
+                nameString = $"{highest.Value:d}";
+            }
+
+            string categoryName = _categoryUtils.CategoryToCategoryId(type).Code.Replace('_', '-');
+            string filename = $"accsaber-reloaded-{categoryName}-{transition}-{valString}";
+            string playlistName = $"{categoryName.Replace('-', ' ').CapitializeWords()} {transition.Capitialize()} {nameString:d}";
+
+            if (CheckForCustomPlaylist(filename))
+            {
+                if (closeMenu is not null)
+                    await GoToPlaylist(filename, closeMenu);
+                return;
+            }
+
+            IEnumerable<Guid> mapIds = _serialHandler.CachedDifficulties.Where(d => thresholds.Filter(d.RankedAt)).Select(diff => diff.DifficultyId);
+
+            string thresholdStr = string.Join("$", thresholds.Select(t => $"{t.CompType.ToComparisonString()}#{t.Value:ddMMyyyy}"));
+
+            await LoadPlaylist(filename, playlistName, _playlistUtils.GetPlaylistData(mapIds), $"[d{thresholdStr}],,,{type},rankDate", closeMenu, statEvent);
         }
 
         /// <summary>
@@ -555,66 +681,6 @@ namespace AccSaber.Utils
 
                     StatusTextChanged -= statEvent;
                 }
-            }
-        }
-
-        /// <summary>
-        /// Loads a playlist based off of <paramref name="playerId"/>'s scores. Specifically, when those scores were
-        /// set.
-        /// </summary>
-        /// <param name="type">The category of the playlist to load.</param>
-        /// <param name="playerId">The ID of the player whose scores to use.</param>
-        /// <param name="timeThreshold">The timestamp to use as a threshold.</param>
-        /// <param name="comp">The comparison type to use.</param>
-        /// <param name="closeMenu">The menu to close after loading the playlist.</param>
-        /// <param name="statEvent">The event to trigger when the status changes.</param>
-        /// <param name="endEvent">Whether to trigger the status change event when done.</param>
-        /// <returns>The task that represents the asynchronous operation.</returns>
-        public async Task LoadPlaylist(APCategory type, string playerId, DateTime timeThreshold, ComparisonType comp, Action? closeMenu, Action<string?>? statEvent = null, bool endEvent = true)
-        {
-            try
-            {
-                if (comp == ComparisonType.NONE)
-                    throw new ArgumentException("Comparison type cannot be none.");
-
-                StatusTextChanged += statEvent;
-
-                StatusTextChanged?.Invoke("Loading...");
-
-                await _playerInfo.LoadTask;
-                bool isMainPlayer = playerId.Equals(_playerInfo.PlayerID);
-
-                string categoryName = _categoryUtils.CategoryToCategoryId(type).Code.Replace('_', '-');
-                string thresholdDirection = (comp & ComparisonType.GT) != 0 ? "after" : "before";
-                string dateStr = timeThreshold.ToString("dd/MM/yyyy").Replace('/', '-');
-
-                string filename = $"accsaber-reloaded-{categoryName}-{thresholdDirection}-{dateStr}";
-                string playlistName = $"{categoryName.Replace('-', ' ').CapitializeWords()} {thresholdDirection.Capitialize()} {timeThreshold:d}";
-
-                if (CheckForCustomPlaylist(filename))
-                {
-                    if (closeMenu is not null)
-                        await GoToPlaylist(filename, closeMenu);
-                    return;
-                }
-
-                IEnumerable<PlaylistUtils.PlaylistMapInfo>? maps = isMainPlayer ? GetMapsScoreDate(type, timeThreshold, comp) : await GetMapsScoreDate(type, playerId, timeThreshold, comp);
-
-                if (maps is null)
-                    return;
-
-                await LoadPlaylist(filename, playlistName, maps, $"{comp.ToComparisonString()},{dateStr},{playerId},{type},scoreDate", closeMenu);
-            }
-            catch (Exception e)
-            {
-                Plugin.Log.Error("There was an exception loading the threshold playlist.\n" + e);
-            }
-            finally
-            {
-                if (endEvent)
-                    StatusTextChanged?.Invoke(null);
-
-                StatusTextChanged -= statEvent;
             }
         }
 

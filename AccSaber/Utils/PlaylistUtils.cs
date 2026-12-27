@@ -154,38 +154,105 @@ namespace AccSaber.Utils
             {
                 string[] args = currentCustomData.Split(',');
                 string comp = args[0];
-                IComparable threshold;
+                IComparable? threshold;
+                ThresholdList<IComparable>? thresholds = null;
 
-                if (float.TryParse(args[1], out float floatThreshold))
-                    threshold = floatThreshold;
-                else if (args[1].Count(c => c == '-') == 2 && args[1].Length == 10)
+                if (!string.IsNullOrEmpty(args[1]))
                 {
-                    int day = int.Parse(args[1][0..2]);
-                    int month = int.Parse(args[1][3..5]);
-                    int year = int.Parse(args[1][6..]);
-
-                    threshold = new DateTime(year, month, day);
-                }
-                else throw new Exception("Cannot parse threshold");
-
-                // Just in case localization using commas as decimals
-                int offset = 0;
-
-                string playerId = args[2 + offset];
-                APCategory category = (APCategory?)MiscUtils.ParseEnumGeneric<APCategory>(args[3 + offset]) ??
-                    throw new ArgumentException($"The category \"{args[3 + offset]}\" cannot be parsed!");
-                string type = args[4 + offset];
-
-                ComparisonType compType = comp.FromComparisonString();
-                if (compType == ComparisonType.NONE)
-                {
-                    if (!Enum.TryParse(comp, out compType))
+                    if (float.TryParse(args[1], out float floatThreshold))
+                        threshold = floatThreshold;
+                    else if (args[1].Count(c => c == '-') == 2 && args[1].Length == 10)
                     {
-                        if (int.TryParse(comp, out int compNum) && compNum > 0)
-                            compType = (ComparisonType)compNum;
-                        else
-                            throw new Exception($"The comparison type \"{comp}\" cannot be parsed!");
+                        int day = int.Parse(args[1][0..2]);
+                        int month = int.Parse(args[1][3..5]);
+                        int year = int.Parse(args[1][6..]);
+
+                        threshold = new DateTime(year, month, day);
                     }
+                    else throw new Exception("Cannot parse threshold");
+                }
+                else
+                {
+                    threshold = null;
+                }
+
+                string playerId = args[2];
+                APCategory category = (APCategory?)MiscUtils.ParseEnumGeneric<APCategory>(args[3]) ??
+                    throw new ArgumentException($"The category \"{args[3]}\" cannot be parsed!");
+                string type = args[4];
+
+                ComparisonType? compType = null;
+
+                if (comp[0] != '[')
+                {
+                    compType = comp.FromComparisonString();
+                    if (compType == ComparisonType.NONE)
+                    {
+                        if (!Enum.TryParse(comp, out ComparisonType compTypeOut))
+                        {
+                            if (int.TryParse(comp, out int compNum) && compNum > 0)
+                                compType = (ComparisonType)compNum;
+                            else
+                                throw new Exception($"The comparison type \"{comp}\" cannot be parsed!");
+                        }
+                        else
+                            compType = compTypeOut;
+                    }
+                }
+                else
+                {
+                    string[] compTypes = comp[2..^1].Split('$');
+                    char typeIndicator = comp[1];
+
+                    thresholds = [];
+
+                    foreach (string s in compTypes)
+                    {
+                        string[] vals = s.Split('#');
+                        IComparable paramVal;
+
+                        switch (typeIndicator)
+                        {
+                            case 'd':
+                                int day = int.Parse(vals[1][0..2]);
+                                int month = int.Parse(vals[1][2..4]);
+                                int year = int.Parse(vals[1][4..]);
+                                paramVal = new DateTime(year, month, day);
+                                break;
+                            default:
+                                throw new Exception("Cannot parse threshold");
+                        }
+
+                        thresholds.Add(new Threshold<IComparable>(paramVal, vals[0].FromComparisonString()));
+                    }
+                }
+
+                bool requiresCompType = false;
+
+                switch (type)
+                {
+                    case "ap":
+                    case "accuracy":
+                        if (threshold is null or not float)
+                            throw new ArgumentException($"Invalid threshold type for '{type}' type.");
+                        requiresCompType = true;
+                        break;
+                    case "scoreDate":
+                        if (threshold is null or not DateTime)
+                            throw new ArgumentException($"Invalid threshold type for '{type}' type.");
+                        requiresCompType = true;
+                        break;
+                }
+
+                if (requiresCompType)
+                {
+                    if (compType is null)
+                        throw new ArgumentException($"Comparison type is required for the specified threshold type \"{type}\".");
+                }
+                else
+                {
+                    if (thresholds is null)
+                        throw new ArgumentException($"Thresholds list is required for the specified threshold type \"{type}\".");
                 }
 
                 await playerInfo.LoadTask;
@@ -195,13 +262,16 @@ namespace AccSaber.Utils
                 switch (type)
                 {
                     case "ap":
-                        maps = isMainPlayer ? levelUtils.GetMapsAp(category, (float)threshold, compType) : await levelUtils.GetMapsAp(category, playerId, (float)threshold, compType);
+                        maps = isMainPlayer ? levelUtils.GetMapsAp(category, (float)threshold!, compType!.Value) : await levelUtils.GetMapsAp(category, playerId, (float)threshold!, compType!.Value);
                         break;
                     case "accuracy":
-                        maps = isMainPlayer ? levelUtils.GetMapsAcc(category, (float)threshold, compType) : await levelUtils.GetMapsAcc(category, playerId, (float)threshold, compType);
+                        maps = isMainPlayer ? levelUtils.GetMapsAcc(category, (float)threshold!, compType!.Value) : await levelUtils.GetMapsAcc(category, playerId, (float)threshold!, compType!.Value);
                         break;
                     case "scoreDate":
-                        maps = isMainPlayer ? levelUtils.GetMapsScoreDate(category, (DateTime)threshold, compType) : await levelUtils.GetMapsScoreDate(category, playerId, (DateTime)threshold, compType);
+                        maps = isMainPlayer ? levelUtils.GetMapsScoreDate(category, (DateTime)threshold!, compType!.Value) : await levelUtils.GetMapsScoreDate(category, playerId, (DateTime)threshold!, compType!.Value);
+                        break;
+                    case "rankDate":
+                        maps = GetPlaylistData(serialHandler.CachedDifficulties.Where(d => thresholds!.Filter(d.RankedAt)).Select(diff => diff.DifficultyId));
                         break;
                 }
 

@@ -622,6 +622,15 @@ namespace AccSaber.Utils
             where T : struct, Enum
             => Enum.TryParse(value, out T result) ? (Enum?)result : default;
 
+        public static int Compare<T>(this Threshold<T> x, T y) where T : IComparable
+        {
+            if ((x.CompType & ComparisonType.GT) != 0)
+                return y.CompareTo(x.Value);
+            else if ((x.CompType & ComparisonType.LT) != 0)
+                return x.Value.CompareTo(y);
+            else return -1;
+        }
+
         public static void AddRange<K, V>(this IDictionary<K, V> dict, IEnumerable<KeyValuePair<K, V>> vals)
         {
             foreach (KeyValuePair<K, V> kvp in vals)
@@ -670,9 +679,51 @@ namespace AccSaber.Utils
         #endregion
     }
 
+    #region Comparer Classes
+
     public delegate bool SpecifiedComparer<T>(T x, T y);
 
     public delegate bool SpecifiedComparer(IComparable x, IComparable y);
+
+    public record struct Threshold<T>(T Value, ComparisonType CompType) where T : IComparable;
+
+    public class ThresholdList<T> : IEnumerable<Threshold<T>> where T : IComparable
+    {
+        private readonly List<Threshold<T>> thresholds;
+
+        public IReadOnlyList<Threshold<T>> Thresholds => thresholds;
+
+        public ThresholdList()
+        {
+            thresholds = [];
+        }
+
+        public ThresholdList(IEnumerable<Threshold<T>> initialThresholds)
+        {
+            thresholds = [.. initialThresholds];
+        }
+
+        public void Add(Threshold<T> threshold) => thresholds.Add(threshold);
+
+        public void AddRange(IEnumerable<Threshold<T>> thresholdsToAdd) => thresholds.AddRange(thresholdsToAdd);
+
+        public bool Filter(T item)
+        {
+            foreach (Threshold<T> threshold in thresholds)
+            {
+                int compNum = threshold.Compare(item);
+
+                if (compNum < 0 || (compNum == 0 && (threshold.CompType & ComparisonType.EQ) != 0))
+                    return false;
+            }
+
+            return true;
+        }
+
+        public IEnumerator<Threshold<T>> GetEnumerator() => thresholds.GetEnumerator();
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    }
 
     public class MyFloatComparer(ComparisonType compType = ComparisonType.LT) : IComparer<float>
     {
@@ -730,4 +781,6 @@ namespace AccSaber.Utils
             return outp;
         }
     }
+
+    #endregion
 }

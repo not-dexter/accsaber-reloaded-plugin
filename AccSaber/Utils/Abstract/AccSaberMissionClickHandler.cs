@@ -199,13 +199,14 @@ namespace AccSaber.Utils.Abstract
                     break;
                 case MissionType.PB_RANKED_BEFORE_N:
                     DateTime before = cell.Data.TargetRankedBefore ?? DateTime.UtcNow;
-                    string beforeStr = $"{before.Day}-{before.Month}-{before.Year}";
+                    ThresholdList<DateTime> thresholds = [new(before, ComparisonType.LTE)];
+
+                    if (cell.Data.TargetRankedAfter is not null)
+                        thresholds.Add(new(cell.Data.TargetRankedAfter.Value, ComparisonType.GTE));
 
                     _ = _levelUtils.LoadPlaylist(
-                        $"accsaber-reloaded-{beforeStr}",
-                        $"Maps Ranked Before {beforeStr}",
-                        _playlistUtils.GetPlaylistData(_serialHandler.CachedDifficulties.Where(diff => diff.RankedAt < before && diff.RankedAt != default).Select(diff => diff.DifficultyId)),
-                        null,
+                        APCategory.Overall,
+                        thresholds,
                         CloseMenu,
                         cell.UpdateStatus);
                     break;

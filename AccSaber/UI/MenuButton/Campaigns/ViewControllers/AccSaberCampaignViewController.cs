@@ -835,8 +835,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 beforeSceneSwitchToGameplayCallback: null,
                 afterSceneSwitchToGameplayCallback: null,
                 levelFinishedCallback: LevelFinished,
-                levelRestartedCallback: null
-            );
+                levelRestartedCallback: null);
 #elif V40
             _menuTransitionsHelper.StartStandardLevel(
                 gameMode: "Solo",
@@ -875,8 +874,7 @@ namespace AccSaber.UI.MenuButton.Campaigns.ViewControllers
                 beforeSceneSwitchToGameplayCallback: null,
                 afterSceneSwitchToGameplayCallback: null,
                 levelFinishedCallback: LevelFinished,
-                levelRestartedCallback: null
-            );
+                levelRestartedCallback: null);
 #else
             _menuTransitionsHelper.StartStandardLevel(
                 gameMode: "Solo",

@@ -93,6 +93,9 @@ namespace AccSaber.Models
         [JsonProperty("targetRankedBefore")]
         public DateTime? TargetRankedBefore { get; set; }
 
+        [JsonProperty("targetRankedAfter")]
+        public DateTime? TargetRankedAfter { get; set; }
+
         [JsonProperty("targetPlayedAfter")]
         public DateTime? TargetPlayedAfter { get; set; }
 
