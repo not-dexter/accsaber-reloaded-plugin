@@ -399,6 +399,8 @@ namespace AccSaber.API
 
         internal const string APAPI_SCORE_SUBMIT = APAPI + "submit"; // POST endpoint
 
+        internal const string APAPI_REPLAY = APAPI + "users/me/plays/{0}/replay";
+
         /// <summary>
         /// WebSocket URL for real-time score updates.
         /// </summary>

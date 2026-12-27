@@ -25,10 +25,11 @@ namespace AccSaber.ScoreTracking
         [Inject] private readonly PauseController pause = null!;
         [Inject] private readonly AudioTimeSyncController audio = null!;
         [Inject] private readonly ScoreSubmissionHandler submission = null!;
+        [Inject] private readonly ReplayRecorder replay = null!;
 
         [Inject] private readonly SerializationHandler serialHandler = null!;
         [Inject] private readonly AccSaberManager manager = null!;
-        [Inject] private readonly Configuration.PluginConfig config = null!;
+        [Inject(Id = Consts.MiscConsts.ModId)] private readonly Configuration.PluginConfig config = null!;
         [Inject] private readonly ICampaignCounterInfo campaignVC = null!;
         [Inject] private readonly LazyInject<ILeaderboardCounterInfo> aslvc = null!;
         [Inject] private readonly IScoreCounterStore store = null!;
@@ -40,6 +41,7 @@ namespace AccSaber.ScoreTracking
 
         private AccSaberScore score = null!;
         private AccSaberBasicDifficulty? currentMap;
+        private float? pausedAt;
 
         private Task initTask = null!;
 
@@ -80,6 +82,7 @@ namespace AccSaber.ScoreTracking
             scoreSubmitStarted = false;
             failed = false;
             currentMap = null;
+            pausedAt = null;
 
             current115Streak = 0;
             combo = 0;
@@ -269,8 +272,11 @@ namespace AccSaber.ScoreTracking
             sc.scoringForNoteFinishedEvent -= NoteScoring;
             bomb.noteWasCutEvent -= OnBombHit;
             wall.headDidEnterObstacleEvent -= OnWallHit;
+            pause.didPauseEvent -= OnPause;
             pause.didResumeEvent -= OnUnpause;
             energy?.gameEnergyDidReach0Event -= OnFail;
+
+            replay.Stop();
 
             subscribed = false;
         }
@@ -358,12 +364,30 @@ namespace AccSaber.ScoreTracking
             OnMistake?.Invoke();
         }
 
+        private void OnPause()
+        {
+            if (disposing || AtEndsOfMap)
+                return;
+
+            pausedAt ??= Time.realtimeSinceStartup;
+        }
+
         private void OnUnpause()
         {
             if (disposing || AtEndsOfMap)
                 return;
 
             score.Pauses++;
+
+            if (pausedAt is not null)
+            {
+                score.PauseInfo.Add(new(audio.songTime, Time.realtimeSinceStartup - pausedAt.Value));
+                pausedAt = null;
+            }
+            else
+            {
+                Plugin.Log.Warn("There was no pause recorded on resume, something may be wrong.");
+            }
         }
 
         private void OnFail() => failed = true;
@@ -420,8 +444,11 @@ namespace AccSaber.ScoreTracking
             sc.scoringForNoteFinishedEvent += NoteScoring;
             bomb.noteWasCutEvent += OnBombHit;
             wall.headDidEnterObstacleEvent += OnWallHit;
+            pause.didPauseEvent += OnPause;
             pause.didResumeEvent += OnUnpause;
             energy?.gameEnergyDidReach0Event += OnFail;
+
+            replay.Start();
         }
 
         protected virtual int GetTotalNoteCount()
@@ -529,6 +556,8 @@ namespace AccSaber.ScoreTracking
                     scoreBeaten = aslvc.Value.LoadUntilNextRefreshIfScoreBeaten((int)score.Score, overridePlayerScore: true, TimeSpan.FromSeconds(7));
 
                 score.BeatPreviousScore = scoreBeaten;
+
+                score.Replay = replay.Encode();
 
                 bool submitted = await submission.AttemptSubmitScore(score);
                 SerializationHandler.LastScoreTime = DateTime.UtcNow;
