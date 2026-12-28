@@ -5,6 +5,7 @@ using AccSaber.Utils.Misc.Interfaces;
 using AccSaber.Utils.Safety;
 using AccsaberLeaderboard.UI.BSML_Addons.Components;
 using BeatSaberMarkupLanguage.Attributes;
+using BeatSaberMarkupLanguage.Components;
 using HMUI;
 using TMPro;
 using UnityEngine;
@@ -98,7 +99,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Missions
         }
 
         [UIValue("extraText")]
-        public string ExtraText = data.Type switch
+        public string ExtraText = data.ExtraText is not null ? $"<color={ColorUtils.GREY}>{data.ExtraText}</color>" : data.Type switch
         {
             MissionType.SNIPE_PLAYER_ON_MAP => $"<color={ColorUtils.GREY}>(Get <color={ColorUtils.AP}>{data.TargetAp:N2}ap</color> or <color={ColorUtils.GetColor(data.Category)}>{data.TargetAcc:N2}%</color>)</color>",
             _ => string.Empty,
@@ -114,13 +115,18 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Missions
             (data.ItemReward is null ? string.Empty : $" <color=#888>|</color> <size=75%><color={ColorUtils.RANK}>1x {data.ItemReward.Name}</color>");
 
         [UIValue("exactProgress")]
-        public string ExactProgress => ShowProgress ? $"<color={ColorUtils.GREY}>({Data.ProgressCount} / {Data.TargetCount ?? Data.TargetXp}{(Data.TargetXp is null ? string.Empty : " XP")})</color>" : string.Empty;
+        public string ExactProgress =>
+            ShowProgress ?
+            $"<color={ColorUtils.GREY}>({Data.ProgressCount} / {Data.TargetCount ?? Data.TargetXp}{(Data.TargetXp is null ? string.Empty : " XP")})</color>" :
+            string.Empty;
 
         [UIValue(nameof(completed))] private readonly bool completed = data.Completed;
 
         [UIValue(nameof(targetExists))] private readonly bool targetExists = (data.TargetCount is not null || data.TargetXp is not null) && !data.Completed;
 
         [UIValue(nameof(oneXonePic))] public const string oneXonePic = ResourcePaths.PIXEL;
+
+        [UIObject(nameof(backgroundContainer))] private readonly GameObject backgroundContainer = null!;
 
         [UIComponent(nameof(PercentBarTop))] private readonly LayoutElement PercentBarTop = null!;
         [UIComponent(nameof(PercentBarTop))] private readonly ImageView PercentBarTop_image = null!;
@@ -147,6 +153,12 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Missions
             DescriptionText.enableAutoSizing = true;
             DescriptionText.fontSizeMin = 2f;
             DescriptionText.fontSizeMax = 2.5f;
+
+            string color = Data.Band is not null and Utils.MissionBand.motd ? "#c07" : ColorUtils.GetColorDim(Data.Category ?? APCategory.Overall);
+
+            Backgroundable bg = backgroundContainer.GetComponentInChildren<Backgroundable>();
+            bg.ApplyColor(color.Color());
+            bg.ApplyAlpha(0.15f);
         }
 
         private float Progress()

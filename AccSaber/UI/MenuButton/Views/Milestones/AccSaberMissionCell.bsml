@@ -1,4 +1,4 @@
-<vertical id='background-container' bg='panel-top' skew='0' pref-width='70' horizontal-fit='PreferredSize' pad='1'>
+<vertical id='backgroundContainer' bg='panel-top' skew='0' pref-width='70' horizontal-fit='PreferredSize' pad='1'>
   <horizontal active='~notShowStatus'>
     <text text='~mission' align='Left' font-size='3' word-wrapping='false' />
     <text text='~missionXP' align='Right' word-wrapping='false' />

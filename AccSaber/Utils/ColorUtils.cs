@@ -277,5 +277,14 @@ namespace AccSaber.Utils
             APCategory.Overall or null => OVERALL,
             _ => "#FFF",
         };
+
+        public static string GetColorDim(APCategory? category) => category switch
+        {
+            APCategory.True => TRUE_DIM,
+            APCategory.Standard => STANDARD_DIM,
+            APCategory.Tech => TECH_DIM,
+            APCategory.Overall or null => OVERALL_DIM,
+            _ => "#FFF7",
+        };
     }
 }

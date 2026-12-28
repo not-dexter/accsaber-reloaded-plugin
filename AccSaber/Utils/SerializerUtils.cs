@@ -48,6 +48,8 @@ namespace AccSaber.Utils
             serializerSettings.Converters.Add(new CategoryJsonConverter(utils));
             serializerSettings.Converters.Add(new InjectionJsonConverter(container, type => typeof(IInjectableModel).IsAssignableFrom(type)));
 
+            serializerSettings.NullValueHandling = NullValueHandling.Ignore;
+
             serializer = JsonSerializer.Create(serializerSettings);
         }
 

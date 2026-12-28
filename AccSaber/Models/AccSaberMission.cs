@@ -24,6 +24,9 @@ namespace AccSaber.Models
         [JsonProperty("description")]
         public string Description { get; set; } = null!;
 
+        [JsonIgnore]
+        public string? ExtraText { get; set; }
+
         [JsonProperty("type")]
         public string TypeStr { get; set; } = string.Empty;
 
@@ -139,17 +142,21 @@ namespace AccSaber.Models
         {
             Personal = false;
             Name = "Map of the Day";
-            Description = $"Play the {motd.Map.SongName} on {motd.Map.Difficulty}!";
+            Description = $"Play {motd.Map.SongName} ({motd.Map.Difficulty}).";
+            ExtraText = $"Playing will increase the payout by {motd.XpPerPlayer} xp.";
+            TypeStr = MissionType.PLAY_SPECIFIC_MAP.ToString();
             Type = MissionType.PLAY_SPECIFIC_MAP;
-            Pool = "Daily";
             Status = motd.EndsAt < DateTime.UtcNow ? MissionStatus.expired : motd.Finished ? MissionStatus.completed : MissionStatus.active;
+            BandStr = MissionBand.motd.ToString();
             Band = MissionBand.motd;
+            CategoryId = motd.Map.CategoryId;
             Category = motd.Map.Category;
             TargetMapDifficultyId = motd.Map.DifficultyId;
             XpReward = motd.Xp;
             AssignedAt = motd.EndsAt.AddDays(-1);
             ExpiresAt = motd.EndsAt;
             CompletedAt = motd.Finished ? DateTime.UtcNow : DateTime.MinValue;
+            Pool = Utils.MissionPool.Daily.ToString();
             MissionPool = Utils.MissionPool.Daily;
         }
     }

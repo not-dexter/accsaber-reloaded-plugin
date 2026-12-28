@@ -166,6 +166,8 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Missions
 
                     bool setDailyTime = false, setWeeklyTime = false;
 
+                    missions.Sort((a, b) => a.Band is MissionBand.motd ? 1 : b.Band is MissionBand.motd ? -1 : 0);
+
                     foreach (AccSaberMission post in missions)
                     {
                         if (_parsed)
