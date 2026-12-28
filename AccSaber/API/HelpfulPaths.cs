@@ -235,6 +235,8 @@ namespace AccSaber.API
 
         public const string APAPI_CLAN_MEMBERS = APAPI + "clans/{0}/members?page={1}&size={2}"; // clan_id, page, size
 
+        public const string APAPI_MOTD = APAPI + "missions/map-of-the-day"; // no params
+
         /// <summary>
         /// Retrieves a users missions.
         /// </summary>

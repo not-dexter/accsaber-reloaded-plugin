@@ -611,7 +611,9 @@ namespace AccSaber.Utils.Misc
                 keepCurrentMissions = false;
             }
 
-            string url = pool is null ? HelpfulPaths.APAPI_MISSIONS : string.Format(HelpfulPaths.APAPI_MISSIONS_POOL, pool.ToString().ToLower());
+            bool poolIsNull = pool is null;
+
+            string url = poolIsNull ? HelpfulPaths.APAPI_MISSIONS : string.Format(HelpfulPaths.APAPI_MISSIONS_POOL, pool.ToString().ToLower());
 
             await playerInfo.LoadTask;
 
@@ -624,6 +626,14 @@ namespace AccSaber.Utils.Misc
                     {
                         LastUpdated = DateTime.MinValue
                     };
+
+            if (poolIsNull || pool == MissionPool.Daily)
+            {
+                AccSaberMapOfTheDay? motd = await api.CallAPI_Json<AccSaberMapOfTheDay>(HelpfulPaths.APAPI_MOTD, throttler);
+
+                if (motd is not null)
+                    missions.Add(new AccSaberMission(motd));
+            }
 
             if (keepCurrentMissions)
                 missions.AddRange(_missions!.Content.Where(mission => mission.MissionPool != pool));

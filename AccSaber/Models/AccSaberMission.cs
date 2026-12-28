@@ -132,6 +132,26 @@ namespace AccSaber.Models
             Status = Enum.TryParse(StatusStr, true, out MissionStatus status) ? status : null;
             Category = CategoryHelper.ReloadedCategoryIdToCategory(CategoryId);
         }
+
+        public AccSaberMission() : base() { }
+
+        public AccSaberMission(AccSaberMapOfTheDay motd)
+        {
+            Personal = false;
+            Name = "Map of the Day";
+            Description = $"Play the {motd.Map.SongName} on {motd.Map.Difficulty}!";
+            Type = MissionType.PLAY_SPECIFIC_MAP;
+            Pool = "Daily";
+            Status = motd.EndsAt < DateTime.UtcNow ? MissionStatus.expired : motd.Finished ? MissionStatus.completed : MissionStatus.active;
+            Band = MissionBand.motd;
+            Category = motd.Map.Category;
+            TargetMapDifficultyId = motd.Map.DifficultyId;
+            XpReward = motd.Xp;
+            AssignedAt = motd.EndsAt.AddDays(-1);
+            ExpiresAt = motd.EndsAt;
+            CompletedAt = motd.Finished ? DateTime.UtcNow : DateTime.MinValue;
+            MissionPool = Utils.MissionPool.Daily;
+        }
     }
 
     [UsedImplicitly]

@@ -44,9 +44,10 @@ namespace AccSaber.Utils
     }
 
     // From: https://github.com/accsaber/accsaber-reloaded-backend/blob/main/src/main/java/com/accsaber/backend/model/entity/mission/MissionBand.java
+    // added motd for motd
     public enum MissionBand
     {
-        easy, medium, hard, extreme
+        easy, medium, hard, extreme, motd
     }
 
     // From: https://github.com/accsaber/accsaber-reloaded-backend/blob/main/src/main/java/com/accsaber/backend/model/entity/mission/MissionType.java

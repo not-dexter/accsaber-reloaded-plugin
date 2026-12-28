@@ -32,7 +32,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Missions
             Utils.MissionBand.extreme => "#ffd700",
             Utils.MissionBand.hard => "#f97316",
             Utils.MissionBand.medium => "#3cb371",
-            /*"easy" => "#3cb371",*/
+            Utils.MissionBand.motd => "#aa33bb",
             _ => ColorUtils.GREY
         };
 
@@ -106,7 +106,12 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Missions
 
         [UIValue("showExtraText")] public bool ShowExtraText => ExtraText.Length > 0;
 
-        [UIValue("missionXP")] public string MissionXP = $"<color={ColorUtils.AP}>+{data.XpReward} XP</color>" + (data.ItemReward is null ? string.Empty : $" <color=#888>|</color> <size=75%><color={ColorUtils.RANK}>1x {data.ItemReward.Name}</color>");
+        [UIValue("missionXP")]
+        public string MissionXP =
+            $"<color={ColorUtils.AP}>+{data.XpReward} XP" +
+            (data.Band is Utils.MissionBand.motd ? "+" : string.Empty) +
+            "</color>" +
+            (data.ItemReward is null ? string.Empty : $" <color=#888>|</color> <size=75%><color={ColorUtils.RANK}>1x {data.ItemReward.Name}</color>");
 
         [UIValue("exactProgress")]
         public string ExactProgress => ShowProgress ? $"<color={ColorUtils.GREY}>({Data.ProgressCount} / {Data.TargetCount ?? Data.TargetXp}{(Data.TargetXp is null ? string.Empty : " XP")})</color>" : string.Empty;

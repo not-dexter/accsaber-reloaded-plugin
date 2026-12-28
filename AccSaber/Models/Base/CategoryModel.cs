@@ -12,5 +12,12 @@ namespace AccSaber.Models.Base
         private protected CategoryUtils CategoryHelper = null!;
 
         public abstract APCategory? Category { get; set; }
+
+        public CategoryModel() { }
+
+        public CategoryModel(CategoryUtils utils)
+        {
+            CategoryHelper = utils;
+        }
     }
 }

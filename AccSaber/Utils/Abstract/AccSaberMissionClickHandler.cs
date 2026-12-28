@@ -60,21 +60,17 @@ namespace AccSaber.Utils.Abstract
 
                 string prompt;
 
-                switch (cell.Data.Type)
+                GenericMissionType? mission = cell.Data.Type?.Convert();
+
+                switch (mission)
                 {
-                    case (>= MissionType.ACC_ON_MAP and <= MissionType.STREAK_ON_MAP) or MissionType.COMEBACK_PB:
+                    case var m when (m & (GenericMissionType.SongMission | GenericMissionType.GenericMission)) > 0:
                         prompt = "Would you like to go to this map?";
                         break;
-                    case
-                        MissionType.PLAY_N_MAPS or
-                        MissionType.XP_IN_WINDOW or
-                        MissionType.PB_ABOVE_THRESHOLD or
-                        MissionType.STREAK_N_IN_CATEGORY or
-                        MissionType.SCORES_N or
-                        (> MissionType.SNIPE_RIVAL_ANY_MAP and <= MissionType.PB_RANKED_BEFORE_N): // SNIPE_RIVAL_ANY_MAP is not implemented
+                    case var m when (m & (GenericMissionType.SongMission | GenericMissionType.NonGenericMission)) == 0:
                         prompt = "Would you like to go to this Playlist?";
                         break;
-                    default: return; // ignore: CAMPAIGN_COMPLETE_N
+                    default: return;
                 }
 
                 _ = _asnm.ShowModal(_container.transform, this, data, _parentFlowCoordinator, prompt);

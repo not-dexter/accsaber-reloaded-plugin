@@ -11,7 +11,7 @@
 					</horizontal>
 				</horizontal>
 				<vertical pref-height='45'>
-					<my-custom-list id='daily-list' contents='daily-cells' visible-cells='2' clickable-cells='true' cell-size='12' select-cell='on-cell-click' pref-width='70' pref-height='45'/>
+					<my-custom-list id='daily-list' contents='daily-cells' visible-cells='3' clickable-cells='true' cell-size='12' select-cell='on-cell-click' pref-width='70' pref-height='45'/>
 				</vertical>
 			</vertical>
 			<vertical pref-width='70' child-expand-height='false' bg='panel-top' skew='0'>
