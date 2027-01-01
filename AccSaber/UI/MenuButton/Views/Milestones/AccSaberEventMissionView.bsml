@@ -7,7 +7,7 @@
         <text text='~event-current-week' font-size='3' color='#5e5973' align='Left'/>
         <text id='event-description' text='~event-description' word-wrapping='true' font-size='3.5' color='grey' align='Left'/>
       </vertical>
-      <vertical pref-width='75' child-expand-height='false' bg='panel-top' skew='0' active='~event-begun'>
+      <vertical pref-width='80' child-expand-height='false' bg='panel-top' skew='0' active='~event-begun'>
         <horizontal>
           <horizontal pad='2' pref-width='45' pref-height='10' vertical-fit='PreferredSize' horizontal-fit='PreferredSize' child-expand-width='false' spacing='-1'>
             <text text='~week-current' align='Left' font-size='5'/>
@@ -19,11 +19,11 @@
             <page-button id='event-next' direction='Right' pref-width='3.5' on-click='OnEventNext' />
           </horizontal>
         </horizontal>
-        <horizontal pref-height='45' pref-width='80' horizontal-fit='PreferredSize' vertical-fit='PreferredSize' active='~is-event-not-loading'>
-          <custom-list id='event-list' contents='event-cells' _children='~event-mission-list-content' stick-scrolling='true' show-scrollbar='true' clickable-cells='true' cell-size='15' visible-cells='3' select-cell='on-cell-click-event' list-width='75'/>
+        <horizontal pref-height='45' pref-width='75' horizontal-fit='PreferredSize' vertical-fit='PreferredSize' active='~is-event-not-loading'>
+          <custom-list id='event-list' contents='event-cells' _children='~event-mission-list-content' stick-scrolling='true' show-scrollbar='true' clickable-cells='true' cell-size='12' visible-cells='3' select-cell='on-cell-click-event' list-width='70'/>
           <vertical pref-width='5'/>
         </horizontal>
-        <horizontal pref-height='45' pref-width='80' horizontal-fit='PreferredSize' vertical-fit='PreferredSize' active='~is-event-loading'>
+        <horizontal pref-height='45' pref-width='75' horizontal-fit='PreferredSize' vertical-fit='PreferredSize' active='~is-event-loading'>
           <loading preserve-aspect='true' pref-height='5'/>
         </horizontal>
       </vertical>
