@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.Serialization;
 using AccSaber.Models.Base;
 using AccSaber.Utils;
 using JetBrains.Annotations;
@@ -131,8 +130,7 @@ namespace AccSaber.Models
         [JsonIgnore]
         public bool FC => Misses + (BombHits ?? 0) + BadCuts + (WallHits ?? 0) == 0;
 
-        [OnDeserialized]
-        private void OnDeserialized(StreamingContext context) => Category = CategoryHelper.ReloadedCategoryIdToCategoryNullable(CategoryId);
+        protected override void CategorySetup(CategoryUtils categoryHelper) => Category = categoryHelper.ReloadedCategoryIdToCategoryNullable(CategoryId);
 
         public bool Equals(AccSaberLeaderboardEntry other) =>
             PlayerId.Equals(other.PlayerId) && AP == other.AP && TimeSet == other.TimeSet;

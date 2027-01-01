@@ -35,10 +35,8 @@ namespace AccSaber.Models
         public new AccSaberRankedMap? ParentInfo { get; set; }
 
         [OnDeserialized]
-        private void OnDeserialized(StreamingContext context)
-        {
-            Category ??= CategoryHelper.ReloadedCategoryIdToCategory(CategoryId);
-            Status = EnumUtils.RankedStatusToEnum(RankedStatus);
-        }
+        private void OnDeserialized(StreamingContext context) => Status = EnumUtils.RankedStatusToEnum(RankedStatus);
+
+        protected override void CategorySetup(CategoryUtils categoryHelper) => Category ??= categoryHelper.ReloadedCategoryIdToCategory(CategoryId);
     }
 }

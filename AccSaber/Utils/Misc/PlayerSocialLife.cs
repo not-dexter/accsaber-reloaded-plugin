@@ -151,7 +151,7 @@ namespace AccSaber.Utils.Misc
                 if (AuthInfo is not null)
                 {
                     (exposeFollowed, exposeRivals) = await api.ExposeRelations();
-                    allowLoad = false;
+                    AllowLoad = false;
 
                     await SetRelations(AuthInfo.UserId);
                 }
@@ -168,7 +168,7 @@ namespace AccSaber.Utils.Misc
                     Plugin.Log.Error("Failed to load player info after 3 retries.");
                     _ = UnityMainThreadTaskScheduler.Factory.StartNew(async () =>
                     {
-                        allowLoad = true;
+                        AllowLoad = true;
 
                         await SetLoadInitTask();
                     });

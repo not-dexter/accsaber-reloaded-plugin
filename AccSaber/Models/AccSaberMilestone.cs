@@ -1,5 +1,4 @@
 using System;
-using System.Runtime.Serialization;
 using AccSaber.Models.Base;
 using AccSaber.Utils;
 using AccSaber.Utils.JsonConverters;
@@ -61,8 +60,7 @@ namespace AccSaber.Models
         [JsonIgnore]
         public override APCategory? Category { get; set; }
 
-        [OnDeserialized]
-        private void OnDeserialized(StreamingContext context) => Category = CategoryHelper.ReloadedCategoryIdToCategory(CategoryId);
+        protected override void CategorySetup(CategoryUtils categoryHelper) => Category = categoryHelper.ReloadedCategoryIdToCategory(CategoryId);
 
         public static float CalcProgress(float target, float progress, bool swap)
         {

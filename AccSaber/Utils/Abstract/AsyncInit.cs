@@ -1,61 +1,88 @@
-using System.Threading;
+using System;
 using System.Threading.Tasks;
-using AccSaber.Utils.Misc;
 using Zenject;
 
 namespace AccSaber.Utils.Abstract
 {
     public abstract class AsyncInit : IInitializable
     {
-        private Task? loadTask;
-        private readonly AsyncLock loadLock = new();
-        private readonly object loadLockObj = new();
+        private readonly object gate = new();
 
-        protected bool allowLoad = true;
+        private TaskCompletionSource<bool> load = NewLoad();
+        private bool started;
+        private bool allowLoad = true;
+
+        protected bool AllowLoad
+        {
+            get { lock (gate) return allowLoad; }
+            set { lock (gate) allowLoad = value; }
+        }
 
         public Task LoadTask => LoadInit();
 
-        public async Task LoadInit()
+        public Task LoadInit()
         {
-            if (loadTask is null)
-                lock (loadLockObj)
-                    if (loadTask is null) // check this again after locking, in case it was set while waiting for the lock
-                        Monitor.Wait(loadLockObj);
-
-            AsyncLock.Releaser locker = await loadLock.LockAsync();
-            using (locker)
-                await loadTask!;
+            lock (gate)
+                return load.Task;
         }
 
-        public async Task SetLoadInitTask()
+        public Task SetLoadInitTask()
         {
-            AsyncLock.Releaser locker = await loadLock.LockAsync();
-            using (locker)
+            TaskCompletionSource<bool> current;
+
+            lock (gate)
             {
-                if (!allowLoad || (loadTask is not null && !loadTask.IsCompleted))
-                    return;
+                if (!allowLoad)
+                    return Task.CompletedTask;
 
-                loadTask = LoadInitTaskInternal();
+                if (started && !load.Task.IsCompleted)
+                    return load.Task;
 
-                lock (loadLockObj)
-                    Monitor.PulseAll(loadLockObj);
+                if (started)
+                    load = NewLoad();
+
+                started = true;
+                current = load;
             }
+
+            _ = RunLoadAsync(current);
+            return current.Task;
         }
 
-        private async Task LoadInitTaskInternal()
+        private async Task RunLoadAsync(TaskCompletionSource<bool> completion)
         {
             try
             {
                 await LoadInitTask();
+                completion.TrySetResult(true);
             }
-            catch (System.Exception e)
+            catch (OperationCanceledException)
+            {
+                completion.TrySetCanceled();
+            }
+            catch (Exception e)
+            {
+                completion.TrySetException(e);
+            }
+        }
+
+        private static TaskCompletionSource<bool> NewLoad() =>
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected abstract Task LoadInitTask();
+
+        public virtual void Initialize() => _ = InitializeAndLogAsync();
+
+        private async Task InitializeAndLogAsync()
+        {
+            try
+            {
+                await SetLoadInitTask();
+            }
+            catch (Exception e)
             {
                 Plugin.Log.Error("There was an error!\n" + e);
             }
         }
-
-        protected abstract Task LoadInitTask();
-
-        public virtual void Initialize() => _ = SetLoadInitTask();
     }
 }

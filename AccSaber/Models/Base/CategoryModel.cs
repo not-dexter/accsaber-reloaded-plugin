@@ -1,6 +1,5 @@
 using System.Runtime.Serialization;
 using AccSaber.Utils;
-using IPA.Utilities.Async;
 using Newtonsoft.Json;
 
 namespace AccSaber.Models.Base
@@ -15,7 +14,9 @@ namespace AccSaber.Models.Base
 
         public abstract APCategory? Category { get; set; }
 
-        public CategoryModel() { }
+        public CategoryModel()
+        {
+        }
 
         public CategoryModel(CategoryUtils utils)
         {
@@ -25,18 +26,16 @@ namespace AccSaber.Models.Base
         [OnDeserialized]
         private void OnCategoryDeserialized(StreamingContext context)
         {
-            async void LoadThenCall()
+            if (CategoryHelper.LoadTask.IsCompleted)
             {
-                await CategoryHelper.LoadTask;
                 CategorySetup(CategoryHelper);
             }
-
-            UnityMainThreadTaskScheduler.Factory.StartNew(LoadThenCall);
+            else
+            {
+                CategoryHelper.LoadTask.ContinueWith(_ => CategorySetup(CategoryHelper), System.Threading.Tasks.TaskContinuationOptions.OnlyOnRanToCompletion);
+            }
         }
 
-        protected virtual void CategorySetup(CategoryUtils categoryHelper)
-        {
-
-        }
+        protected virtual void CategorySetup(CategoryUtils categoryHelper) { }
     }
 }

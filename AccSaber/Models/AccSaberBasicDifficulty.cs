@@ -65,15 +65,16 @@ namespace AccSaber.Models
         {
             Difficulty = EnumUtils.ReloadedDiffToDiff(ReloadedDifficulty);
 
-            if (CategoryCode is not null)
-            {
-                Category = CategoryHelper.ReloadedCategoryToCategory(CategoryCode);
-            }
-
             if (string.IsNullOrEmpty(Characteristic))
             {
                 Characteristic = "Standard";
             }
+        }
+
+        protected override void CategorySetup(CategoryUtils categoryHelper)
+        {
+            if (CategoryCode is not null)
+                Category = categoryHelper.ReloadedCategoryToCategory(CategoryCode);
         }
 
         [OnSerializing]
