@@ -106,6 +106,18 @@ namespace AccSaber.Utils
             }
         }
 
+        public static void ApplyAlpha(this Backgroundable bg, float alpha)
+        {
+            if (bg.background is null)
+            {
+                throw new BSMLException("Can't set gradient on null background!");
+            }
+
+            Color color = bg.background.color;
+            color.a = alpha;
+            bg.background.color = color;
+        }
+
         #endregion
         public static async Task<Sprite> LoadSpriteAsync(string path) => Utilities.LoadSpriteRaw(Utilities.GetResource(Assembly.GetExecutingAssembly(), path));
 

@@ -10,7 +10,7 @@ using Newtonsoft.Json;
 namespace AccSaber.Models.CacheModels
 {
     [UsedImplicitly]
-    public class AccSaberPlayerScore : IModel
+    public class AccSaberPlayerScore : ICategoryModel
     {
         [JsonProperty("rank")]
         public int Rank { get; set; }

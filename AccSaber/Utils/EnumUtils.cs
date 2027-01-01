@@ -246,6 +246,7 @@ namespace AccSaber.Utils
         MEMBERS_PLAY_MAP_N
     }
 
+    [Flags]
     public enum GenericMissionType
     {
         /// <summary>
@@ -283,6 +284,11 @@ namespace AccSaber.Utils
         /// </summary>
         PlaylistLastPlayed = 32,
 
+        /// <summary>
+        /// Mission requires player to play maps based off the time at which they were ranked.
+        /// </summary>
+        PlaylistLastRanked = 64
+
     }
 
     // From: https://github.com/accsaber/accsaber-reloaded-backend/blob/main/src/main/java/com/accsaber/backend/model/entity/mission/MissionStatus.java
@@ -304,6 +310,11 @@ namespace AccSaber.Utils
         MIN, MAX, COUNT, COUNT_DISTINCT
     }
 
+    public enum OperatorType
+    {
+        NONE = 0, NOT = 1, AND = 2, NAND = NOT | AND, OR = 4, NOR = NOT | OR, DEMORGAN_FLIP = NOT | AND | OR, XOR = 8, XNOR = NOT | XOR, ALL = NOT | AND | OR | XOR
+    }
+
     public static class EnumUtils
     {
         public static GenericMissionType Convert(this MissionType type) => type switch
@@ -313,16 +324,15 @@ namespace AccSaber.Utils
             MissionType.NO_RESTART_STREAK_N or MissionType.PLAYTIME_IN_WINDOW or MissionType.DISTINCT_MAPS_N => GenericMissionType.GenericMission,
 
             MissionType.PLAY_N_MAPS or MissionType.SCORES_N or MissionType.STREAK_N_IN_CATEGORY or
-           MissionType.NEW_TOP_PLAY_N => GenericMissionType.GenericMission | GenericMissionType.PlaylistCategory,
+            MissionType.NEW_TOP_PLAY_N => GenericMissionType.GenericMission | GenericMissionType.PlaylistCategory,
 
-            (>= MissionType.ACC_ON_MAP and <= MissionType.STREAK_ON_MAP) or MissionType.COMEBACK_PB =>
+            MissionType.ACC_ON_MAP or MissionType.AP_ON_MAP or MissionType.PB_SPECIFIC_MAP or
+            MissionType.SNIPE_PLAYER_ON_MAP or MissionType.STREAK_ON_MAP or MissionType.COMEBACK_PB =>
             GenericMissionType.GenericMission | GenericMissionType.SongMission | GenericMissionType.TargetPlayer,
 
             MissionType.PB_ABOVE_THRESHOLD => GenericMissionType.GenericMission | GenericMissionType.PlaylistAp,
 
-            MissionType.STALE_PB_N => GenericMissionType.GenericMission | GenericMissionType.PlaylistCategory | GenericMissionType.PlaylistLastPlayed,
-
-            MissionType.PB_ACC_GAIN => GenericMissionType.GenericMission | GenericMissionType.PlaylistLastPlayed,
+            MissionType.STALE_PB_N or MissionType.PB_ACC_GAIN => GenericMissionType.GenericMission | GenericMissionType.PlaylistCategory | GenericMissionType.PlaylistLastPlayed,
 
             MissionType.NEAR_PB_ON_MAP or MissionType.MIN_CUT_ON_MAP or MissionType.ACC_FLOOR_ON_MAP or
             MissionType.HALF_PB_ON_MAP or MissionType.TRAILING_PB_ON_MAP or MissionType.NOTE_GROUP_ACC_ON_MAP or
@@ -331,7 +341,9 @@ namespace AccSaber.Utils
             MissionType.SNIPE_PLAYER_N_MAPS or MissionType.SNIPE_CLANMATE_ANY_MAP =>
             GenericMissionType.GenericMission | GenericMissionType.TargetPlayer | GenericMissionType.PlaylistCategory,
 
-            // 14 - 17
+            MissionType.PB_RANKED_BEFORE_N => GenericMissionType.GenericMission | GenericMissionType.PlaylistLastRanked,
+
+            // 14, 16, 17
             _ => GenericMissionType.NonGenericMission
         };
 
@@ -443,6 +455,49 @@ namespace AccSaber.Utils
         public static ComparisonType Invert(this ComparisonType compType) => compType >= ComparisonType.LT ? compType ^ ComparisonType.ALL : compType;
 
         public static ComparisonType Flip(this ComparisonType compType) => compType >= ComparisonType.LT ? compType ^ ComparisonType.FLIP : compType ^ ComparisonType.NOT;
+
+        public static BooleanCombiner ToCombiner(this OperatorType opType) => opType switch
+        {
+            OperatorType.AND => (a, b) => a && b,
+            OperatorType.NAND => (a, b) => !(a && b),
+            OperatorType.OR => (a, b) => a || b,
+            OperatorType.NOR => (a, b) => !(a || b),
+            OperatorType.XOR => (a, b) => a ^ b,
+            OperatorType.XNOR => (a, b) => !(a ^ b),
+            _ => throw new ArgumentException("The given operator type is not supported")
+        };
+
+        public static bool Evaluate<T>(this OperatorType opType, ComparisonType compType, T x, T y, bool? current = null) where T : IComparable<T>
+        {
+            bool comp = compType.Compare(x, y);
+
+            return opType.Combine(comp, current);
+        }
+
+        public static bool Evaluate<T1, T2>(this OperatorType opType, ComparisonType compType, T1 x, T2 y, bool? current = null) where T1 : IComparable where T2 : IComparable
+        {
+            bool comp = compType.Compare(x, y);
+
+            return opType.Combine(comp, current);
+        }
+
+        public static bool Combine(this OperatorType opType, bool incoming, bool? current = null)
+        {
+            if (current is null)
+                return incoming;
+
+            return opType.ToCombiner()(current.Value, incoming);
+        }
+
+        public static OperatorType Invert(this OperatorType opType) => opType ^ OperatorType.NOT;
+
+        public static OperatorType Flip(this OperatorType opType)
+        {
+            if ((opType & OperatorType.XOR) != 0)
+                return opType.Invert();
+
+            return opType ^ OperatorType.DEMORGAN_FLIP;
+        }
 
         public static bool Execute(this FunctionType funcType, string column, float targetValue, JObject score)
         {

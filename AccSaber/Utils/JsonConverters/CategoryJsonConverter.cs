@@ -7,7 +7,7 @@ using Newtonsoft.Json.Linq;
 namespace AccSaber.Utils.JsonConverters
 {
 #if NEW_VERSION
-    internal sealed class CategoryJsonConverter : JsonConverter<ICategoryModel>
+    internal sealed class CategoryJsonConverter : JsonConverter<ICategoryHelperModel>
     {
         private readonly CategoryUtils _utils;
 
@@ -18,18 +18,18 @@ namespace AccSaber.Utils.JsonConverters
 
         public override bool CanWrite => false;
 
-        public override void WriteJson(JsonWriter writer, ICategoryModel? value, JsonSerializer serializer)
+        public override void WriteJson(JsonWriter writer, ICategoryHelperModel? value, JsonSerializer serializer)
         {
             if (value is not null)
                 JToken.FromObject(value).WriteTo(writer);
         }
 
-        public override ICategoryModel? ReadJson(JsonReader reader, Type objectType, ICategoryModel? existingValue, bool hasExistingValue, JsonSerializer serializer)
+        public override ICategoryHelperModel? ReadJson(JsonReader reader, Type objectType, ICategoryHelperModel? existingValue, bool hasExistingValue, JsonSerializer serializer)
         {
             if (reader.TokenType == JsonToken.Null)
                 return null;
 
-            ICategoryModel instance;
+            ICategoryHelperModel instance;
 
             if (!hasExistingValue)
             {
@@ -38,7 +38,7 @@ namespace AccSaber.Utils.JsonConverters
                 if (constructor is null)
                     return null;
 
-                if (constructor.Invoke([]) is ICategoryModel model)
+                if (constructor.Invoke([]) is ICategoryHelperModel model)
                     instance = model;
                 else
                     return null;
@@ -76,10 +76,10 @@ namespace AccSaber.Utils.JsonConverters
 
         public override object? ReadJson(JsonReader reader, Type objectType, object? existingValue, JsonSerializer serializer)
         {
-            if (reader.TokenType == JsonToken.Null || existingValue is not null and not ICategoryModel)
+            if (reader.TokenType == JsonToken.Null || existingValue is not null and not ICategoryHelperModel)
                 return null;
 
-            ICategoryModel instance;
+            ICategoryHelperModel instance;
 
             if (existingValue is null)
             {
@@ -88,14 +88,14 @@ namespace AccSaber.Utils.JsonConverters
                 if (constructor is null)
                     return null;
 
-                if (constructor.Invoke([]) is ICategoryModel model)
+                if (constructor.Invoke([]) is ICategoryHelperModel model)
                     instance = model;
                 else
                     return null;
             }
             else
             {
-                instance = (ICategoryModel)existingValue;
+                instance = (ICategoryHelperModel)existingValue;
             }
 
             instance.CategoryHelper = _utils;
@@ -106,7 +106,7 @@ namespace AccSaber.Utils.JsonConverters
             return instance;
         }
 
-        public override bool CanConvert(Type objectType) => typeof(ICategoryModel).IsAssignableFrom(objectType);
+        public override bool CanConvert(Type objectType) => typeof(ICategoryHelperModel).IsAssignableFrom(objectType);
     }
 #endif
 }

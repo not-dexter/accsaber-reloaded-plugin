@@ -6,6 +6,7 @@ using AccSaber.Configuration;
 using AccSaber.Models;
 using AccSaber.Models.CacheModels;
 using AccSaber.Utils.Misc;
+using AccSaber.Utils.Misc.Thresholds;
 using HarmonyLib;
 using IPA.Utilities;
 using Zenject;
@@ -154,26 +155,25 @@ namespace AccSaber.Utils
             {
                 string[] args = currentCustomData.Split(',');
                 string comp = args[0];
-                IComparable? threshold;
-                ThresholdList<IComparable>? thresholds = null;
+                IComparable? thresholdVal;
 
                 if (!string.IsNullOrEmpty(args[1]))
                 {
                     if (float.TryParse(args[1], out float floatThreshold))
-                        threshold = floatThreshold;
+                        thresholdVal = floatThreshold;
                     else if (args[1].Count(c => c == '-') == 2 && args[1].Length == 10)
                     {
                         int day = int.Parse(args[1][0..2]);
                         int month = int.Parse(args[1][3..5]);
                         int year = int.Parse(args[1][6..]);
 
-                        threshold = new DateTime(year, month, day);
+                        thresholdVal = new DateTime(year, month, day);
                     }
                     else throw new Exception("Cannot parse threshold");
                 }
                 else
                 {
-                    threshold = null;
+                    thresholdVal = null;
                 }
 
                 string playerId = args[2];
@@ -181,12 +181,13 @@ namespace AccSaber.Utils
                     throw new ArgumentException($"The category \"{args[3]}\" cannot be parsed!");
                 string type = args[4];
 
+                bool isList = comp[0] == '[';
                 ComparisonType? compType = null;
 
-                if (comp[0] != '[')
+                if (!isList)
                 {
                     compType = comp.FromComparisonString();
-                    if (compType == ComparisonType.NONE)
+                    if (compType is ComparisonType.NONE)
                     {
                         if (!Enum.TryParse(comp, out ComparisonType compTypeOut))
                         {
@@ -199,79 +200,79 @@ namespace AccSaber.Utils
                             compType = compTypeOut;
                     }
                 }
-                else
-                {
-                    string[] compTypes = comp[2..^1].Split('$');
-                    char typeIndicator = comp[1];
-
-                    thresholds = [];
-
-                    foreach (string s in compTypes)
-                    {
-                        string[] vals = s.Split('#');
-                        IComparable paramVal;
-
-                        switch (typeIndicator)
-                        {
-                            case 'd':
-                                int day = int.Parse(vals[1][0..2]);
-                                int month = int.Parse(vals[1][2..4]);
-                                int year = int.Parse(vals[1][4..]);
-                                paramVal = new DateTime(year, month, day);
-                                break;
-                            default:
-                                throw new Exception("Cannot parse threshold");
-                        }
-
-                        thresholds.Add(new Threshold<IComparable>(paramVal, vals[0].FromComparisonString()));
-                    }
-                }
-
-                bool requiresCompType = false;
 
                 switch (type)
                 {
                     case "ap":
                     case "accuracy":
-                        if (threshold is null or not float)
+                        if ((!isList && thresholdVal is null or not float) || (isList && comp[1] != 'f'))
                             throw new ArgumentException($"Invalid threshold type for '{type}' type.");
-                        requiresCompType = true;
                         break;
                     case "scoreDate":
-                        if (threshold is null or not DateTime)
+                    case "rankDate":
+                        if ((!isList && thresholdVal is null or not DateTime) || (isList && comp[1] != 'd'))
                             throw new ArgumentException($"Invalid threshold type for '{type}' type.");
-                        requiresCompType = true;
                         break;
-                }
-
-                if (requiresCompType)
-                {
-                    if (compType is null)
-                        throw new ArgumentException($"Comparison type is required for the specified threshold type \"{type}\".");
-                }
-                else
-                {
-                    if (thresholds is null)
-                        throw new ArgumentException($"Thresholds list is required for the specified threshold type \"{type}\".");
                 }
 
                 await playerInfo.LoadTask;
                 bool isMainPlayer = playerId.Equals(playerInfo.PlayerID);
 
                 IEnumerable<PlaylistMapInfo>? maps = null;
+                ThresholdList<float> floatList;
+                ThresholdList<DateTime> dateTimeList;
                 switch (type)
                 {
                     case "ap":
-                        maps = isMainPlayer ? levelUtils.GetMapsAp(category, (float)threshold!, compType!.Value) : await levelUtils.GetMapsAp(category, playerId, (float)threshold!, compType!.Value);
+
+                        if (isMainPlayer)
+                        {
+                            floatList = [with([new Threshold<float>((float)thresholdVal!, compType!.Value)])];
+                            maps = levelUtils.GetMapsAp(category, floatList);
+                        }
+                        else
+                        {
+                            floatList = CreateFloatList(comp);
+                            maps = await levelUtils.GetMapsAp(category, playerId, floatList);
+                        }
+
                         break;
+
                     case "accuracy":
-                        maps = isMainPlayer ? levelUtils.GetMapsAcc(category, (float)threshold!, compType!.Value) : await levelUtils.GetMapsAcc(category, playerId, (float)threshold!, compType!.Value);
+
+                        if (isMainPlayer)
+                        {
+                            floatList = [with([new Threshold<float>((float)thresholdVal!, compType!.Value)])];
+                            maps = levelUtils.GetMapsAcc(category, floatList);
+                        }
+                        else
+                        {
+                            floatList = CreateFloatList(comp);
+                            maps = await levelUtils.GetMapsAcc(category, playerId, floatList);
+                        }
+
                         break;
+
                     case "scoreDate":
-                        maps = isMainPlayer ? levelUtils.GetMapsScoreDate(category, (DateTime)threshold!, compType!.Value) : await levelUtils.GetMapsScoreDate(category, playerId, (DateTime)threshold!, compType!.Value);
+
+                        if (isMainPlayer)
+                        {
+                            dateTimeList = [with([new Threshold<DateTime>((DateTime)thresholdVal!, compType!.Value)])];
+                            maps = levelUtils.GetMapsScoreDate(category, dateTimeList);
+                        }
+                        else
+                        {
+                            dateTimeList = CreateDateTimeList(comp);
+                            maps = await levelUtils.GetMapsScoreDate(category, playerId, dateTimeList);
+                        }
+
                         break;
+
                     case "rankDate":
-                        maps = GetPlaylistData(serialHandler.CachedDifficulties.Where(d => thresholds!.Filter(d.RankedAt)).Select(diff => diff.DifficultyId));
+
+                        dateTimeList = isMainPlayer ? [with([new Threshold<DateTime>((DateTime)thresholdVal!, compType!.Value)])] : CreateDateTimeList(comp);
+                        maps = GetPlaylistData(serialHandler.CachedDifficulties.Where(d => dateTimeList.Filter(d.RankedAt)).Select(diff => diff.DifficultyId));
+
                         break;
                 }
 
@@ -320,6 +321,46 @@ namespace AccSaber.Utils
             {
                 customSyncButton.interactable = true;
             }
+        }
+
+        private ThresholdList<DateTime> CreateDateTimeList(string listStr)
+        {
+            string[] compTypes = listStr[2..^1].Split('$');
+
+            ThresholdList<DateTime> thresholds = [];
+
+            foreach (string s in compTypes)
+            {
+                string[] vals = s.Split('#');
+                DateTime paramVal;
+
+                int day = int.Parse(vals[1][0..2]);
+                int month = int.Parse(vals[1][2..4]);
+                int year = int.Parse(vals[1][4..]);
+                paramVal = new DateTime(year, month, day);
+
+                thresholds.Add(new Threshold<DateTime>(paramVal, vals[0].FromComparisonString()));
+            }
+
+            return thresholds;
+        }
+
+        private ThresholdList<float> CreateFloatList(string listStr)
+        {
+            string[] compTypes = listStr[2..^1].Split('$');
+
+            ThresholdList<float> thresholds = [];
+
+            foreach (string s in compTypes)
+            {
+                string[] vals = s.Split('#');
+
+                float paramVal = float.Parse(vals[1]);
+
+                thresholds.Add(new Threshold<float>(paramVal, vals[0].FromComparisonString()));
+            }
+
+            return thresholds;
         }
 
         public void DeleteCustomPlaylists()

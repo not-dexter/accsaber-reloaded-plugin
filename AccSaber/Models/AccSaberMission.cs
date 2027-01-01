@@ -3,6 +3,7 @@ using System.Runtime.Serialization;
 using AccSaber.Models.Base;
 using AccSaber.Models.ItemModels;
 using AccSaber.Utils;
+using AccSaber.Utils.Misc;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
 
@@ -99,8 +100,17 @@ namespace AccSaber.Models
         [JsonProperty("targetRankedAfter")]
         public DateTime? TargetRankedAfter { get; set; }
 
+        [JsonProperty("targetRankedRange")]
+        public DateRange? TargetRankedRange { get; set; }
+
+        [JsonProperty("targetPlayedBefore")]
+        public DateTime? TargetPlayedBefore { get; set; }
+
         [JsonProperty("targetPlayedAfter")]
         public DateTime? TargetPlayedAfter { get; set; }
+
+        [JsonProperty("targetPlayedRange")]
+        public DateRange? TargetPlayedRange { get; set; }
 
         [JsonProperty("targetCuratedOnly")]
         public bool? TargetCuratedOnly { get; set; }
@@ -133,8 +143,15 @@ namespace AccSaber.Models
             Type = Enum.TryParse(TypeStr, true, out MissionType type) ? type : null;
             Band = Enum.TryParse(BandStr, true, out MissionBand band) ? band : null;
             Status = Enum.TryParse(StatusStr, true, out MissionStatus status) ? status : null;
-            Category = CategoryHelper.ReloadedCategoryIdToCategory(CategoryId);
+
+            if (TargetRankedRange is null && (TargetRankedBefore is not null || TargetRankedAfter is not null))
+                TargetRankedRange = new(TargetRankedBefore, TargetRankedAfter);
+
+            if (TargetPlayedRange is null && (TargetPlayedBefore is not null || TargetPlayedAfter is not null))
+                TargetPlayedRange = new(TargetPlayedBefore, TargetPlayedAfter);
         }
+
+        protected override void CategorySetup(CategoryUtils categoryHelper) => Category = categoryHelper.ReloadedCategoryIdToCategory(CategoryId);
 
         public AccSaberMission() : base() { }
 
@@ -219,8 +236,7 @@ namespace AccSaber.Models
         [JsonProperty("itemAwardedId")]
         public string ItemAwardedId { get; set; } = null!;
 
-        [OnDeserialized]
-        private void OnDeserialized(StreamingContext context) => Category = CategoryHelper.ReloadedCategoryToCategory(CategoryCodeStr);
+        protected override void CategorySetup(CategoryUtils categoryHelper) => Category = categoryHelper.ReloadedCategoryToCategory(CategoryCodeStr);
     }
 
 }

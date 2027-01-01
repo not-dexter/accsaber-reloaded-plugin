@@ -602,7 +602,7 @@ namespace AccSaber.Managers
                         {
                             string json = Encoding.UTF8.GetString(ms.ToArray());
 
-                            entry = JsonConvert.DeserializeObject<AccSaberLeaderboardEntry>(json);
+                            entry = JsonConvert.DeserializeObject<AccSaberLeaderboardEntry>(json, _serializerSettings);
 
                             if (entry is null)
                             {

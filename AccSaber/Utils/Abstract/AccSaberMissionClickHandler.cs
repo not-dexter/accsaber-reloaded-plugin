@@ -8,6 +8,7 @@ using AccSaber.UI.MenuButton;
 using AccSaber.UI.MenuButton.ViewControllers;
 using AccSaber.Utils.Misc;
 using AccSaber.Utils.Misc.Interfaces;
+using AccSaber.Utils.Misc.Thresholds;
 using AccSaber.Utils.Safety;
 using AccsaberLeaderboard.UI.BSML_Addons.Components;
 using BeatSaberMarkupLanguage.Attributes;
@@ -152,14 +153,29 @@ namespace AccSaber.Utils.Abstract
 
                 if (playedAfterPlaylist)
                 {
-                    if (cell.Data.TargetPlayedAfter is null)
+                    // PlayerID is null checked earlier, so the force null cast is fine here.
+                    if (cell.Data.TargetPlayedRange is not null)
+                        _ = _levelUtils.LoadPlaylist(category, _playerData.PlayerID!, cell.Data.TargetPlayedRange.ToThreshold(), CloseMenu, cell.UpdateStatus);
+                    else
+                        // Here, we just use min date value as not having any played range means we just want all played maps.
+                        _ = _levelUtils.LoadPlaylist(category, _playerData.PlayerID!, DateTime.MinValue, ComparisonType.GTE, CloseMenu, cell.UpdateStatus);
+                    return;
+                }
+
+                if ((mission & GenericMissionType.PlaylistLastRanked) > 0)
+                {
+                    if (cell.Data.TargetRankedBefore is null && cell.Data.TargetRankedAfter is null)
                     {
-                        Plugin.Log.Warn($"Target played after date is null for mission type: {cell.Data.Type}. This should not be possible!");
-                        return;
+                        _ = _levelUtils.LoadPlaylist(category, new ThresholdList<DateTime>(new Threshold<DateTime>(DateTime.UtcNow, ComparisonType.GTE)), CloseMenu, cell.UpdateStatus);
+                    }
+                    else
+                    {
+                        if (cell.Data.TargetRankedRange is null)
+                            Plugin.Log.Warn($"Target ranked range is null for mission type: {cell.Data.Type}. This should not be possible!");
+                        else
+                            _ = _levelUtils.LoadPlaylist(category, cell.Data.TargetRankedRange.ToThreshold(), CloseMenu, cell.UpdateStatus);
                     }
 
-                    // PlayerID is null checked earlier, so the force null cast is fine here.
-                    _ = _levelUtils.LoadPlaylist(category, _playerData.PlayerID!, cell.Data.TargetPlayedAfter.Value, ComparisonType.GTE, CloseMenu, cell.UpdateStatus);
                     return;
                 }
 
@@ -192,19 +208,6 @@ namespace AccSaber.Utils.Abstract
                     }
 
                     _ = LoadBatch();
-                    break;
-                case MissionType.PB_RANKED_BEFORE_N:
-                    DateTime before = cell.Data.TargetRankedBefore ?? DateTime.UtcNow;
-                    ThresholdList<DateTime> thresholds = [new(before, ComparisonType.LTE)];
-
-                    if (cell.Data.TargetRankedAfter is not null)
-                        thresholds.Add(new(cell.Data.TargetRankedAfter.Value, ComparisonType.GTE));
-
-                    _ = _levelUtils.LoadPlaylist(
-                        APCategory.Overall,
-                        thresholds,
-                        CloseMenu,
-                        cell.UpdateStatus);
                     break;
                     // CAMPAIGN_COMPLETE_N (cannot generate a playlist for a campaign currently)
                     // MISSIONS_COMPLETE_N (cannot generate a playlist for missions currently)

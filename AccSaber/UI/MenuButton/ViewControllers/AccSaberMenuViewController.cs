@@ -23,6 +23,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Zenject;
+using IPA.Utilities.Async;
 
 #if NEW_VERSION
 using BeatSaberMarkupLanguage;
@@ -477,11 +478,18 @@ namespace AccSaber.UI.MenuButton.ViewControllers
             }
 
             CurrentTab = 0;
-            RankingTab = 0;
             _globalImage.DefaultColor = _selectedColor;
             IsLoading = true;
             _firstLoad = true;
             CategoryValue = nameof(APCategory.Overall);
+
+            async Task LoadTask()
+            {
+                await categoryUtils.LoadTask;
+                RankingTab = 0;
+            }
+
+            UnityMainThreadTaskScheduler.Factory.StartNew(LoadTask);
         }
 
         [UIAction("prev-clicked")]

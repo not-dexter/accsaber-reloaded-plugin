@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.Serialization;
 using AccSaber.Models.Base;
 using AccSaber.Utils;
 using JetBrains.Annotations;
@@ -8,7 +9,7 @@ using Newtonsoft.Json;
 namespace AccSaber.Models
 {
     [UsedImplicitly]
-    internal class AccSaberLeaderboardEntry : IModel, IEquatable<AccSaberLeaderboardEntry>
+    internal class AccSaberLeaderboardEntry : CategoryModel, IEquatable<AccSaberLeaderboardEntry>
     {
         [JsonProperty("accuracy")]
         public float Accuracy { get; set; }
@@ -42,6 +43,9 @@ namespace AccSaber.Models
 
         [JsonProperty("categoryId")]
         public Guid CategoryId { get; set; }
+
+        [JsonIgnore]
+        public override APCategory? Category { get; set; }
 
         [JsonProperty("country")]
         public string Country { get; set; } = null!;
@@ -126,6 +130,9 @@ namespace AccSaber.Models
 
         [JsonIgnore]
         public bool FC => Misses + (BombHits ?? 0) + BadCuts + (WallHits ?? 0) == 0;
+
+        [OnDeserialized]
+        private void OnDeserialized(StreamingContext context) => Category = CategoryHelper.ReloadedCategoryIdToCategoryNullable(CategoryId);
 
         public bool Equals(AccSaberLeaderboardEntry other) =>
             PlayerId.Equals(other.PlayerId) && AP == other.AP && TimeSet == other.TimeSet;

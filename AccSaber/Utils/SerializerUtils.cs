@@ -47,6 +47,7 @@ namespace AccSaber.Utils
         {
             serializerSettings.Converters.Add(new CategoryJsonConverter(utils));
             serializerSettings.Converters.Add(new InjectionJsonConverter(container, type => typeof(IInjectableModel).IsAssignableFrom(type)));
+            serializerSettings.Converters.Add(new DateRangeJsonConverter());
 
             serializerSettings.NullValueHandling = NullValueHandling.Ignore;
 

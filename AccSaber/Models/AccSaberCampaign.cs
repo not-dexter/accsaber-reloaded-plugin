@@ -468,10 +468,10 @@ namespace AccSaber.Models
     }
 
     [UsedImplicitly]
-    internal class AccSaberCampaignMap : AccSaberCampaignPositionableSizablePrereq, ICategoryModel
+    internal class AccSaberCampaignMap : AccSaberCampaignPositionableSizablePrereq, ICategoryHelperModel
     {
         [JsonIgnore]
-        CategoryUtils ICategoryModel.CategoryHelper { get => CategoryHelper; set => CategoryHelper = value; }
+        CategoryUtils ICategoryHelperModel.CategoryHelper { get => CategoryHelper; set => CategoryHelper = value; }
 
         [JsonIgnore]
         private CategoryUtils CategoryHelper = null!;
