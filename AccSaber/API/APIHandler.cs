@@ -274,46 +274,69 @@ namespace AccSaber.API
         /// A tuple where <c>Success</c> is true when a successful HTTP response was received and <c>Content</c>
         /// contains the response content. On failure <c>Success</c> is false and <c>Content</c> is null.
         /// </returns>
-        public async Task<(bool Success, HttpContent? Content)> CallAPI(HttpRequestMessage request, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
+        public async Task<(bool Success, HttpContent? Content)> CallAPI(HttpRequestMessage request, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default, bool waitForHealthyServer = false)
         {
-            (bool success, HttpResponseMessage? response) = await CallAPI_Response(request, throttler, quiet, maxRetries, ct);
+            (bool success, HttpResponseMessage? response) = await CallAPI_Response(request, throttler, quiet, maxRetries, ct, waitForHealthyServer);
             return (success, success ? response!.Content : null);
         }
 
-        public async Task<(bool Success, HttpResponseMessage? Response)> CallAPI_Response(HttpRequestMessage request, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
+        public async Task<(bool Success, HttpResponseMessage? Response)> CallAPI_Response(HttpRequestMessage request, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default, bool waitForHealthyServer = false)
         {
-            if (!await CheckDomain(request.RequestUri.Host))
+            string domain = request.RequestUri.Host;
+
+            try
             {
-                Plugin.Log?.Warn($"Aborting API call to {request.RequestUri} since the server is currently unhealthy.");
+                while (!await CheckDomain(domain, ct))
+                {
+                    if (!waitForHealthyServer)
+                    {
+                        Plugin.Log?.Warn(
+                            $"Aborting API call to {request.RequestUri} since the server is currently unhealthy.");
+                        return (false, null);
+                    }
+
+                    // Wait for the remaining cooldown, not a fresh 10 minutes.
+                    // Another caller may have updated the cache since CheckDomain returned.
+                    if (serverHealthCache.TryGetValue(domain, out (DateTime lastFailedCheck, bool isHealthy) health) && !health.isHealthy)
+                    {
+                        TimeSpan delay = health.lastFailedCheck + badHealthTimeout - DateTime.UtcNow;
+
+                        if (delay > TimeSpan.Zero)
+                            await Task.Delay(delay, ct);
+                    }
+                }
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
                 return (false, null);
             }
 
             return await CallAPI_Internal(request, throttler, quiet, maxRetries, ct);
         }
 
-        public async Task<(bool Success, HttpContent? Content)> CallAPI(string path, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
+        public async Task<(bool Success, HttpContent? Content)> CallAPI(string path, Throttler? throttler, bool quiet = false, int maxRetries = 3, CancellationToken ct = default, bool waitForHealthyServer = false)
         {
             HttpRequestMessage request = new(HttpMethod.Get, new Uri(path));
-            return await CallAPI(request, throttler, quiet, maxRetries, ct);
+            return await CallAPI(request, throttler, quiet, maxRetries, ct, waitForHealthyServer);
         }
 
-        public async Task<string?> CallAPI_String(string path, Throttler? t, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
+        public async Task<string?> CallAPI_String(string path, Throttler? t, bool quiet = false, int maxRetries = 3, CancellationToken ct = default, bool waitForHealthyServer = false)
         {
-            (bool Success, HttpContent? Content) = await CallAPI(path, t, quiet, maxRetries, ct).ConfigureAwait(false);
+            (bool Success, HttpContent? Content) = await CallAPI(path, t, quiet, maxRetries, ct, waitForHealthyServer).ConfigureAwait(false);
             if (!Success) return null;
             return await Content!.ReadAsStringAsync().ConfigureAwait(false);
         }
 
-        public async Task<(byte[]? data, HttpContentHeaders? headers)> CallAPI_Bytes(string path, Throttler? t, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
+        public async Task<(byte[]? data, HttpContentHeaders? headers)> CallAPI_Bytes(string path, Throttler? t, bool quiet = false, int maxRetries = 3, CancellationToken ct = default, bool waitForHealthyServer = false)
         {
-            (bool Success, HttpContent? Content) = await CallAPI(path, t, quiet, maxRetries, ct).ConfigureAwait(false);
+            (bool Success, HttpContent? Content) = await CallAPI(path, t, quiet, maxRetries, ct, waitForHealthyServer).ConfigureAwait(false);
             if (!Success) return (null, null);
             return (await Content!.ReadAsByteArrayAsync().ConfigureAwait(false), Content.Headers);
         }
 
-        public async Task<T?> CallAPI_Json<T>(string path, Throttler? t, bool quiet = false, int maxRetries = 3, CancellationToken ct = default)
+        public async Task<T?> CallAPI_Json<T>(string path, Throttler? t, bool quiet = false, int maxRetries = 3, CancellationToken ct = default, bool waitForHealthyServer = false)
         {
-            string? dataStr = await CallAPI_String(path, t, quiet, maxRetries, ct).ConfigureAwait(false);
+            string? dataStr = await CallAPI_String(path, t, quiet, maxRetries, ct, waitForHealthyServer).ConfigureAwait(false);
 
             if (string.IsNullOrEmpty(dataStr))
                 return default;
@@ -329,63 +352,89 @@ namespace AccSaber.API
             }
         }
 
-        private async Task<bool> CheckServerHealth(string domain, int maxRetries = 3, int msDelay = 10000, CancellationToken ct = default)
+        private async Task<bool> CheckServerHealth(string domain, CancellationToken ct)
         {
-            AsyncLock.Releaser releaser = await serverHealthLock.LockAsync(ct);
-
-            using (releaser)
+            using (await serverHealthLock.LockAsync(ct))
             {
+                ct.ThrowIfCancellationRequested();
 
-                if (serverHealthCache.TryGetValue(domain, out (DateTime lastFailedCheck, bool isHealthy) health) && (health.isHealthy || health.lastFailedCheck + badHealthTimeout >= DateTime.UtcNow))
+                // Another caller may have completed the probe while we waited for the lock.
+                if (serverHealthCache.TryGetValue(domain, out (DateTime lastFailedCheck, bool isHealthy) health)
+                    && (health.isHealthy || DateTime.UtcNow < health.lastFailedCheck + badHealthTimeout))
+                {
                     return health.isHealthy;
-
-                (string url, Throttler? throttler)? testData = null;
-                if (domain.Equals(HelpfulPaths.APAPI_DOMAIN, StringComparison.OrdinalIgnoreCase))
-                {
-                    testData = (HelpfulPaths.APAPI_TEST, throttler);
                 }
 
-                if (testData is null)
-                    return true; // For unknown domains, assume healthy (or handle as needed)
+                // Keep the existing policy of treating unknown domains as healthy.
+                bool isHealthy = !domain.Equals(
+                    HelpfulPaths.APAPI_DOMAIN, StringComparison.OrdinalIgnoreCase)
+                    || await ProbeApiHealth(ct).ConfigureAwait(false);
 
-                for (; maxRetries > 0; maxRetries--)
-                {
-                    (bool success, HttpResponseMessage? response) = await CallAPI_Internal(new HttpRequestMessage(HttpMethod.Get, testData.Value.url), testData.Value.throttler, quiet: true, maxRetries: 1, ct);
+                ct.ThrowIfCancellationRequested();
+                serverHealthCache[domain] = (DateTime.UtcNow, isHealthy);
 
-                    if (success || response is not null)
-                        return success;
+                if (!isHealthy)
+                    Plugin.Log?.Critical($"Server {domain} is currently unhealthy. API calls will be blocked.");
 
-                    Plugin.Log?.Warn("Health check failed for " + domain + ", however a retry is allowed since there was no response.");
-                    await Task.Delay(msDelay, ct).ConfigureAwait(false);
-                }
-
-                return false;
+                return isHealthy;
             }
+        }
+
+        private async Task<bool> ProbeApiHealth(CancellationToken ct)
+        {
+            const int maxAttempts = 2;
+            TimeSpan retryDelay = TimeSpan.FromSeconds(10);
+
+            for (int attempt = 1; attempt <= maxAttempts; attempt++)
+            {
+                ct.ThrowIfCancellationRequested();
+
+                // Throttler.Call() has no cancellation parameter in the supplied code.
+                await throttler.Call();
+                ct.ThrowIfCancellationRequested();
+
+                try
+                {
+                    using HttpResponseMessage response = await client
+                        .GetAsync(HelpfulPaths.APAPI_TEST, ct)
+                        .ConfigureAwait(false);
+
+                    // If the server answered, use that result without retrying.
+                    return response.IsSuccessStatusCode;
+                }
+                catch (HttpRequestException)
+                {
+                    // No usable response; retry once.
+                }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    // HttpClient timed out; retry once.
+                }
+
+                if (attempt < maxAttempts)
+                    await Task.Delay(retryDelay, ct).ConfigureAwait(false);
+            }
+
+            return false;
         }
 
         public async Task<bool> CheckDomain(string domain, CancellationToken ct = default)
         {
-            bool cached = serverHealthCache.TryGetValue(domain, out (DateTime lastFailedCheck, bool isHealthy) healthInfo);
-            if (!cached || (!healthInfo.isHealthy && healthInfo.lastFailedCheck + badHealthTimeout < DateTime.UtcNow))
-            {
+            ct.ThrowIfCancellationRequested();
 
-                bool isHealthy = await CheckServerHealth(domain, maxRetries: 2, ct: ct).ConfigureAwait(false);
-                serverHealthCache[domain] = (DateTime.UtcNow, isHealthy);
-                if (!isHealthy)
-                {
-                    Plugin.Log?.Critical($"Server {domain} is currently unhealthy. API calls will be blocked.");
-                    OnHealthUpdated?.Invoke(domain, false);
-                    return false;
-                }
-            }
-            else if (cached && !healthInfo.isHealthy)
+            bool isHealthy;
+            if (serverHealthCache.TryGetValue(domain, out (DateTime lastFailedCheck, bool isHealthy) health)
+                && (health.isHealthy || DateTime.UtcNow < health.lastFailedCheck + badHealthTimeout))
             {
-                OnHealthUpdated?.Invoke(domain, false);
-                return false;
+                isHealthy = health.isHealthy;
+            }
+            else
+            {
+                isHealthy = await CheckServerHealth(domain, ct).ConfigureAwait(false);
             }
 
-            OnHealthUpdated?.Invoke(domain, true);
-            return true;
+            OnHealthUpdated?.Invoke(domain, isHealthy);
+            return isHealthy;
         }
     }
 }

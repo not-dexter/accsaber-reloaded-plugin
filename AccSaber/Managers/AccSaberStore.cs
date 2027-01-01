@@ -164,7 +164,7 @@ namespace AccSaber.Managers
             if (_serialHandler.Missions is null)
             {
                 // Plugin.Log.Warn("Missions are null, waiting for init task...");
-                await _serialHandler.InitTask;
+                await _serialHandler.LoadTask;
                 if (_serialHandler.Missions is null)
                 {
                     Plugin.Log.Error("For some reason, the Missions screen is unable to load the missions correctly!");
@@ -359,7 +359,7 @@ namespace AccSaber.Managers
             if (_serialHandler.EventMissions is null)
             {
                 // Plugin.Log.Warn("Missions are null, waiting for init task...");
-                await _serialHandler.InitTask;
+                await _serialHandler.LoadTask;
                 if (_serialHandler.EventMissions is null)
                 {
                     Plugin.Log.Error("For some reason, the Missions screen is unable to load the event missions correctly!");

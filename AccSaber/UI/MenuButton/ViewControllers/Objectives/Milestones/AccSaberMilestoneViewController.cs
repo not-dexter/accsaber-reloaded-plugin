@@ -199,7 +199,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Milestones
 
             async Task UpdateEventTab()
             {
-                await _serialHandler.InitTask;
+                await _serialHandler.LoadTask;
                 _mainThreadDispatcher.EnqueueAction(() =>
                 {
                     NotifyPropertyChanged(nameof(IsMissionEventsTab));

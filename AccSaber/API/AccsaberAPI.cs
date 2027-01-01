@@ -927,7 +927,7 @@ namespace AccSaber.API
 
         public async Task<List<AccSaberBasicMap>> LoadAllBasicDiffs(CancellationToken ct = default)
         {
-            List<AccSaberBasicDifficulty>? diffData = await api.CallAPI_Json<List<AccSaberBasicDifficulty>>(APAPI_DIFFS, throttler, ct: ct);
+            List<AccSaberBasicDifficulty>? diffData = await api.CallAPI_Json<List<AccSaberBasicDifficulty>>(APAPI_DIFFS, throttler, ct: ct, waitForHealthyServer: true);
 
             if (diffData is null)
             {
@@ -962,7 +962,7 @@ namespace AccSaber.API
         {
             await playerInfo.LoadTask;
 
-            return (await api.CallAPI_Json<List<AccSaberBasicPlayerScore>>(string.Format(APAPI_SCORES_ALL, playerInfo.PlayerID), throttler, ct: ct)) ?? [];
+            return (await api.CallAPI_Json<List<AccSaberBasicPlayerScore>>(string.Format(APAPI_SCORES_ALL, playerInfo.PlayerID), throttler, ct: ct, waitForHealthyServer: true)) ?? [];
         }
 
         public async Task<IEnumerable<AccSaberLeaderboardEntry>?> GetLeaderboardScores(Guid difficulty_id, int page = 0, int count = 10, CancellationToken ct = default)
@@ -1149,7 +1149,7 @@ namespace AccSaber.API
         // NOTE: Cache covers getting all scores, no need to do this anymore.
         public async Task<IEnumerable<AccSaberPlayerScore>> GetPlayerScores(int page, int pageLength, APCategory category = APCategory.Overall)
         { // page is zero indexed.
-            await serialHandler.InitTask;
+            await serialHandler.LoadTask;
 
             // The cache should be sorted, so this should not be an issue.
             IEnumerable<AccSaberPlayerScore> filteredCache = serialHandler.PlayerScores;

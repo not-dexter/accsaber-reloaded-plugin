@@ -254,7 +254,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Missions
             if (!_eventList.TableView().canSelectSelectedCell)
                 _eventList.TableView().SetField("_canSelectSelectedCell", true);
 
-            await _serialHandler.InitTask;
+            await _serialHandler.LoadTask;
 
             WeekPage = Math.Max(1, CurrentEvent?.Event.CurrentWeek ?? 0);
 
@@ -292,7 +292,7 @@ namespace AccSaber.UI.MenuButton.ViewControllers.Objectives.Missions
                 _eventList.Data().Clear();
 
                 await _playerData.LoadTask;
-                await _serialHandler.InitTask;
+                await _serialHandler.LoadTask;
 
                 try
                 {

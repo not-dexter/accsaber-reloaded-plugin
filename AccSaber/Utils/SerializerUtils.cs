@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using AccSaber.Consts;
 using AccSaber.Models.Base;
 using AccSaber.Models.CacheModels;
+using AccSaber.Utils.Abstract;
 using AccSaber.Utils.JsonConverters;
 using AccSaber.Utils.Misc;
 using Newtonsoft.Json;
@@ -12,7 +13,7 @@ using Zenject;
 
 namespace AccSaber.Utils
 {
-    internal class SerializerUtils : IInitializable, IDisposable
+    internal class SerializerUtils : AsyncInit, IInitializable, IDisposable
     {
         [Inject] private readonly SerializationHandler handler = null!;
         [Inject(Id = MiscConsts.ModId)] private readonly JsonSerializerSettings serializerSettings = null!;
@@ -21,14 +22,20 @@ namespace AccSaber.Utils
 
         private JsonSerializer serializer = null!;
 
-        private readonly List<AccSaberSerializedCache> caches = [];
+        private readonly List<AccSaberSerializedCache> caches;
 
-        public IReadOnlyList<AccSaberSerializedCache> Caches => caches;
+        public IReadOnlyList<AccSaberSerializedCache> Caches;
 
-        public void Initialize()
+        public SerializerUtils()
+        {
+            caches = [];
+            Caches = caches.AsReadOnly();
+        }
+
+        public override void Initialize()
         {
             SetupGlobalSerializer();
-            Task.Run(Load);
+            base.Initialize();
         }
 
         public void Dispose()
@@ -54,7 +61,7 @@ namespace AccSaber.Utils
             serializer = JsonSerializer.Create(serializerSettings);
         }
 
-        private async Task Load()
+        protected override async Task LoadInitTask()
         {
             try
             {
@@ -88,10 +95,6 @@ namespace AccSaber.Utils
             catch (Exception e)
             {
                 Plugin.Log.Error($"There was an error loading the cache files.\n{e}");
-            }
-            finally
-            {
-                handler.SetCacheData(this);
             }
         }
 
